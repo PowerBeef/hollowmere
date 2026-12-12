@@ -16,7 +16,7 @@
 # both build into one ROM with the data generated from $(GAME)/content.
 
 GAME ?= game
-GAME := $(patsubst %/,%,$(GAME))
+override GAME := $(patsubst %/,%,$(GAME))
 ifeq ($(wildcard $(GAME)/game.mk),)
 $(error no game at '$(GAME)': it needs a game.mk (see docs/MAKING_A_GAME.md))
 endif
@@ -109,7 +109,7 @@ $(ELF): $(OBJS) $(OBJ)/gba.ld
 
 # Objects depend on the flags they were built with: a different DEFS (or a
 # changed Makefile) rebuilds them.
-FLAGSIG := $(CC) $(CTHUMB) / $(CARM) / $(ASFLAGS) / $(LDFLAGS)
+FLAGSIG := $(shell $(CC) -dumpmachine) $(shell $(CC) -dumpfullversion) $(CC) $(CTHUMB) / $(CARM) / $(ASFLAGS) / $(LDFLAGS)
 $(OBJ)/.flags: FORCE | $(OBJ)
 	@echo '$(FLAGSIG)' | cmp -s - $@ || echo '$(FLAGSIG)' > $@
 BUILDDEPS := $(OBJ)/.flags Makefile $(GAME)/game.mk
@@ -150,7 +150,7 @@ $(GENFILES) &:
 assets:
 	GAME=$(GAME) python3 engine/tools/build_assets.py
 
-test-rom:
+test-rom: $(GENFILES)
 	$(MAKE) VARIANT=dev
 
 harness: engine/harness/harness

@@ -259,9 +259,15 @@ int world_inside(int x, int y) {
 }
 
 // ------------------------------------------------------------- doors
+EWRAM_BSS u32 g_sightRevision;
+void world_sight_changed(void) {
+    g_sightRevision++;
+    g_lightsDirty = 1;
+}
 void world_update_doors(void) {
     for (int i = 0; i < g_numDoors; i++) {
         Door *d = &g_doors[i];
+        int visible = d->open >= 0x6000;
         if (d->moving > 0) {
             u32 o = d->open + 1200;
             if (o >= 0xFFFF) { o = 0xFFFF; d->moving = 0; }
@@ -271,6 +277,7 @@ void world_update_doors(void) {
             if (o <= 0) { o = 0; d->moving = 0; }
             d->open = o;
         }
+        if (visible != (d->open >= 0x6000)) world_sight_changed();
     }
 }
 
@@ -493,7 +500,7 @@ int world_point_blocked(s32 x, s32 y) {
 
 // ------------------------------------------------------------- sight
 // Line of sight between two points: walls and closed doors block.
-int world_los(s32 x0, s32 y0, s32 x1, s32 y1) {
+static int trace_segment(s32 x0, s32 y0, s32 x1, s32 y1, int reach) {
     s32 dx = x1 - x0, dy = y1 - y0;
     int mx = x0 >> 16, my = y0 >> 16, ex = x1 >> 16, ey = y1 >> 16;
     int sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
@@ -506,15 +513,24 @@ int world_los(s32 x0, s32 y0, s32 x1, s32 y1) {
         if (mx == ex && my == ey) return 1;
         if (tx <= ty && adx) {
             u8 e = sx > 0 ? world_edge(mx + 1, my, 0) : world_edge(mx, my, 0);
-            if (!edge_sight(e)) return 0;
+            if (!(reach ? world_edge_pass(e) : edge_sight(e))) return 0;
             mx += sx; tx += stepx;
         } else if (ady) {
             u8 e = sy > 0 ? world_edge(mx, my + 1, 1) : world_edge(mx, my, 1);
-            if (!edge_sight(e)) return 0;
+            if (!(reach ? world_edge_pass(e) : edge_sight(e))) return 0;
             my += sy; ty += stepy;
         } else return 1;
     }
     return 1;
+}
+
+int world_los(s32 x0, s32 y0, s32 x1, s32 y1) {
+    return trace_segment(x0, y0, x1, y1, 0);
+}
+
+int world_reach(s32 x0, s32 y0, s32 x1, s32 y1) {
+    // Crossing exactly through a corner must be possible on both sides.
+    return trace_segment(x0, y0, x1, y1, 1) && trace_segment(x1, y1, x0, y0, 1);
 }
 
 // ---------------------------------------------------------------- maths

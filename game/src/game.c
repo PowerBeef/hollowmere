@@ -46,7 +46,7 @@ u32 g_frame;
 
 static int s_heartT;
 static u32 s_trigInside;            // triggers the player stood in last tick
-static u8 s_pendingEv[8];           // events waiting for a free script thread
+static u8 s_savePending;
 
 // ------------------------------------------------------------- test hooks
 // (the test ROM only: see dev.h and docs/TOOLS.md)
@@ -201,9 +201,26 @@ void settings_load(void) {
 // ------------------------------------------------------------- strings
 const char *game_str(int id) { return (id >= 0 && id < NUM_STRINGS) ? str_table[id] : ""; }
 
-void game_message(int str, int frames) { hud_message(game_str(str), frames); }
+void game_message(int str, int frames) {
+    if ((str == STR_M_PANEL || str == STR_M_LEVER) && g_state.fusesPlaced) {
+        hud_message(g_state.fusesPlaced == 1 ? "One of three fuses fitted." : "Two of three fuses fitted.", frames);
+    } else hud_message(game_str(str), frames);
+}
 
 void game_set_objective(int str) {
+    // Old bytecode may resume just before a delayed objective write.
+    // Resolve from current progress rather than the event's original state.
+    if (g_state.level == 1) {
+        if (script_flag(FLAG_L2_LIFTREADY)) str = STR_O_ENTER;
+        else if (script_flag(FLAG_L2_LIFTCALLED)) str = STR_O_WAIT;
+        else if (script_flag(FLAG_L2_POWER)) str = STR_O_LIFT;
+        else if (g_state.fusesPlaced >= 3) str = STR_O_LEVER;
+        else if (g_state.fuses + g_state.fusesPlaced >= 3) str = STR_O_FIT;
+        else if (g_state.fuses + g_state.fusesPlaced) str = STR_O_MORE;
+    } else if (g_state.level == 2) {
+        if (g_state.keys & (1 << 4)) str = STR_O_ATTIC;
+        else if ((str == STR_O_FIND_TOM || str == STR_O_TOM) && script_flag(FLAG_L3_LETTER)) return;
+    }
     g_state.objective = str;
     hud_text(HL_TOP, game_str(str), 260, HC_GOLD);
 }
@@ -219,7 +236,7 @@ void things_load(const LevelDef *L) {
         t->x = d->x << 8; t->y = d->y << 8;
         t->type = d->type; t->param = d->param; t->event = d->event; t->z = d->z;
         t->flags = 0;
-        if ((d->flags & TDF_HIDDEN) && !((g_state.thingShown[i >> 3] >> (i & 7)) & 1)) t->flags |= THF_HIDDEN;
+        if (!!(d->flags & TDF_HIDDEN) != ((g_state.thingShown[i >> 3] >> (i & 7)) & 1)) t->flags |= THF_HIDDEN;
         if ((g_state.thingTaken[i >> 3] >> (i & 7)) & 1) t->flags |= THF_TAKEN;
     }
 }
@@ -237,9 +254,11 @@ int thing_take(int idx) {
 // on. (Its checksum was right, so this is about saves from another build or
 // edited ones, not about noise.)
 int game_state_valid(const SaveState *s) {
-    if (s->level >= NUM_LEVELS || s->objective >= NUM_STRINGS || s->creatureMode > 2) return 0;
+    if (s->level >= NUM_LEVELS || s->objective >= NUM_STRINGS) return 0;
     if (s->fuses > 3 || s->fusesPlaced > 3 || s->battery > 1000000) return 0;
     const LevelDef *L = level_table[s->level];
+    // The chapel uses prayer mode, which the other floors never enter.
+    if (L->monsterMode == 3 ? s->creatureMode != 3 : s->creatureMode > 2) return 0;
     for (int i = 0; i < 16; i++) if (s->lightLevel[i] > 16) return 0;
     for (int i = 0; i < MAX_THREADS; i++) {
         int ev = s->script.ev[i];
@@ -318,7 +337,7 @@ void game_load_level(int level, int fromCheckpoint) {
     creature_init(g_state.creatureMode);
     script_reset();
     s_trigInside = 0;
-    memset(s_pendingEv, 0, sizeof s_pendingEv);
+    s_savePending = 0;
     fx_reset();
     g_fx.mode3d = 1;
     g_fx.letterbox = 1;      // cinema bars: rows VIS0..VIS1 show the view
@@ -344,18 +363,20 @@ void game_load_level(int level, int fromCheckpoint) {
         // checkpoint does not hold (the enemy, music) the level's "resume"
         // event puts back.
         script_load(&g_state.script);
-        if (L->resumeEvent) script_start(L->resumeEvent);
+        if (L->resumeEvent) game_event(L->resumeEvent);
         if (g_state.objective) hud_text(HL_TOP, game_str(g_state.objective), 200, HC_GOLD);
     }
 }
 
 void game_checkpoint(void) {
+    if (script_pending()) { s_savePending = 1; return; }
+    s_savePending = 0;
     g_state.px = g_player.x; g_state.py = g_player.y; g_state.pangle = g_player.angle;
     if (g_player.hiding) { g_state.px = g_player.outX; g_state.py = g_player.outY; }
     script_save(&g_state.script);
     memcpy(&g_checkpoint, &g_state, sizeof g_state);
     g_hasCheckpoint = 1;
-    save_write(&g_checkpoint);
+    if (!save_write(&g_checkpoint)) game_message(STR_M_SAVE_FAILED, 240);
 }
 
 void game_restore_checkpoint(void) {
@@ -393,13 +414,11 @@ static void check_triggers(void) {
 // Start an event that must not be lost (an item was taken, a note read):
 // when every script thread is busy it waits its turn.
 void game_event(int ev) {
-    if (!ev || script_start(ev)) return;
-    for (unsigned i = 0; i < sizeof s_pendingEv; i++)
-        if (!s_pendingEv[i]) { s_pendingEv[i] = ev; return; }
+    if (!script_enqueue(ev)) hud_message("Event queue full.", 160);
 }
 static void pending_events(void) {
-    for (unsigned i = 0; i < sizeof s_pendingEv; i++)
-        if (s_pendingEv[i] && script_start(s_pendingEv[i])) s_pendingEv[i] = 0;
+    script_drain();
+    if (s_savePending && !script_pending()) game_checkpoint();
 }
 
 static void update_fear(void) {

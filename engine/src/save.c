@@ -57,13 +57,17 @@ int save_write(const SaveState *s) {
     SaveState *tmp = &s_work;
     int have = newest(tmp);
     u8 seq = have < 0 ? 0 : (u8)(tmp->seq + 1);
+    // An imported single-slot save also lives at offset 32. Never
+    // overwrite it until another fully verified checkpoint exists.
+    int dest = have == 0 || (have < 0 && game_save_import(&s_slot));
     memcpy(tmp, s, sizeof *tmp);
     tmp->magic = game_info.saveMagic;
     tmp->version = SAVE_VERSION;
     tmp->seq = seq;
     tmp->checksum = checksum(tmp);
-    sram_write(SAVE_OFS + (have == 0 ? 1 : 0) * SLOT_SIZE, tmp, sizeof *tmp);
-    return 1;
+    if (!game_state_valid(tmp)) return 0;
+    sram_write(SAVE_OFS + dest * SLOT_SIZE, tmp, sizeof *tmp);
+    return slot_good(dest, &s_slot) && !memcmp(&s_slot, tmp, sizeof *tmp);
 }
 
 int save_read(SaveState *s) {

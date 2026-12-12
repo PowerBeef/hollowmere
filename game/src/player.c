@@ -87,10 +87,18 @@ static void update_target(void) {
     }
     if (g_target.kind) return;
     // creature (finale: take the lantern)
-    if (g_cr.state == CR_PRAY && g_cr.dist < 0xE000) {
+    if (g_cr.state == CR_PRAY) {
+        // Player input runs before creature_update. Its cached distance
+        // can still be zero on the first tick after she appears.
         s32 ox = g_cr.x - p->x, oy = g_cr.y - p->y;
-        s32 dot = ((ox >> 2) * dx + (oy >> 2) * dy) >> 12;      // (|ox|, |oy| under two tiles: it fits 32 bits)
-        if (dot * 1000 > g_cr.dist * 700) { g_target.kind = TGT_CREATURE; return; }
+        s32 d = dist_approx(ox, oy);
+        if (d < 0xE000) {
+            s32 dot = ((ox >> 2) * dx + (oy >> 2) * dy) >> 12;
+            if (dot * 1000 > d * 700 && world_los(p->x, p->y, g_cr.x, g_cr.y)) {
+                g_target.kind = TGT_CREATURE;
+                return;
+            }
+        }
     }
     // fixtures (wardrobes, panels, exits...) in front, used from their facing side
     s32 bestI = 0x15000;

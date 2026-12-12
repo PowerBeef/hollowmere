@@ -109,12 +109,14 @@ def sister_mips(rgb8, a8, e8, w):
 def load_sister(path):
     """The enemy's pre-rendered sprite sheets (the manifest's ENEMY_SHEETS):
     {frame name: the frame at four sizes}."""
-    z = np.load(path)
-    key = hashlib.sha1(open(path, 'rb').read()).hexdigest()
+    with open(path, 'rb') as source:
+        key = hashlib.sha1(source.read()).hexdigest()
     def build():
         d = {}
-        for i, nm in enumerate(z['names']):
-            d[str(nm)] = sister_mips(z['rgb'][i], z['alpha'][i], z['em'][i], int(z['widths'][i]))
+        with np.load(path) as z:
+            rgb, alpha, em, widths = (z[k] for k in ('rgb', 'alpha', 'em', 'widths'))
+            for i, nm in enumerate(z['names']):
+                d[str(nm)] = sister_mips(rgb[i], alpha[i], em[i], int(widths[i]))
         return d
     return cached(('sister', key, inspect.getsource(sister_mips)), build)
 
@@ -182,7 +184,7 @@ def check_textures(wall_imgs, flat_imgs, ptex_imgs):
                                  ('floor or ceiling', flat_imgs, (limits.FLAT_TEX_SIZE, limits.FLAT_TEX_SIZE)),
                                  ('prop', ptex_imgs, (limits.PROP_TEX_SIZE, limits.PROP_TEX_SIZE))):
         for n, im in imgs.items():
-            check(np.ndim(im) == 3 and tuple(np.shape(im)[:2]) == (h_, w_), f"texture '{n}'",
+            check(np.ndim(im) == 3 and np.shape(im)[2] == 3 and tuple(np.shape(im)[:2]) == (h_, w_), f"texture '{n}'",
                   f"a {kind} texture must be {w_} wide and {h_} tall; this one is {' by '.join(str(v) for v in np.shape(im)[1::-1])}")
 
 
@@ -692,6 +694,11 @@ def main():
         out.blob(pre + '_vis', lz77.compress(bytes(vis)))
         # ---- events
         ev_src = dict(getattr(mod, 'EVENTS', {}))
+        if getattr(manifest, 'CHECK_TRANSITIONS', False):
+            for event_name, actions in ev_src.items():
+                for a in actions:
+                    if a and a[0] == 'endlevel' and len(a) > 1:
+                        check(isinstance(a[1], int) and 0 <= a[1] < len(LEVELS), ln, f"{event_name}: invalid chapter destination")
         order, ev_ids = scriptc.event_table(ev_src, LEVEL_EVENTS, ln)
 
         def event(nm, what):
@@ -868,6 +875,12 @@ def main():
         strings.add(txt, nm)
     def cstr(t):
         return '"' + t.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\x01', '\\001').replace('\x02', '\\002').replace('\x03', '\\003').replace('\x04', '\\004') + '"'
+    # Aliases to existing script strings and flags are not new IDs.
+    for alias, text in getattr(story, 'SCRIPT_STRINGS', {}).items():
+        check(text in strings.index, alias, f"missing script string {text!r}")
+        out.h.append(f"#define STR_{alias} {strings.index[text]}")
+    for flag in getattr(story, 'SCRIPT_FLAGS', []):
+        out.h.append(f"#define FLAG_{flag.upper()} {flags[flag]}")
     check_text(strings.items)
     lv_c.append("const char *const str_table[] = {\n  " + ',\n  '.join(cstr(t) for t in strings.items) + "\n};")
     out.h.append(f"#define NUM_STRINGS {len(strings.items)}\nextern const char *const str_table[];")

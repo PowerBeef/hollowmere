@@ -365,7 +365,7 @@ def parse(mod, ids, models=None):
     for i, t in enumerate(L.things):
         at = f"the thing {t.get('type')!r} at ({t.get('x')}, {t.get('y')})"
         check(t.get('type') in thing_types, name, f"{at}: there is no such kind of thing")
-        check(isinstance(t.get('x'), (int, float)) and isinstance(t.get('y'), (int, float)) and inside(int(t['x']), int(t['y'])),
+        check(isinstance(t.get('x'), (int, float)) and isinstance(t.get('y'), (int, float)) and 0 <= t['x'] < MAP_W and 0 <= t['y'] < MAP_H and inside(int(t['x']), int(t['y'])),
               name, f"{at} is outside the rooms")
         in_range(t.get('param', 0), 0, 255, name, f"param= of {at}")
         in_range(int(t.get('z', 0) * 256), -32768, 32767, name, f"z= of {at}, in 1/256 tile,")
@@ -382,7 +382,7 @@ def parse(mod, ids, models=None):
     sx, sy, sd = mod.START
     L.start = (sx, sy)
     L.start_angle = DIRS[sd] if isinstance(sd, str) else sd
-    check(inside(int(sx), int(sy)), name, f"START ({sx}, {sy}) is outside the rooms")
+    check(0 <= sx < MAP_W and 0 <= sy < MAP_H and inside(int(sx), int(sy)), name, f"START ({sx}, {sy}) is outside the rooms")
     L.lights = []
     for lt in getattr(mod, 'LIGHTS', []):
         x, y, inten, radius = lt[:4]

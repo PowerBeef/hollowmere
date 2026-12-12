@@ -87,6 +87,9 @@ u16  engine_keys_pressed(void); // keys that went down since the last call (caug
 extern u8 g_quality;            // the detail level the governor chose (0 = full, 7 = least)
 
 // ---- level scripts (script.c)
+int  script_pending(void);
+int  script_enqueue(int event);
+void script_drain(void);
 int  script_start(int event);        // 0: no free thread (or no such event)
 int  script_running(int event);
 void script_update(void);            // once per logic step

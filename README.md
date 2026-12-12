@@ -107,7 +107,7 @@ It is a real cartridge image with battery saves (SRAM), so a flash cartridge sho
 | Button | Action |
 |---|---|
 | D-pad | Walk / turn |
-| L / R | Step sideways |
+| L / R | Step sideways. With alternate controls hold L and press Left or Right. R runs. |
 | A | Open, take, read, hide |
 | B (hold) | Run — she hears it |
 | SELECT | Flashlight on / off (hold: map) |

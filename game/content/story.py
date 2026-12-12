@@ -218,6 +218,8 @@ LATE = [
     ('M_FIRE_NOMATCH', "Logs and kindling, laid ready. I have nothing to light them with."),
     ('M_FIRE_DEAD', "Raked out and cold. It won't take again."),
     ('M_FIRE_OUT', "I rake the logs apart. The fire sinks."),
+    ('CTRL_K1B', "L + LEFT/RIGHT"),
+    ('M_SAVE_FAILED', "Could not write the checkpoint. Check your save storage."),
 ]
 
 
@@ -253,3 +255,21 @@ COUNTS = dict(NUM_INTRO_PAGES=len(INTRO), NUM_ENDING_PAGES=len(ENDING), NUM_NOTE
               NUM_DEATH_MSGS=len(DEATHS))
 COUNTS['KEY_MATCHES'] = KEY_MATCHES
 BASES = dict(STR_KEY_BASE='KEY_0', STR_LOCKHINT_BASE='LOCKHINT_0')
+
+
+# Names for the runtime resolver. Preserve the original objective numbers.
+SCRIPT_FLAGS = ['l2_power', 'l2_liftcalled', 'l2_liftready', 'l3_letter']
+SCRIPT_STRINGS = {
+    'O_FIND_TOM': "Find where Thomas went.",
+    'O_TOM': "Find Thomas's room.",
+    'O_ATTIC': "The attic door, at the far end of the gallery.",
+    'O_KEY': "The attic key: in Dr. Ashby's study.",
+    'O_LIFT': "Get to the service lift. Hurry.",
+    'O_WAIT': "Wait for the lift. Stay alive.",
+    'O_ENTER': "Get in the lift.",
+    'O_LEVER': "Pull the generator's start lever.",
+    'O_FIT': "Fit the fuses in the generator room's panel.",
+    'O_MORE': "Find more fuses. The generator will want three.",
+    'M_PANEL': "A fuse panel with three empty slots. 30-amp cartridge fuses.",
+    'M_LEVER': "I pull the lever. Nothing. The fuse panel must be empty.",
+}

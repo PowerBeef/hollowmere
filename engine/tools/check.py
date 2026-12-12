@@ -12,6 +12,7 @@ this machine).
 Steps in the emulator: selftest (the tools themselves), boot (the release
 ROM), playthrough, regress, sweep (undrawn pixels over the levels; --quick
 samples every 12th view), fps, stack, saves."""
+import argparse
 import os
 import subprocess
 import sys
@@ -20,10 +21,15 @@ import paths
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    out = os.path.abspath(args[0]) if args else os.path.join(paths.ROOT, 'build', 'check')
-    quick = '--quick' in sys.argv
-    only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument('out', nargs='?', default=os.path.join(paths.ROOT, 'build', 'check'))
+    parser.add_argument('--only')
+    parser.add_argument('--quick', action='store_true')
+    parser.add_argument('--allow-skip', action='store_true')
+    args = parser.parse_args()
+    out = os.path.abspath(args.out)
+    quick = args.quick
+    only = None if args.only is None else set(args.only.split(','))
     os.makedirs(out, exist_ok=True)
     T, G = paths.TOOLS, paths.TESTS
     py = sys.executable
@@ -54,14 +60,22 @@ def main():
         ('stack', [py, f"{T}/stackcheck.py", f"{out}/stack"], []),
         ('saves', [py, f"{G}/savecheck.py", f"{out}/saves"], [has(f"{G}/savecheck.py")]),
     ]
+    if only is not None:
+        unknown = only - {step[0] for step in steps}
+        if unknown:
+            parser.error(f"unknown steps {sorted(unknown)}")
+    executed = 0
     failed = []
     for name, cmd, needs in steps:
         if only and name not in only:
             continue
         why = next((w for w in (n() for n in needs) if w), None)
         if why:
+            if only and not args.allow_skip:
+                failed.append(name)
             print(f"  skip  {name}: {why}")
             continue
+        executed += 1
         t0 = time.time()
         log = os.path.join(out, name + '.log')
         with open(log, 'w') as f:
@@ -71,6 +85,10 @@ def main():
         sys.stdout.flush()
         if code:
             failed.append(name)
+    if not executed:
+        print("check: no checks executed", file=sys.stderr)
+        return 1
+    print(f"check: {executed} checks executed")
     if failed:
         print(f"check: FAILED: {', '.join(failed)} (logs in {os.path.relpath(out)})")
         return 1

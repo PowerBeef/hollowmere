@@ -13,7 +13,7 @@ enum {
     OP_CREATURE, OP_SHAKE, OP_FLASH, OP_FLAG, OP_JNF, OP_JF, OP_JMP, OP_GIVE, OP_CHECKPOINT,
     OP_ENDLEVEL, OP_FEAR, OP_BLACKOUT, OP_MUSIC, OP_MUSICSTOP, OP_AMBIENCE, OP_THING, OP_ENDING,
     OP_JNKEY, OP_FADE, OP_TELEPORT, OP_JFUSESLT, OP_PROP, OP_FREEZE, OP_LOOKAT,
-    OP_NOTE, OP_START, OP_PLACEFUSES, OP_STOPSOUNDS, OP_JRAND, OP_HUDOFF, OP_JKEY
+    OP_NOTE, OP_START, OP_PLACEFUSES, OP_STOPSOUNDS, OP_JRAND, OP_HUDOFF, OP_JKEY, OP_NO_TRANSFER
 };      // (the same list, in the same order, as OPS in engine/tools/scriptc.py)
 
 typedef struct { const u8 *base, *pc; s16 wait; u8 active, ev; } Thread;
@@ -30,7 +30,27 @@ int  g_lookX = -1, g_lookY = -1;
 int  g_ambience = -1;
 int  g_noteRequest = -1;
 
+// Pending work never enters the checkpoint as an incomplete transfer.
+// Drain it ahead of room triggers and defer the snapshot until it fits.
+static u8 s_queue[32], s_head, s_count;
+static int s_transfer;
+int script_pending(void) { return s_count; }
+int script_enqueue(int ev) {
+    if (!ev) return 1;
+    if (!s_count && script_start(ev)) return 1;
+    if (s_count == sizeof s_queue) return 0;
+    s_queue[(s_head + s_count++) & 31] = ev;
+    return 1;
+}
+void script_drain(void) {
+    while (s_count && script_start(s_queue[s_head])) {
+        s_head = (s_head + 1) & 31;
+        s_count--;
+    }
+}
+
 void script_reset(void) {
+    s_head = s_count = 0;
     for (int i = 0; i < MAX_THREADS; i++) s_th[i].active = 0;
     g_shakeAmt = g_shakeT = g_flashT = g_blackoutT = 0;
     g_fadeTarget = 0; g_fadeSpeed = 0;
@@ -102,7 +122,7 @@ static void door_op(int idx, int op) {
     case 1: d->moving = 1; g_state.doorState[idx] |= DS_OPEN; break;
     case 2: g_state.doorState[idx] |= DS_LOCKED; break;
     case 3: g_state.doorState[idx] &= ~DS_LOCKED; g_state.doorState[idx] |= DS_UNLOCKED; break;
-    case 4: d->open = 0; d->moving = 0; g_state.doorState[idx] &= ~DS_OPEN; break;
+    case 4: if (d->open >= 0x6000) world_sight_changed(); d->open = 0; d->moving = 0; g_state.doorState[idx] &= ~DS_OPEN; break;
     }
     g_doorEpoch++;
 }
@@ -156,8 +176,14 @@ static int run_one(Thread *t) {
         p += 2; break;
     case OP_THING:
         if (p[0] < g_numThings) {
-            if (p[1]) { g_things[p[0]].flags &= ~THF_HIDDEN; g_state.thingShown[p[0] >> 3] |= 1 << (p[0] & 7); }
-            else g_things[p[0]].flags |= THF_HIDDEN;
+            // Store a difference from the authored default. An initially
+            // hidden item's original "shown" bit keeps the same meaning.
+            int i = p[0], bit = 1 << (i & 7);
+            int hidden = !p[1];
+            if (hidden) g_things[i].flags |= THF_HIDDEN;
+            else g_things[i].flags &= ~THF_HIDDEN;
+            if (hidden != !!(g_level->things[i].flags & TDF_HIDDEN)) g_state.thingShown[i >> 3] |= bit;
+            else g_state.thingShown[i >> 3] &= ~bit;
         }
         p += 2; break;
     case OP_ENDING: t->active = 0; game_script(GSC_ENDING, 0, 0, 0); return 0;
@@ -176,8 +202,11 @@ static int run_one(Thread *t) {
     case OP_FREEZE: game_script(GSC_FREEZE, p[0], 0, 0); p += 1; break;
     case OP_LOOKAT: g_lookX = p[0]; g_lookY = p[1]; if (p[0] == 255) g_lookX = -1; p += 2; break;
     case OP_NOTE: g_noteRequest = p[0]; p += 1; break;
-    case OP_START: t->pc = p + 1; script_start(p[0]); return 1;
-    case OP_PLACEFUSES: g_state.fusesPlaced += g_state.fuses; g_state.fuses = 0; break;
+    case OP_START:
+        if (!script_enqueue(p[0])) { t->active = 0; hud_message("Event queue full.", 160); return 0; }
+        t->pc = p + 1; return 1;
+    case OP_NO_TRANSFER: p = s_transfer ? p + 3 : t->base + rd16(p + 1); break;
+    case OP_PLACEFUSES: s_transfer = g_state.fuses; g_state.fusesPlaced += g_state.fuses; g_state.fuses = 0; break;
     case OP_STOPSOUNDS: snd_stop_all(); g_ambience = -1; break;
     case OP_JRAND: p = ((rng_next() & 255) < p[0]) ? t->base + rd16(p + 1) : p + 3; break;
     case OP_HUDOFF: hud_set_visible(!p[0]); p += 1; break;

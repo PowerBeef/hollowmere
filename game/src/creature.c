@@ -41,6 +41,8 @@ static int s_fieldTarget = -1;               // the cell the newest field (done 
 static u8  s_fieldDoors;                     // g_doorEpoch when it was begun
 #define FLOW_PER_TICK 32
 static u8 s_vis[9][9];                   // cells her lantern reaches, around tile s_visTile
+EWRAM_BSS static u32 s_visRevision;
+EWRAM_BSS static s32 s_srcX, s_srcY;
 static int s_visTile = -1;
 EWRAM_BSS static u8 s_visNew[9][9];      // the same for the tile she has just entered, in the making
 static s8  s_visRow = -1;                // ... its next row (-1: none in the making)
@@ -270,7 +272,7 @@ static int perceive(void) {
     if (d > (18 << 16)) { g_cr.hasLOS = 0; return 0; }
     if ((g_frame & 1) == 0) g_cr.hasLOS = world_los(g_cr.x, g_cr.y, p->x, p->y);
     if (!g_cr.hasLOS) return 0;
-    s16 diff = (s16)(angle_to(p->x - g_cr.x, p->y - g_cr.y) - g_cr.angle);
+    int diff = (s16)(angle_to(p->x - g_cr.x, p->y - g_cr.y) - g_cr.angle);
     if (diff < 0) diff = -diff;
     int inFront = diff < 13600;               // ~75 degrees
     int dt = d >> 12;                          // 1/16 tiles
@@ -284,7 +286,7 @@ static int perceive(void) {
     if (g_flashOn) {
         if (dt < 16 * 16) rate = inFront ? (16 * 16 - dt) / 10 : (dt < 5 * 16 ? 8 : 0);
         // the beam is pointed at her face
-        s16 pd = (s16)(angle_to(g_cr.x - p->x, g_cr.y - p->y) - p->angle);
+        int pd = (s16)(angle_to(g_cr.x - p->x, g_cr.y - p->y) - p->angle);
         if (pd < 0) pd = -pd;
         if (pd < 4000 && inFront) rate = rate * 2;
     } else {
@@ -317,15 +319,27 @@ void creature_light(void) {
     // the 9 x 9 around her tile. Worked out again when she enters another
     // tile, two rows a frame (all 81 lines at once were a spike of 100,000
     // cycles); until it is done the light keeps the shape it had.
-    if (tile != s_visTile && s_visRow < 0) { s_visRow = 0; s_visNewTile = tile; }
+    if (g_sightRevision != s_visRevision) {
+        // An old footprint must never survive a closing door, even if
+        // the source stayed in the same light cell for the whole swing.
+        s_visRevision = g_sightRevision;
+        memset(s_vis, 0, sizeof s_vis);
+        s_visTile = -2;
+        s_visRow = -1;
+        s_litKey = -1;
+    }
+    if ((tile != s_visTile && s_visRow < 0) || (s_visRow >= 0 && s_visNewTile != tile)) {
+        s_visRow = 0; s_visNewTile = tile;
+        s_srcX = g_cr.x; s_srcY = g_cr.y;
+    }
     if (s_visRow >= 0) {
         int vx = s_visNewTile & 31, vy = s_visNewTile >> 5;
-        for (int n = s_visTile < 0 ? 9 : 2; n > 0 && s_visRow < 9; n--, s_visRow++) {      // (all of it when she has just appeared)
+        for (int n = s_visTile == -1 ? 9 : 2; n > 0 && s_visRow < 9; n--, s_visRow++) {      // (all of it when she has just appeared)
             int j = s_visRow - 4;
             for (int i = -4; i <= 4; i++) {
                 int x = vx + i, y = vy + j;
                 s_visNew[s_visRow][i + 4] = (unsigned)x < 32 && (unsigned)y < 32 && world_inside(x, y) &&
-                                            world_los(g_cr.x, g_cr.y, (x << 16) + 0x8000, (y << 16) + 0x8000);
+                                            world_los(s_srcX, s_srcY, (x << 16) + 0x8000, (y << 16) + 0x8000);
             }
         }
         if (s_visRow == 9) {
@@ -335,6 +349,7 @@ void creature_light(void) {
             s_litKey = -1;
         }
     }
+    if (s_visTile < 0) { (void)rng_next(); return; }
     tx = s_visTile & 31; ty = s_visTile >> 5;
     if (key != s_litKey) {
         // rebuild the list of lit light-grid cells around the lantern
@@ -444,16 +459,25 @@ static void footstep(void) {
 }
 
 // ------------------------------------------------------------- update
-// Is this a place she could not leave? A patrol node behind a door locked
-// to her (the doctor's suite, until the player opens it) is no place to
-// start her rounds: she would walk up and down in there and never come
-// out, whatever she heard or saw burning. She starts only where the first
-// node of her rounds can be reached from. (The whole search at once: she is
-// not about, and this is asked once per return.)
-static int shut_in(s32 x, s32 y) {
+// Check all candidates against a single field. A fire is allowed to
+// draw her nearer, but never into view, a locked island or the player.
+static int arrival_node(int fire) {
+    const LevelDef *L = g_level;
+    int best = -1;
+    s32 limit = (fire ? 3 : 8) << 16;
     s_fieldOk = 0;
-    build_field((g_level->patrol[0].y << 5) | g_level->patrol[0].x);
-    return s_field[cell_of(x, y)] == 255;
+    build_field(cell_of(g_player.x, g_player.y));
+    int start = rnd() % L->numPatrol;
+    for (int k = 0; k < L->numPatrol; k++) {
+        int i = start + k;
+        if (i >= L->numPatrol) i -= L->numPatrol;
+        s32 x = (L->patrol[i].x << 16) + 0x8000, y = (L->patrol[i].y << 16) + 0x8000;
+        s32 d = dist_approx(x - g_player.x, y - g_player.y);
+        if (d <= limit || s_field[cell_of(x, y)] == 255 || world_los(x, y, g_player.x, g_player.y)) continue;
+        best = i;
+        limit = d;
+    }
+    return best;
 }
 
 static void to_chase(void) {
@@ -477,13 +501,11 @@ void creature_update(void) {
             if (g_cr.cooldown > 300 && hearth_burning()) g_cr.cooldown = 300;      // a fire brings her within five seconds
             if (g_cr.cooldown > 0) g_cr.cooldown--;
             else {
-                int n = pick_patrol_node(1);
-                if (n >= 0) {
-                    s32 x = (g_level->patrol[n].x << 16) + 0x8000, y = (g_level->patrol[n].y << 16) + 0x8000;
-                    if (dist_approx(x - p->x, y - p->y) > (8 << 16) && !world_los(x, y, p->x, p->y) && !shut_in(x, y))
-                        creature_spawn(x, y, CR_PATROL);
-                    else g_cr.cooldown = 120;
-                }
+                int n = arrival_node(hearth_burning());
+                if (n >= 0)
+                    creature_spawn((g_level->patrol[n].x << 16) + 0x8000,
+                                   (g_level->patrol[n].y << 16) + 0x8000, CR_PATROL);
+                else g_cr.cooldown = 120;    // retry only after a concealed route opens
             }
         }
         return;
@@ -572,9 +594,11 @@ void creature_update(void) {
             g_cr.alert = 120;
         }
         if (g_cr.lostTimer > 600) { g_cr.state = CR_SEARCH; g_cr.timer = 500; }
-        // caught?
-        if (!held && ((g_cr.dist < CATCH_DIST && (!p->hiding || g_cr.knowsHiding)) ||
-                      (p->hiding && g_cr.knowsHiding && g_cr.dist < 0x10000))) {
+        // Thin walls separate points inside catch range. Check the current
+        // segment here, since the perception test runs only every other tick.
+        int close = p->hiding ? (g_cr.knowsHiding && g_cr.dist < 0x10000)
+                              : g_cr.dist < CATCH_DIST;
+        if (!held && close && world_reach(g_cr.x, g_cr.y, p->x, p->y)) {
             g_cr.state = CR_KILL;
             g_gameSignal = GS_DEAD;
         }

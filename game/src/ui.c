@@ -115,7 +115,8 @@ int ui_title(void) {
     for (int i = 248; i < 256; i++) MEM_PAL[i] = pal_bright(pal_game[i]);
     music_play(mus_lullaby, MUS_LULLABY_LEN, SND_MUSICBOX, MUS_LULLABY_FRAMES, 200);
     int rainH = snd_play(SND_RAIN, 70, 0, 0, 100);
-    int hasSave = save_exists();
+    int hasSave = save_read(&g_checkpoint) != SAVE_NONE;
+    int confirm = 0;
     int sel = hasSave ? 1 : 0;
     const char *items[3] = { "NEW GAME", "CONTINUE", "OPTIONS" };
     // rain drops as sprites: one 8x8 streak tile
@@ -130,8 +131,13 @@ int ui_title(void) {
     while (result < 0) {
         canvas_blit_lz(img_title);
         // flickering lit window in the asylum (palette entry animated below)
+        if (confirm) {
+            text_draw_center(105, "Replace progress in", C_WHITE, C_INK);
+            text_draw_center(118, game_str(STR_CHAPTER_0 + g_checkpoint.level), C_PAPER, C_INK);
+            text_draw_center(134, confirm == 1 ? "- CANCEL      RESTART" : "  CANCEL    - RESTART", C_WHITE, C_INK);
+        }
         int y = hasSave ? 108 : 114;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; !confirm && i < 3; i++) {
             if (i == 1 && !hasSave) continue;      // no gap where CONTINUE would be
             int c = (i == sel) ? C_WHITE : C_GREY;
             int w = text_width(items[i]);
@@ -164,6 +170,16 @@ int ui_title(void) {
         REG_BLDALPHA = 6 | (16 << 8);
         u16 p = ui_keys_pressed();
         t++;
+        if (confirm) {
+            if (p & KEY_B) confirm = 0;
+            else if (p & (KEY_LEFT | KEY_RIGHT)) confirm = 3 - confirm;
+            else if (p & (KEY_A | KEY_START)) {
+                if (confirm == 2) result = TITLE_NEW;
+                confirm = 0;
+            }
+            if (!confirm) sel = 1;
+            continue;
+        }
         if (p & KEY_UP) { do { sel = (sel + 2) % 3; } while (sel == 1 && !hasSave); snd_play(SND_UI_MOVE, 80, 0, 0, 200); }
         if (p & KEY_DOWN) { do { sel = (sel + 1) % 3; } while (sel == 1 && !hasSave); snd_play(SND_UI_MOVE, 80, 0, 0, 200); }
         if (p & (KEY_A | KEY_START)) {
@@ -174,6 +190,7 @@ int ui_title(void) {
                 pal_bg(pal_title, 248);
                 continue;
             }
+            if (!sel && hasSave) { confirm = 1; continue; }
             result = sel == 0 ? TITLE_NEW : TITLE_CONTINUE;
         }
     }
@@ -217,6 +234,7 @@ void ui_controls(void) {
         { STR_CTRL_K7, STR_CTRL_V7 }, { STR_CTRL_K6, STR_CTRL_V6 } };
     for (int i = 0; i < 8; i++) {
         int k = rows[i][0];
+        if (g_settings.controls && i == 1) k = STR_CTRL_K1B;
         if (g_settings.controls && i == 4) k = STR_CTRL_K4B;
         if (g_settings.controls && i == 5) k = STR_CTRL_K5B;
         if (g_settings.controls && i == 6) k = STR_CTRL_K7B;
@@ -435,6 +453,10 @@ int ui_pause(void) {
             inv[n++] = ' '; inv[n++] = ' ';
             while (*f) inv[n++] = *f++;
             inv[n++] = '0' + g_state.fuses;
+            const char *installed = "  Fitted ";
+            while (*installed) inv[n++] = *installed++;
+            inv[n++] = '0' + g_state.fusesPlaced;
+            inv[n++] = '/'; inv[n++] = '3';
         }
         inv[n] = 0;
         text_draw_center(130, inv, C_GREY, C_INK);
@@ -588,6 +610,8 @@ void ui_ending(int allNotes) {
     n = 0; a = game_str(STR_UI_DEATHS);
     while (*a) buf[n++] = *a++;
     int dd = g_state.deaths;
+    if (dd >= 10000) buf[n++] = '0' + dd / 10000;
+    if (dd >= 1000) buf[n++] = '0' + dd / 1000 % 10;
     if (dd >= 100) buf[n++] = '0' + dd / 100 % 10;
     if (dd >= 10) buf[n++] = '0' + dd / 10 % 10;
     buf[n++] = '0' + dd % 10; buf[n] = 0;

@@ -24,6 +24,8 @@ def main():
                           f"shot {out}/after.ppm"]
     r = harness.run(L, out, 'boot', rom=paths.RELEASE_ROM, elf=paths.RELEASE_ELF)
     v = r.values()
+    if v[1] <= v[0]:
+        raise harness.HarnessError("no rendering progress after boot")
     print(f"release ROM: {v[0]} frames after boot, {v[1]} after a minute of random input, no emulator errors")
 
 

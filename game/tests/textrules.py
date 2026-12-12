@@ -28,7 +28,7 @@ def check(T):
                 T.bad(f"{ln} room {r}", "floor and room name collide in the map heading", d['name'])
     for i, t in enumerate(story.LOCK_HINTS):
         T.check_msg(f"lock hint {i}", t)
-    for nm, t in story.FIXED:
+    for nm, t in list(story.FIXED) + story.late_strings():
         if nm.startswith('M_'):
             T.check_msg(nm, t)
         elif nm.startswith('P_'):

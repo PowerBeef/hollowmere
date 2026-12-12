@@ -10,8 +10,13 @@ OPS = ['end', 'wait', 'sound', 'sound3d', 'msg', 'objective', 'door', 'light', '
        'flash', 'flag', 'ifnot_flag', 'if_flag', 'jmp', 'give', 'checkpoint', 'endlevel', 'fear',
        'blackout', 'music', 'musicstop', 'ambience', 'thing', 'ending', 'ifnot_key', 'fade',
        'teleport', 'if_fuses_lt', 'prop', 'freeze', 'lookat', 'note', 'start', 'placefuses',
-       'stopsounds', 'jrand', 'hudoff', 'if_key']        # (the same list, in the same order, as the enum in engine/src/script.c)
+       'stopsounds', 'jrand', 'hudoff', 'if_key', 'if_no_transfer']        # (the same list, in the same order, as the enum in engine/src/script.c)
 OPC = {n: i for i, n in enumerate(OPS)}
+
+# Required and optional operands, indexed by the opcode table.
+ARITY = dict(zip(OPS, [0,1,(1,3),(3,4),(1,2),1,2,2,(1,3),2,1,(1,2),2,2,1,(1,2),
+                       0,1,1,1,(1,2),0,(1,2),2,0,2,2,3,2,2,1,2,1,1,0,0,2,1,2,1], strict=True))
+ARITY['label'] = 1
 
 CREATURE_OPS = {'despawn': 0, 'spawn': 1, 'script': 2, 'goto': 3, 'mode': 4, 'chase': 5, 'pray': 6,
                 'hear': 7, 'face': 8}
@@ -132,6 +137,12 @@ def _compile_action(a, ctx, code, labels, jump, where):
     if True:
         op = a[0]
         args = a[1:]
+        if op in ARITY:
+            arity = ARITY[op]
+            lo, hi = arity if isinstance(arity, tuple) else (arity, arity)
+            if op == 'lookat' and args and args[0] is None:
+                lo = hi = 1
+            check(lo <= len(args) <= hi, where, f"missing or mistaken argument count for {a!r}")
         if op == 'label':
             check(args[0] not in labels, where, f"the label {args[0]!r} is there twice")
             labels[args[0]] = len(code)
@@ -145,7 +156,7 @@ def _compile_action(a, ctx, code, labels, jump, where):
         elif op == 'sound3d':
             code += [ctx.snd(args[0]), cell(args[1], 'x'), cell(args[2], 'y'), byte(args[3] if len(args) > 3 else 220, 'the volume')]
         elif op == 'msg':
-            code += word(ctx.s(args[0]), 'the string') + word(args[1] if len(args) > 1 else 200, 'the frames it stays')
+            code += word(ctx.s(args[0]), 'the string') + word(args[1] if len(args) > 1 else 200, 'the frames it stays', 32767)
         elif op == 'objective':
             sid = ctx.s(args[0])
             check(sid <= limits.MAX_OBJECTIVE_STRING, where, f"the objective {args[0]!r} is string number {sid}: objectives must be among the first "
@@ -196,6 +207,9 @@ def _compile_action(a, ctx, code, labels, jump, where):
         elif op == 'teleport':
             check(not isinstance(args[2], str) or args[2] in DIRS, where, f"{args[2]!r} is not a direction (E, S, W, N) in {a!r}")
             code += [cell(args[0], 'x'), cell(args[1], 'y'), DIRS[args[2]] if isinstance(args[2], str) else byte(args[2], 'the direction', 3)]
+        elif op == 'if_no_transfer':
+            code.append(0)  # keep the old four-byte branch width for checkpoints
+            jump(args[0])
         elif op == 'if_fuses_lt':
             code += [byte(args[0], 'the number of fuses')]
             jump(args[1])

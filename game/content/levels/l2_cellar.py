@@ -218,7 +218,7 @@ EVENTS = {
         ('end',),
         ('label', 'need'),
         ('placefuses',),
-        ('if_fuses_lt', 1, 'empty'),
+        ('if_no_transfer', 'empty'),
         ('sound', 'fuse', 200),
         ('if_fuses_lt', 3, 'partial'),
         ('msg', "The third fuse clicks home. Now the start lever on the generator.", 230),

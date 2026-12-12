@@ -21,6 +21,7 @@ void hud_battery(int permille, int frames);
 void hud_set_visible(int on);
 int  hud_visible(void);
 void hud_oam_commit(void);                      // VBlank
+// Reserved stub. No on-screen icons or counts are rendered by this API.
 void hud_icon(int slot, int kind, int count, int frames);
 
 #endif
