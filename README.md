@@ -4,7 +4,7 @@
 
 # Hollowmere
 
-**2.1 emulator preview** · [Environment art, Blender files and test results](docs/atlas/README.md) · [2.0 notes](docs/preview/README.md)
+**2.1.1 emulator preview** · [Object fixes and emulator results](docs/details/README.md) · [2.1 environment art and Blender files](docs/atlas/README.md) · [2.0 notes](docs/preview/README.md)
 
 This source tree builds the four-chapter preview. The published release link below points to the stable game. To play this build, use the supplied preview ROM or build it locally. Back up your SRAM file first.
 
@@ -206,7 +206,7 @@ A headless [mGBA](https://mgba.io) harness scripts input, reads and writes memor
 |---|---|
 | Playthrough | the whole game from power-on to the ending, asserting progress at every stage, also with a death in every chapter |
 | Regression tests | 47, one for every bug fixed and behaviour added |
-| View sweep | every place the player can stand, 20,280 views at three detail levels in the full suite. See the [2.1 coverage](docs/atlas/README.md) for the subset run on this preview |
+| View sweep | every place the player can stand, 20,280 views at three detail levels in the full suite. See the [2.1.1 coverage](docs/details/README.md) for the subset run on this preview |
 | Hostile saves | 43 save files (blank, random, cut off mid-write, valid checksum with nonsense inside): each must end in a running game |
 | Content limits | 48 kinds of bad content, each refused by the asset tools in one line |
 | Stack, frame rate, boot | stack headroom from a canary painted at boot, frame rate at benchmark views, the release ROM through a minute of random input |
@@ -215,7 +215,7 @@ A new game gets the same harness and every check that applies to it. Details in 
 
 ### What to know before you build on it
 
-- **Measured performance.** The 14 standard views averaged 19.9 fps in the 2.1 preview. A close pursuit in the chapel averaged 13.1 fps.
+- **Measured performance.** The 14 standard views averaged 19.9 fps in the 2.1.1 preview. A close pursuit in the chapel averaged 13.0 fps.
 - **Validation.** Preview timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
 - **It has limits**: 40 doors and 160 props a level, 128 vertices a model, 8 scripts at once. They are all in [`limits.h`](engine/src/limits.h), and the tools tell you when you reach one.
 

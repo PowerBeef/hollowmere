@@ -2,6 +2,7 @@
 import sys,os,time,concurrent.futures as cf,json
 sys.path.insert(0,os.path.abspath('engine/tools'))
 import sweep
+import random
 def shard(item):
     lv,sub,views=item
     start=time.monotonic()
@@ -19,7 +20,11 @@ if __name__=='__main__':
     jobs=[]
     for lv in range(4):
         views=sweep.views_of(lv)
-        if os.environ.get("FOCUS_CHAPEL") == "1" and lv != 3:
+        if os.environ.get("SAMPLE_DETAILS") == "1":
+            # One view per block, varying the offset to include more headings.
+            rng = random.Random(211 + lv)
+            views = [rng.choice(views[j:j+12]) for j in range(0, len(views), 12)]
+        elif os.environ.get("FOCUS_CHAPEL") == "1" and lv != 3:
             views = views[::12]
         for i in range(0,len(views),250):jobs.append((lv,i//250,views[i:i+250]))
     print('jobs',len(jobs),'views',sum(len(i[2]) for i in jobs),flush=True)

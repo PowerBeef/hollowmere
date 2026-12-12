@@ -52,34 +52,68 @@ def metal(name):
     return a.clip(0,1)
 
 
+def curtain_masks():
+    """The folded cloth and its edges at the native 64 by 128 wall resolution."""
+    y,x = np.mgrid[:128,:64]
+    edge = np.minimum(x,63-x)
+    waist = np.minimum(1.,np.abs((y-66)/np.where(y<66,56.,41.)))
+    outer = 3.0+1.85*(1-waist**2)
+    inner = 11.75+6.7*waist**1.55
+    fold = (edge-outer)/(inner-outer)
+    hem = 107+1.75*np.cos(fold*5*np.pi)
+    fabric = (fold>=0)&(fold<=1)&(y>=9)&(y<hem)
+    return fabric, fold, hem
+
+
 def window(img,kind):
-    # Fog, a pine wood on the far shore and a rain-broken reflection below.
-    y,x=np.mgrid[:128,:64]
-    sky=.36+.62*np.exp(-((y-46)/17)**2)
-    sky+=.12*np.cos(.36*y+.145*x+np.cos(.29*x))
-    sky*=.61+.43*np.exp(-((x-23)/21)**2)
-    lake=(.38+.26*np.sin(y*2.1+.6*np.sin(x*.4)))*np.exp(-((x-18)/15)**2)
-    sky=np.where(y>67,lake+.12,sky)
+    """Paint back to front. The sill, rails and glazing share no foreground pass."""
+    y,x = np.mgrid[:128,:64]
+    edge = np.minimum(x,63-x)
+    out = img.copy()
+    fabric, fold, hem = curtain_masks()
+    # Recess, wooden frame and raised sill.
+    out[11:94,7:57] *= .30
+    out[13:91,8:56] = [.27,.17,.10]
+    out[14:90,10:54] = [.50,.35,.21]
+    out[15:89,11:53] = [.059,.07,.091]
+    # Cold night sky, pines and reflected light beyond the glass.
+    sky = .36+.62*np.exp(-((y-46)/17)**2)
+    sky += .12*np.cos(.36*y+.145*x+np.cos(.29*x))
+    sky *= .61+.43*np.exp(-((x-23)/21)**2)
+    lake = (.38+.26*np.sin(y*2.1+.6*np.sin(x*.4)))*np.exp(-((x-18)/15)**2)
+    sky = np.where(y>67,lake+.12,sky)
     for cx,h in [(10,39),(16,25),(19,23),(27,20),(31,28),(35,38),(40,21),(49,34)]:
-        delta=y-(67-h)
-        pine=(abs(x-cx)<(.06*delta+.092*(delta%6)+.18))&(delta>0)&(y<=67)
-        sky[pine]*=.25
-    pane=(x>11)&(x<52)&(y>14)&(y<88)
-    out=img.copy()
-    out[pane]=sky[pane,None]*[.32,.87,1.10]
-    # Heavy curtains with a tied waist. Preserve the wall moulding at its sides.
-    span=np.minimum(x,63-x)
-    drape=(span>=4)&(span<(10+8*((y-68)/58)**2))&(y>7)&(y<107+1.8*np.sin(x))
-    factor=(.68+.28*np.cos((span+.002*(y-69)**2)*1.67)+.12*np.sin(y*.10))
-    tint=[.19,.37,.37] if kind in ('tile_kitchen','paper_stripe','tile_bath','paper_floral') else [.47,.074,.105]
-    out[drape]=factor[drape,None]*tint
-    out[(y>=64)&(y<68)&drape]=[.83,.61,.27]
-    trim=pane&~drape&(((x-13)%18<2)|((y-15)%18<2)|(y>85))
-    out[trim]=[.094,.115,.135]
-    out[trim&(((x-13)%18==1)|((y-15)%18==1))]=[.36,.47,.48]
-    out[88:91,9:55]=[.36,.225,.116];out[88,8:56]=[.65,.69,.61]
-    out[7:10,3:61]=[.5,.28,.10];out[7,3:61]=[.89,.66,.30]
-    return out
+        delta = y-(67-h)
+        pine = (abs(x-cx)<(.06*delta+.092*(delta%6)+.18))&(delta>0)&(y<=67)
+        sky[pine] *= .25
+    pane = (edge>=12)&(y>=16)&(y<88)
+    out[pane] = sky[pane,None]*[.32,.87,1.10]
+    bars = pane&(((x>=30)&(x<=33))|((y-16)%18<2))
+    out[bars] = [.066,.089,.097]
+    out[bars&((x==32)|((y-16)%18==1))] = [.39,.46,.46]
+    out[94:97,6:58] *= .45
+    out[88:94,5:59] = [.35,.22,.11]
+    out[88:90,5:59] = [.65,.65,.53]
+    out[92,5:59] = [.54,.37,.21]
+    # Shadow on the recess, then uninterrupted velvet from rail to hem.
+    out[(fold>1)&(fold<1.29)&(y>10)&(y<hem+1)] *= .47
+    tone = [.15,.32,.31] if kind in ('tile_kitchen','paper_stripe','tile_bath','paper_floral') else [.48,.065,.092]
+    pleat = .70+.26*np.cos(5*np.pi*fold)+.085*np.sin(y*.11+fold)
+    pleat += .22*np.exp(-((fold-.94)/.11)**2)
+    pleat *= np.clip(.78+(y-9)/30,.50,1)*np.clip((124-y)/31,.68,1)
+    out[fabric] = pleat[fabric,None]*tone
+    out[fabric&(fold>.92)] *= [1.39,1.56,1.28]
+    out[fabric&(y>hem-3)] *= [.65,.67,.63]
+    band = fabric&(y>=63)&(y<68)
+    out[band] = [.69,.423,.146]
+    out[band&(y==64)] = [.96,.77,.39]
+    out[band&(y==67)] *= .35
+    out[(edge==8)&(y>=68)&(y<74)] = [.73,.465,.20]
+    out[(abs(edge-8)<=1)&(y>=73)&(y<76)] = [.75,.51,.22]
+    out[6:9,2:62] = [.44,.245,.093]
+    out[6,2:62] = [.87,.63,.27]
+    out[(np.hypot(edge-3,y-7)<2)] = [.82,.53,.205]
+    return out.clip(0,1)
 
 
 def wall(name,img):
@@ -149,9 +183,13 @@ def wall(name,img):
             out[[63,77]]*=.31
             out[[64,76]]*=[.79,.87,.74]
     if kind=='library_shelves':out=out*[1.13,.94,.80]
+    if name.startswith('window:'):
+        # The attic board joints and the ward's ceramic dado belong to
+        # the wall. Only room lighting is allowed to cross the velvet.
+        cloth,_,_ = curtain_masks()
+        out[cloth] = img[cloth]
     out*=dark[...,None]
-    if parts[0]=='window':
-        out=window(out,kind)
+
     if name.endswith(':sconce'):
         radius=np.hypot((x-32)*1.18,(y-39)*.79)
         a=np.maximum(0,1-radius/36)**2
@@ -257,6 +295,12 @@ def accents(name,im,idx):
     r,g,b=im.transpose(2,0,1)
     if name.startswith('window:') or name=='wardlamp':
         mask=(b>r*1.48)&(g>r*1.32)&(b>.21)
+        if name.startswith('window:'):
+            # Blue fabric must never inherit the moonlight floor of the sky.
+            # Only unmixed glass texels may keep it at a distance.
+            drape,_,_ = curtain_masks()
+            h,w = r.shape
+            mask &= ~drape.reshape(h,128//h,w,64//w).any(axis=(1,3))
         out[mask]=226+np.digitize(b[mask],[.39,.60,.82])
     else:
         mask=(r>.48)&(r>b*1.46)&(g>.19)

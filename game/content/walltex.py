@@ -589,33 +589,9 @@ def lift_gate(seed=112):
 def make_window(wall):
     if wall == 'chapel_wall':
         return lancet()
-    img = TEXTURES[wall]().copy()
-    rng = np.random.default_rng(len(wall) * 13)
-    top, sill = row_of(1.78), row_of(0.62)
-    x0, x1 = 12, 52
-    # night sky with rain through the panes
-    t = np.linspace(0, 1, H)[:, None, None]
-    sky = np.array([0.20, 0.38, 0.62]) * (1 - t) + np.array([0.043, 0.092, 0.17]) * t
-    sky = np.repeat(sky, W, axis=1)
-    rain = drip_streaks(H, W, rng, count=14, length=(6, 20), width=(1, 2), from_top=False)
-    sky = lerp(sky, np.array([0.20, 0.24, 0.32]), rain * 0.6)
-    img[top:sill, x0:x1] = sky[top:sill, x0:x1]
-    frame = np.array([0.50, 0.48, 0.42])
-    for x in (x0, (x0 + x1) // 2, x1 - 2):
-        rect(img, top, x, sill, x + 2, frame)
-    for y in range(top, sill, 18):
-        hline(img, y, x0, x1, frame)
-    rect(img, top - 3, x0 - 3, top, x1 + 3, frame * 0.8)
-    rect(img, sill, x0 - 5, sill + 4, x1 + 5, frame * 0.9)        # sill
-    hline(img, sill, x0 - 5, x1 + 5, frame * 1.3)
-    # heavy curtains either side
-    drape = np.array([0.32, 0.07, 0.08])
-    for (a, b) in ((x0 - 8, x0 + 5), (x1 - 5, x1 + 8)):
-        for x in range(max(0, a), min(W, b)):
-            fold = 0.7 + 0.35 * np.sin((x - a) * 1.3)
-            img[top - 8:sill + 14, x] = drape * fold * (0.9 + 0.2 * rng.random())
-    rect(img, top - 10, x0 - 10, top - 7, x1 + 10, [0.30, 0.22, 0.10])  # rail
-    return np.clip(img, 0, 1)
+    # One composite on the bare wall. All frames must be behind the cloth.
+    from patina import window
+    return window(TEXTURES[wall](), wall)
 
 
 def make_frame(wall, style, panel, lintel):
@@ -730,15 +706,15 @@ def make_deco(wall, kind):
         rect(img, y, 30, y + 26, 34, wood); rect(img, y + 6, 24, y + 10, 40, wood)
         rect(img, y + 8, 31, y + 18, 33, [0.70, 0.62, 0.48])
     elif kind == 'clock':
+        # The smaller study clock has its own wall plane with square texels.
         y0 = row_of(1.62)
-        wood = np.array([0.30, 0.17, 0.09])
-        rect(img, y0, 22, y0 + 40, 42, wood)
-        bevel(img, y0, 22, y0 + 40, 42, 1.3, 0.6)
-        yy, xx = np.mgrid[0:H, 0:W]
-        face = ((yy - y0 - 12) ** 2 + (xx - 32) ** 2) <= 64
-        img[face] = [0.80, 0.76, 0.62]
-        img[y0 + 12, 32:38] = [0.1, 0.08, 0.06]; img[y0 + 6:y0 + 13, 32] = [0.1, 0.08, 0.06]
-        rect(img, y0 + 24, 30, y0 + 36, 34, [0.56, 0.44, 0.18])          # pendulum
+        img[y0+24:y0+46,26:38] = proptex.clock_trunk()[np.arange(22)[:,None]*64//22, np.arange(12)*64//12]
+        img[y0:y0+24,20:44] = proptex.clock_front()[np.arange(24)[:,None]*64//24, np.arange(24)*64//24]
+    elif kind == 'clock_back':
+        # The diamond inlay on the surrounding panels would protrude past
+        # the clock hood. A plain, shadowed bay frames the mechanism.
+        yy,xx = np.mgrid[:H,:W]
+        img *= (1-.38*np.exp(-((xx-32)/15)**4)*np.clip((yy-30)/16,0,1))[...,None]
     else:
         raise KeyError(kind)
     return np.clip(img, 0, 1)

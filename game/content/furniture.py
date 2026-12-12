@@ -349,8 +349,8 @@ def piano():
     m = Mesh('piano')
     W, D = 0.5, 0.32
     m.box(-W, 0, 0, W, D, 0.86, 'wood_dark', front='piano_front', top='wood_dark', decal='s', skip='bn')
-    m.box(-W, D, 0.46, W, D + 0.12, 0.5, 'wood_dark', top='piano_front', skip='bn',
-          decal='t')
+    m.box(-W, D, 0.46, W, D + 0.12, 0.5, 'wood_dark', front='piano_edge', top='piano_keys', skip='bn',
+          decal='st')
     m.boxes = [(-W, 0, W, D + 0.12)]
     return m
 
@@ -359,7 +359,11 @@ def piano():
 def clock():
     m = Mesh('clock')
     m.box(-0.17, 0, 0, 0.17, 0.2, 0.32, 'wood_darkv', skip='bn')
-    m.box(-0.14, 0.01, 0.32, 0.14, 0.18, 1.18, 'wood_darkv', front='clock_front', decal='s', skip='bnt')
+    # Square hood in cartridge units. The trunk is a separate UV island.
+    m.box(-36/256, .01, 82/256, 36/256, .18, 214/256, 'wood_darkv',
+          front='clock_trunk', decal='s', skip='bnt')
+    m.box(-44/256, 0, 214/256, 44/256, .20, 302/256, 'wood_darkv',
+          front='clock_front', decal='s', skip='nt')
     m.box(-0.18, 0, 1.18, 0.18, 0.22, 1.36, 'wood_darkv', top='wood_dark', skip='bn')
     m.boxes = [(-0.17, 0, 0.17, 0.2)]
     return m
@@ -514,7 +518,7 @@ def cistern():
 @model('altar')
 def altar():
     m = Mesh('altar')
-    m.box(-0.6, -0.25, 0, 0.6, 0.25, 0.62, 'stone_block', front='altar_cloth', top='altar_cloth', decal='st', skip='b')
+    m.box(-0.6, -0.25, 0, 0.6, 0.25, 0.62, 'stone_block', front='altar_cloth', top='altar_linen', decal='st', skip='b')
     m.boxes = [(-0.6, -0.25, 0.6, 0.25)]
     return m
 

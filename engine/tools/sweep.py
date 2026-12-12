@@ -72,7 +72,7 @@ def standable(level):
 
     def free(x, y):
         cx, cy = int(x), int(y)
-        if not (0 <= cx < L.W and 0 <= cy < L.H) or L.cell[cy][cx] == ' ' or L.cell[cy][cx] in void:
+        if not (0 <= x < L.W and 0 <= y < L.H) or L.cell[cy][cx] == ' ' or L.cell[cy][cx] in void:
             return False
         return not any(x0 - R < x < x1 + R and y0 - R < y < y1 + R for (x0, y0, x1, y1) in L.boxes)
     free.size = (L.W, L.H)

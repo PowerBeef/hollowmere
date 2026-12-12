@@ -55,6 +55,7 @@ for (x, y, o) in [(0, 1, 'W'), (0, 2, 'W'), (0, 5, 'W'), (0, 9, 'W'), (13, 6, 'E
 MAP = P.render()
 
 EDGES = {
+    (4, 6, 'W'): dict(tex_high='deco:panel_oak:clock_back'),
     (6, 11, 'N'): dict(sign="The front door. It slammed behind me and the lock won't turn. Not that I'd leave without him."),
     (8, 0, 'N'): dict(exit='cellar', leaf='leaf_cellar'),
     (9, 6, 'W'): dict(name='dining'),

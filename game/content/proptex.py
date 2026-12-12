@@ -342,24 +342,66 @@ def dresser_front(seed=216):
 
 @tex('clock_front')
 def clock_front(seed=217):
+    """The 64 x 64 dial is mapped to a square in the clock hood."""
     rng = np.random.default_rng(seed)
-    img = wood_v([0.26, 0.13, 0.06], rng, 0.35)
-    bevel(img, 0, 0, S, S, 1.3, 0.55)
-    # face
-    img = lerp(img, np.array([0.62, 0.48, 0.20]), disc(S, S, 12, 32, 11))
-    img = lerp(img, np.array([0.70, 0.66, 0.56]), disc(S, S, 12, 32, 9))
+    img = wood_v([.29, .135, .066], rng, .36)
+    y, x = np.mgrid[:S, :S] - 31.5
+    r = np.hypot(x,y)
+    brass = np.array([.81,.565,.245])
+    ink = np.array([.058,.045,.059])
+    # Rolled bezel and the four brass corner rosettes.
+    for inset in (0,2):
+        bevel(img,inset,inset,S-inset,S-inset,1.62,.48)
+    fall = np.clip(.81-(x+y)*.013,.35,1.24)
+    corners = np.hypot(abs(x)-24,abs(y)-24)
+    img[corners < 3.25] = brass*.82
+    img[corners < 1.6] = ink
+    img[r < 30.2] = [.09,.052,.027]
+    img[r < 29] = brass*fall[r < 29,None]
+    img[(r > 25.4) & (r < 26.9)] = brass*.40
+    img[r < 24.8] = ink
+    enamel = (.94-.10*(r/24)**4-.003*y+rng.normal(0,.015,r.shape))
+    img[r < 23.6] = enamel[r < 23.6,None]*[.98,.897,.71]
+    # Long index at each quarter, short strokes at the remaining hours.
     for k in range(12):
-        a = k * np.pi / 6
-        y, x = 12 - 7.5 * np.cos(a), 32 + 7.5 * np.sin(a)
-        img[int(round(y)), int(round(x))] = [0.08, 0.06, 0.04]
-    for (dy, dx) in ((-1, 0), (-2, 0), (-3, 0), (-4, 1), (0, 1), (1, 2), (2, 3)):
-        img[12 + dy, 32 + dx] = [0.06, 0.05, 0.04]
-    # pendulum window
-    rect(img, 28, 22, 58, 42, [0.05, 0.05, 0.06])
-    bevel(img, 27, 21, 59, 43, 0.6, 1.3)
-    vline(img, 32, 29, 50, [0.40, 0.32, 0.14])
-    img = lerp(img, np.array([0.66, 0.52, 0.22]), disc(S, S, 50, 32, 4))
-    return np.clip(img, 0, 1)
+        a = k*np.pi/6
+        along, across = x*np.sin(a)-y*np.cos(a), x*np.cos(a)+y*np.sin(a)
+        major = k%3 == 0
+        img[(along > (15.7 if major else 17.4)) & (along < 22.3)
+            & (abs(across) < (1.8 if major else 1.3))] = ink
+    # Both hands point towards II at 02:10. Give the shorter one a
+    # spade-shaped end and leave a counterweight behind the pivot.
+    for angle, length, width in ((65,12,2.4),(60,19,1.05)):
+        a = np.deg2rad(angle)
+        along, across = x*np.sin(a)-y*np.cos(a), x*np.cos(a)+y*np.sin(a)
+        img[(along > -5) & (along < length) & (abs(across) < width)] = ink
+    img[r<3.4] = ink
+    img[r<1.8] = brass
+    return img.clip(0,1)
+
+
+@tex('clock_trunk')
+def clock_trunk(seed=284):
+    """Brass pendulum in an arched glass case, 72 by 132 map units."""
+    img = wood_v([.28,.131,.071], np.random.default_rng(seed), .44)
+    y, x = np.mgrid[:S, :S]
+    dx = x-31.5
+    dy = (y-15)*132/72
+    edge = np.maximum(np.hypot(dx,np.minimum(dy,0)),(y-45)*132/72)
+    for r, color in [(20,[.085,.04,.024]),(18,[.64,.38,.145]),
+                     (16,[.22,.117,.054]),(14,[.051,.073,.088])]:
+        img[edge<r] = color
+    img[(abs(dx)<1.8)&(y>8)&(y<39)] = [.82,.584,.312]
+    r = np.hypot(dx,(y-39)*132/72)
+    img[r<11] = [.38,.195,.050]
+    img[r<9] = [.87,.674,.304]
+    img[r<6] = [.68,.424,.136]
+    img[(r<9)&(dx<-2)&(y<39)] = [1.,.88,.56]
+    for i in (1,5,57,61):
+        img[:,i] = [.54,.29,.13]
+    img[[0,2,60]] = [.77,.51,.20]
+    img[[1,3,61,62]] *= .35
+    return img.clip(0,1)
 
 
 @tex('piano_front')
@@ -369,15 +411,37 @@ def piano_front(seed=218):
     bevel(img, 0, 0, S, S, 1.25, 0.6)
     for x0 in (4, 24, 44):
         bevel(img, 4, x0, 26, x0 + 16, 1.25, 0.6)
-    # keyboard band
-    rect(img, 30, 0, 40, S, [0.70, 0.68, 0.60])
-    for x in range(0, S, 3):
-        vline(img, x, 30, 40, [0.30, 0.28, 0.24])
-    for x in range(1, S, 3):
-        if (x // 3) % 7 not in (2, 6):
-            rect(img, 30, x, 36, x + 2, [0.05, 0.04, 0.04])
-    bevel(img, 42, 4, 62, 60, 1.25, 0.6)
+    # The key bed projects in front of the cabinet. Its keys belong on
+    # the horizontal playing surface only, never on this vertical panel.
+    img[25:27, 4:60] *= 1.8
+    img[23, 24:40] = [.71,.48,.21]
+    img[27:35] = [.046,.031,.028]
+    bevel(img, 36, 4, 62, 60, 1.25, 0.6)
     return np.clip(img, 0, 1)
+
+
+@tex('piano_keys')
+def piano_keys():
+    # Three full two/three groups. Longer octaves alias at GBA resolution.
+    img = rgb(S,S,[.77,.69,.52])
+    img[:6] *= .51
+    img[-6:] *= .69
+    for boundary in range(1,21):
+        x = round(boundary * S / 21)
+        img[:,x] = [.30,.24,.20]
+        if boundary%7 not in (0,3):
+            img[:38,x-1:x+1] = [.053,.035,.028]
+    return img
+
+
+@tex('piano_edge')
+def piano_edge():
+    img = rgb(S,S,[.51,.42,.32])
+    img[31:] = [.135,.077,.04]
+    img[43:47] = [.62,.36,.15]
+    for boundary in range(1,21):
+        img[:31,round(boundary*S/21)] = [.16,.11,.069]
+    return img
 
 
 # The fireplace's front, one texture per state of its fire (the game swaps
@@ -670,12 +734,17 @@ def crate(seed=228):
 def wine_rack(seed=229):
     rng = np.random.default_rng(seed)
     img = rgb(S, S, [0.06, 0.04, 0.03])
-    for y in range(4, S, 12):
-        for x in range(4, S, 12):
-            img = lerp(img, np.array([0.10, 0.16, 0.10]), disc(S, S, y, x, 4.2))
-            img = lerp(img, np.array([0.30, 0.36, 0.28]), disc(S, S, y - 1, x - 1, 1.2))
-    for k in range(0, S, 12):
-        vline(img, k, 0, S, [0.26, 0.16, 0.08]); hline(img, k, 0, S, [0.26, 0.16, 0.08])
+    # Six columns and four rows within a .90 x .65 tile panel. Work
+    # in physical units to keep the bottle ends circular on the shelf.
+    y,x = np.mgrid[:S,:S]+.5
+    u,v = x% (S/6)-S/12, y%16-8
+    r = np.hypot(u*230/64, v*166/64)
+    img[r<15] = [.089,.166,.115]
+    img[(r>10)&(r<13)&(v<0)] = [.21,.27,.166]
+    img[r<6] = [.053,.072,.043]
+    img[r<3.4] = [.32,.28,.158]
+    img[(abs(u)>4.55)|(abs(v)>7)] = [.29,.146,.074]
+    img[v<-7] = [.44,.245,.12]
     # a fine bloom of dust on the necks, not big blotches
     dust = fbm(S, S, 16, 2, rng)
     img = lerp(img, np.array([0.34, 0.34, 0.32]), np.clip((dust - 0.6) / 0.15, 0, 1)[..., None] * 0.35)
@@ -776,9 +845,18 @@ def altar_cloth(seed=236):
     for y in (4, 8):
         hline(img, y, 0, S, [0.60, 0.46, 0.18])
     yy, xx = np.mgrid[0:S, 0:S]
-    cross = ((np.abs(xx - 32) < 2) & (yy > 16) & (yy < 50)) | ((np.abs(yy - 26) < 2) & (np.abs(xx - 32) < 9))
+    cross = ((np.abs(xx-31.5)<1.5)&(yy>13)&(yy<52)) | ((abs(yy-26.5)<2)&(abs(xx-31.5)<7))
     img = np.where(cross[..., None], np.array([0.62, 0.50, 0.20]), img)
     return np.clip(img, 0, 1)
+
+
+@tex('altar_linen')
+def altar_linen():
+    # Top cloth is planar. Fringe hangs only along the front edge.
+    img = linen().copy()
+    img[[4, 8, 55, 59]] = [.62,.35,.15]
+    img[:,[2, 61]] = [.54,.28,.12]
+    return img
 
 
 @tex('stone_block')

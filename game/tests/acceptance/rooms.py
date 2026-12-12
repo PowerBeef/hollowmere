@@ -2,6 +2,7 @@
 """Fixed room tour, using the unforced renderer in a running game.
 Run from either checkout with an output path and an optional 'film' argument.
 One still per scene plus RGB frames every other refresh for the movie.
+Use 'details' instead of 'film' for the 2.1.1 close-ups.
 """
 from pathlib import Path
 import sys, os
@@ -30,7 +31,21 @@ scenes = [
 film=['hall','hearth','gallery','dining','vault','works','ward','nursery','nave','east','glass','rear','altar']
 out=Path(sys.argv[1]).resolve()
 out.mkdir(parents=True,exist_ok=True)
-movie='film' in sys.argv[2:]
+closeups = 'details' in sys.argv[2:]
+movie = 'film' in sys.argv[2:] or closeups
+if closeups:
+    # End these short approaches before crossing the near plane.
+    scenes = [
+        (0,'clock',6.51,6.5,180,'UP'),
+        (0,'curtains',2.94,5.5,180,'UP'),
+        (0,'piano',1.18,9.1,0,'UP'),
+        (1,'bottles',2.0,2.62,270,'UP'),
+        (2,'ward',4.5,3.6,270,'UP'),
+        (3,'glass',10.92,2.04,32,'LEFT'),
+        (3,'altar',10.97,3.54,270,'UP')]
+    film = [scene[1] for scene in scenes]
+    release = dict(clock=46, curtains=39, piano=29, bottles=43, ward=45, glass=24, altar=47)
+
 def chapter(l):
     L=h.boot()+hm.dismiss()+(h.load_level(l) if l else [])+['run 360']+hm.dismiss(35)
     L+=hm.HUD_OFF
@@ -41,9 +56,10 @@ def chapter(l):
             'peek32 {g_player}','peek32 {g_player+4}','peek16 {g_player+8}',f'shot {out}/{n}.ppm']
         if movie:
             L += [f'audio {out}/{n}.wav']
+            stop = release[n] if closeups else (74 if key=='UP' else (58 if key=='R' else 30))
             for f in range(90):
                 if f==16: L+=['hold '+key]
-                if f==(74 if key=='UP' else (58 if key=='R' else 30)): L+=['hold -']
+                if f == stop: L+=['hold -']
                 L+=['run 2',f'shot {out}/{film.index(n)*90+f:04d}.ppm','peek32 {g_lastFlip}']
             L+=['audio -','hold -','run 20']
     for scene,vals in h.run(L,str(out),f'chapter{l}',timeout=1200).sections():

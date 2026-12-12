@@ -1,5 +1,7 @@
 # Hollowmere 2.1 · Environment preview
 
+These captures and measurements describe 2.1. See the [2.1.1 update](../details/README.md) for the current cartridge and inspection model.
+
 Use New Game for the full story. For an inspection in Chapter IV, put the supplied chapel ROM and its matching 32 KiB SRAM save in a separate directory and select Continue. The cartridge code is still **HLWE**. Back up existing saves. Import the battery save if needed and avoid carrying emulator states between builds. The chapel shortcut starts near the ending. The game contains flashes and a jump scare.
 
 ## The east window
@@ -35,7 +37,7 @@ All source paths below are relative to the checkout. Blender 4.3.2 was used. A n
 
 | File | Purpose |
 |---|---|
-| [House.blend](../../art/House.blend) | Open roofs and fixed furniture on all four floors, 176 packed texture maps. Use the East glass or Nave camera, or toggle the Pickup anchors collection and overlays. |
+| [House.blend](../../art/House.blend) | Open roofs and fixed furniture on all four floors, 176 packed texture maps in 2.1 and 181 in 2.1.1. Use the East glass or Nave camera, or toggle the Pickup anchors collection and overlays. |
 | [Hollowmere.blend](../../art/Hollowmere.blend) | Local-space near and distant meshes with materials, UV coordinates, face flags and distance settings. |
 | [Relics.blend](../../art/Relics.blend) | Four still lifes and cameras named Chapter 1 through Chapter 4. |
 
@@ -64,7 +66,7 @@ blender -b --factory-startup -t 4 --python-exit-code 1 --python art/relics.py
 
 ## Emulator results
 
-The normal cartridge has 18,726,400 bytes. The 13 core checks passed, including all 43 save cases. Separate compatibility checks verified 55 scripts and 219 legacy text slots. The hash is in [game/release.sha256](../../game/release.sha256). mGBA 0.10.5 ran the campaign test with developer-assisted positioning, 47 regression tests and a cold boot of an unmodified 1.3.1 checkpoint with ordinary controls. SkyEmu and NanoBoyAdvance also reached the ending from that checkpoint using the normal ROM. The latter two used the replacement BIOS distributed with SkyEmu. These are limited checkpoint tests. No original console, physical cartridge or hosted release pipeline was tested.
+The normal cartridge has 18,726,400 bytes. The 13 core checks passed, including all 43 save cases. Separate compatibility checks verified 55 scripts and 219 legacy text slots. mGBA 0.10.5 ran the campaign test with developer-assisted positioning, 47 regression tests and a cold boot of an unmodified 1.3.1 checkpoint with ordinary controls. SkyEmu and NanoBoyAdvance also reached the ending from that checkpoint using the normal ROM. The latter two used the replacement BIOS distributed with SkyEmu. These are limited checkpoint tests. No original console, physical cartridge or hosted release pipeline was tested.
 
 - The [14 standard views](fps.txt) averaged 19.9 fps. The slowest was 19.6. The normal build had 32,944 bytes of EWRAM reserve and at least 844 bytes of main stack and 892 bytes of IRQ stack left on measured paths. The developer main stack had only 272 bytes left.
 - In [32 independently booted chapel views](independent.csv), 699 of 2,327 completed intervals took more than three refreshes. Eleven angles missed most deadlines, up from eight in 2.0. See the [camera coordinates](poses.csv). The hardest held angles ran at roughly 14.9 fps.

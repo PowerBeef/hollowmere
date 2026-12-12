@@ -44,17 +44,23 @@ class Hollowmere(unittest.TestCase):
                 self.assertEqual(d['after'][6],hm.GS_PLAY)
                 self.assertEqual(headers,['33574c48','33574c48'])
     def test_03_spawn_window(self):
-        # The compressed plate now finishes a refresh later. Exercise
-        # the prior instant too, then verify the very first prayer frame.
-        pre = run('pre_spawn',case(275))
-        self.assertEqual(pre['before'][0],3)
-        self.assertEqual(pre['after'][0],hm.GS_PLAY)
-        for t in (276,281):
+        # A new asset layout can move the handoff by a refresh. Press A
+        # on every refresh across it, including both sides of the transition.
+        states = []
+        for t in range(275,282):
             with self.subTest(vblanks=t):
                 d=run(f'early_{t}',case(t))
                 self.assertEqual(d['before'][0],3)
-                self.assertEqual(d['before'][-1],hm.CR_PRAY)
-                self.assertEqual(d['after'][0],hm.GS_PLAY)
+                state=d['before'][-1]
+                states.append(state)
+                self.assertIn(state,(hm.CR_OFF,hm.CR_PRAY))
+                if state == hm.CR_PRAY:
+                    self.assertEqual(d['before'][1:5],[58880,353792,688128,98304])
+                self.assertEqual(d['pressed'][-1],hm.GS_PLAY)
+                self.assertEqual(d['after'],[hm.GS_PLAY,0])
+        self.assertEqual(states[0],hm.CR_OFF)
+        self.assertEqual(states[-1],hm.CR_PRAY)
+        self.assertEqual(states,sorted(states))
     def test_04_catch_requires_open_path(self):
         for x,y,expected in [(8.5,4.75,hm.GS_PLAY),(7.5,4.75,hm.GS_PLAY),(8.5,4.25,hm.GS_DEAD)]:
             with self.subTest(x=x,y=y):

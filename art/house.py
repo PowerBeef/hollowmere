@@ -123,6 +123,8 @@ def camera(name, pos, target, lens=27, scale=0):
         data.ortho_scale = scale
     return cam
 
+camera('Hall clock', (5.19,-6.5,1), (4.23,-6.5,1), 42)
+camera('Drawing room window', (2.2,-5.5,1), (0,-5.5,1), 38)
 camera('East glass', (27.92,-18.04,.82), (30,-18.41,1.08), 26)
 camera('Nave', (27.98,-24.33,.88), (28,-16.5,.96), 25)
 camera('The cellar', (24.50,-2.6,.85), (24.5,-10,.93))
