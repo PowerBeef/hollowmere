@@ -22,9 +22,11 @@ def walk(t):
     press('UP',120)
     log('bedroom')
     press('RIGHT',35)
-    press('UP',130)
+    # Control sampling is batched per flip. Aim down the middle of the
+    # corridor in this build before taking the long westward walk.
+    press('UP',139)
     log('hall')
-    press('LEFT',35)
+    press('LEFT',33)
     press('UP',396)
     log('far')
     L+=['tap A','run '+str(t)]

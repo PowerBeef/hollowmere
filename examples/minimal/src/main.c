@@ -53,6 +53,7 @@ void game_render(void) {
         if (t->flags & (THF_TAKEN | THF_HIDDEN)) continue;
         const ThingType *tt = &thing_types[t->type];
         RSprite *s = &g_sprites[n++];
+        s->support = g_level->things[i].support;
         s->x = t->x; s->y = t->y; s->img = tt->img;
         s->worldW = tt->worldW; s->worldH = tt->worldH; s->zoff = tt->zoff + t->z;
         s->flags = 0; s->lightBoost = 3;

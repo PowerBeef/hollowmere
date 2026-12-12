@@ -78,128 +78,68 @@ def building_silhouette(rng, base_y, x0, x1, scale=1.0):
     return sil, wins, tx, roof
 
 
+def plate(name):
+    """Resample art at build time, then encode directly for Mode 4."""
+    filename=os.path.join(paths.ASSETS,'atelier',name+'.png')
+    with Image.open(filename) as art:
+        return np.asarray(art.convert('RGB').resize((W,H),Image.Resampling.LANCZOS),float)/255
+
+
+def inscription(img,text,x,y,size,color,tracking=0,shadow=True):
+    scale=4
+    page=Image.new('L',(scale*W,scale*H))
+    font=ImageFont.truetype(FONT_SERIF,round(size*scale))
+    draw=ImageDraw.Draw(page)
+    widths=[draw.textlength(c,font=font) for c in text]
+    u=x*scale-(sum(widths)+scale*tracking*(len(text)-1))*.5
+    for c,w in zip(text,widths):
+        draw.text((u,y*scale),c,font=font,anchor='ls',fill=255)
+        u+=w+scale*tracking
+    ink=np.asarray(page.resize((W,H),Image.Resampling.LANCZOS),float)/255
+    if shadow:
+        img=img*(1-.89*np.roll(ink,1,axis=0)[...,None])
+    return blend(img,np.clip(ink*1.12,0,1),np.array(color))
+
+
 @image('title')
 def title():
-    rng = np.random.default_rng(1958)
-    yy, xx = grid()
-    img = np.zeros((H, W, 3))
-    special = np.zeros((H, W), bool)
-    horizon = 96
-    # sky
-    t = yy / horizon
-    sky = np.stack([0.02 + 0.07 * t, 0.03 + 0.09 * t, 0.06 + 0.12 * t], -1)
-    clouds = fbm(H, W, 4, 5, rng, wrap=False, aspect=0.5)
-    moon_x, moon_y = 196, 64
-    md = np.hypot(xx - moon_x, (yy - moon_y) * 1.1)
-    halo = np.exp(-md / 22) * 0.35 + np.exp(-md / 60) * 0.12
-    sky = sky + halo[..., None] * np.array([0.55, 0.6, 0.65])
-    cl = np.clip((clouds - 0.45) * 2.2, 0, 1)
-    cloud_col = np.array([0.10, 0.11, 0.13]) + halo[..., None] * np.array([0.7, 0.7, 0.72])
-    sky = sky * (1 - cl[..., None] * 0.85) + cloud_col * cl[..., None] * 0.85
-    img[:] = sky
-    moon = ellipse_mask(moon_x, moon_y, 9, 9)
-    crater = fbm(H, W, 16, 3, rng, wrap=False)
-    img = blend(img, moon * (1 - cl * 0.7), np.array([0.85, 0.86, 0.80])[None, None, :] * (0.85 + 0.15 * crater)[..., None])
-    # distant shore and island
-    shore = np.zeros(W)
-    for x in range(W):
-        shore[x] = horizon - 3 - 2.5 * np.sin(x * 0.05) - 1.5 * np.sin(x * 0.13 + 1)
-    far = (yy > shore[None, :]) & (yy <= horizon)
-    img[far] = np.array([0.03, 0.04, 0.05])
-    # island mound
-    island = poly_mask([(40, horizon + 1), (56, horizon - 8), (100, horizon - 12), (175, horizon - 11),
-                        (205, horizon - 6), (222, horizon + 1)])
-    img = blend(img, island, np.array([0.015, 0.02, 0.02]))
-    sil, wins, tx, roof = building_silhouette(rng, horizon - 9, 70, 190, 1.0)
-    img = blend(img, sil, np.array([0.012, 0.014, 0.018]))
-    # moon rim light on the right edges of the building
-    rim = np.clip(sil - np.roll(sil, -1, axis=1), 0, 1) * 0.6
-    img = blend(img, rim, np.array([0.10, 0.11, 0.13]))
-    # windows: all dark but one
-    lit_idx = 9
-    for i, (wx, wy, ww, wh) in enumerate(wins):
-        m = poly_mask([(wx, wy), (wx + ww, wy), (wx + ww, wy + wh), (wx, wy + wh)])
-        if i == lit_idx:
-            special |= m > 0.5
-            glow = np.exp(-np.hypot(xx - wx - ww / 2, yy - wy - wh / 2) / 6)
-            img = img + glow[..., None] * np.array([0.25, 0.16, 0.05])
-            lit_pos = (wx + ww / 2, wy + wh / 2)
-        else:
-            img = blend(img, m * 0.6, np.array([0.035, 0.04, 0.05]))
-    # pines on the island
-    for k in range(26):
-        px = rng.uniform(42, 222)
-        if 66 < px < 194 and rng.random() < 0.7:
-            continue
-        h = rng.uniform(10, 22)
-        base = horizon - 2 - (6 if 55 < px < 205 else 0)
-        pts = [(px - h * 0.28, base), (px, base - h), (px + h * 0.28, base)]
-        img = blend(img, poly_mask(pts), np.array([0.01, 0.015, 0.015]))
-    # lake with reflections
-    water = yy > horizon
-    depth = np.clip((yy - horizon) / (H - horizon), 0, 1)
-    ripple = fbm(H, W, 8, 4, rng, wrap=False, aspect=0.12)
-    lake = np.stack([0.015 + 0.03 * depth, 0.02 + 0.035 * depth, 0.03 + 0.05 * depth], -1)
-    img[water] = lake[water]
-    # mirrored sky/building reflection, broken by ripples
-    for y in range(horizon + 1, H):
-        src = 2 * horizon - y
-        if src < 0:
-            continue
-        off = (ripple[y] - 0.5) * 10 * (y - horizon) / 30
-        xs = np.clip((np.arange(W) + off).astype(int), 0, W - 1)
-        refl = img[src, xs] * (0.45 - 0.25 * (y - horizon) / (H - horizon))
-        img[y] = img[y] * 0.6 + refl
-    # moon glitter column
-    glit = np.exp(-np.abs(xx - moon_x) / 8) * (ripple > 0.55) * water * (1 - depth * 0.5)
-    img = img + glit[..., None] * np.array([0.35, 0.37, 0.38])
-    # lit window reflection streak
-    lx, ly = lit_pos
-    ry = 2 * horizon - ly
-    streak = np.exp(-np.abs(xx - lx) / 1.5) * np.exp(-np.abs(yy - ry) / 14) * water * (ripple > 0.45)
-    img = img + streak[..., None] * np.array([0.35, 0.22, 0.06])
-    # vignette
-    v = 1 - 0.55 * (((xx - 120) / 140) ** 2 + ((yy - 80) / 110) ** 2)
-    img = img * np.clip(v, 0.25, 1)[..., None]
-    # title text
-    font = ImageFont.truetype(FONT_SERIF, 30)
-    tim = Image.new('L', (W * 4, 60 * 4), 0)
-    d = ImageDraw.Draw(tim)
-    f4 = ImageFont.truetype(FONT_SERIF, 23 * 4)
-    text = "HOLLOWMERE"
-    tw = d.textlength(text, font=f4)
-    # letter spacing
-    x = (W * 4 - tw * 1.10) / 2
-    for ch in text:
-        d.text((x, 6 * 4), ch, font=f4, fill=255)
-        x += d.textlength(ch, font=f4) * 1.10
-    tm = np.asarray(tim.resize((W, 60), Image.LANCZOS), float) / 255
-    # drips
-    drip = np.zeros_like(tm)
-    for col in range(W):
-        if tm[26:32, col].max() > 0.6 and rng.random() < 0.18:
-            L = int(rng.uniform(3, 12))
-            for k in range(L):
-                if 30 + k < 60:
-                    drip[30 + k, col] = max(drip[30 + k, col], 1 - k / L)
-    tm = np.clip(tm + drip * 0.8, 0, 1)
-    grit = fbm(60, W, 24, 3, rng, wrap=False)
-    tm = tm * (0.75 + 0.35 * grit)
-    tmask = np.zeros((H, W)); tmask[4:64] = tm
-    shadow = np.zeros((H, W)); shadow[6:66, 2:] = tm[:, :-2]
-    img = img * (1 - shadow[..., None] * 0.8)
-    tcol = np.array([0.78, 0.74, 0.66]) * (0.8 + 0.2 * (1 - (yy - 4) / 60))[..., None]
-    img = img * (1 - tmask[..., None]) + tcol * tmask[..., None]
-    # subtitle line
-    sub = Image.new('L', (W * 4, 14 * 4), 0)
-    f2 = ImageFont.truetype(FONT_SERIF, 8 * 4)
-    s = "~ a house on the lake ~"
-    sw = ImageDraw.Draw(sub).textlength(s, font=f2)
-    ImageDraw.Draw(sub).text(((W * 4 - sw) / 2, 0), s, font=f2, fill=255)
-    sm = np.asarray(sub.resize((W, 14), Image.LANCZOS), float) / 255
-    smask = np.zeros((H, W)); smask[40:54] = sm
-    img = blend(img, smask * 0.8, np.array([0.45, 0.10, 0.08]))
-    return np.clip(img, 0, 1), special
+    y,x=np.mgrid[:H,:W]
+    img=plate('island')
+    # Keep the water visible around the menu. Darken the actual text footprint.
+    fog=np.clip((y-94)/14,0,1)*np.exp(-((x-120)/41)**4)
+    img=img*(1-.90*fog[...,None])*(.64+.36*np.minimum(y/30.,1))[...,None]
+    img=inscription(img,'HOLLOWMERE',120,23,21.5,(1.,.925,.718),2)
+    img[28,71:169]=[.51,.374,.21]
+    img[27:30,119:122]=[.86,.72,.44]
+    img[28,116:125]=[.89,.74,.50]
+    # Animate the warm window pane independently from its stone tracery.
+    special=(x>=135)&(x<145)&(y>69)&(y<82)&(img[:,:,0]>.78)&(img[:,:,1]>.395)
+    assert special.any()
+    return img,special
+
+
+def chapter(index):
+    import story
+    img=plate('relic'+str(index))
+    y,x=np.mgrid[:H,:W]
+    shade=(.20+.76*np.clip((x-49)/106.,0,1))*(.95-.39*((y-80)/81)**2)
+    img=img*shade[...,None]+np.array([.013,.022,.038])
+    gold=(.80,.616,.36)
+    for a in (10,149):
+        img[a,11:229]=[.29,.215,.11]
+        for b in (11,228):
+            img[min(a,a+(8 if a==10 else -8)):max(a,a+(8 if a==10 else -8))+1,b]=gold
+            img[a,max(11,b-9):min(229,b+10)]=gold
+    img=inscription(img,'CHAPTER',61,49,7.25,gold,1.55)
+    img=inscription(img,story.CHNUMS[index],61,79,30,(.92,.757,.445),1)
+    img[86,28:95]=[.49,.35,.177]
+    img[85:88,60:63]=gold
+    img=inscription(img,story.CHAPTERS[index],61,107,14,(.99,.89,.71),.07)
+    return img.clip(0,1),None
+
+
+for _index in range(4):
+    IMAGES[f'chapter{_index}'] = lambda i=_index: chapter(i)
 
 
 @image('jumpscare')

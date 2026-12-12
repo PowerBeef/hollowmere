@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="docs/media/title.png" width="720" alt="Hollowmere title screen">
+<img src="docs/atlas/title.png" width="720" alt="Hollowmere title screen">
 
 # Hollowmere
 
-**2.0 emulator preview** · [Implementation, test results and limits](docs/preview/README.md)
+**2.1 emulator preview** · [Environment art, Blender files and test results](docs/atlas/README.md) · [2.0 notes](docs/preview/README.md)
 
 This source tree builds the four-chapter preview. The published release link below points to the stable game. To play this build, use the supplied preview ROM or build it locally. Back up your SRAM file first.
 
 **A first-person survival-horror game for the Game Boy Advance,<br>and the 3D engine it runs on, free to build your own games with.**
 
-Textured 3D with adaptive detail on a 16.78 MHz handheld from 2001. Written in C and ARM assembly, its whole world generated from code, MIT licensed.
+Textured 3D with adaptive detail on a 16.78 MHz handheld from 2001. Built with C, ARM assembly, Python and Blender. MIT licensed.
 
 [**Play the game**](https://github.com/PowerBeef/hollowmere/releases/latest) · [**Build your own**](#build-your-own-game) · [How the engine works](docs/ENGINE.md) · [Making a game](docs/MAKING_A_GAME.md) · [Tools & tests](docs/TOOLS.md) · [Changelog](CHANGELOG.md)
 
-<img src="docs/media/walk.gif" width="720" alt="Walking through the hall of Hollowmere">
+<img src="docs/atlas/nave.png" width="720" alt="The chapel in the 2.1 preview">
 
 </div>
 
@@ -75,24 +75,24 @@ Hide in a wardrobe and watch her through the slats. Hold still in the dark. Keep
 - **Fires to light**: a box of matches makes a dark room a warm one, and makes bait. She comes to every fire, so one lit at the far end of the house buys you this end
 - **A map that fills in** as you explore, and a journal of every note you find
 - **Checkpoints** saved to the cartridge, in a way that survives switching off mid-save
-- **A world made from code**: every texture, model, sound and note of music is generated, none drawn or recorded
+- **Environment art.** Procedural textures, editable Blender models and original island artwork accompany the synthesized score.
 
 <table>
 <tr>
-<td><img src="docs/media/sister.png" alt="The Night Sister in the gallery"></td>
-<td><img src="docs/media/hall.png" alt="The hall and its staircase"></td>
+<td><img src="docs/atlas/ward.png" alt="Ward entrance"></td>
+<td><img src="docs/atlas/hall.png" alt="The hall and its staircase"></td>
 </tr>
 <tr>
-<td><img src="docs/media/dining.png" alt="The dining room"></td>
+<td><img src="docs/atlas/dining.png" alt="The dining room"></td>
 <td><img src="docs/media/library.png" alt="The library"></td>
 </tr>
 <tr>
 <td><img src="docs/media/larder.png" alt="The larder"></td>
-<td><img src="docs/media/chapel.png" alt="The attic chapel"></td>
+<td><img src="docs/atlas/glass.png" alt="The attic chapel"></td>
 </tr>
 <tr>
 <td><img src="docs/media/drawing.png" alt="The drawing room"></td>
-<td><img src="docs/media/generator.png" alt="The generator room in the cellars"></td>
+<td><img src="docs/atlas/works.png" alt="The generator room in the cellars"></td>
 </tr>
 <tr>
 <td><img src="docs/media/map.png" alt="The map screen"></td>
@@ -193,7 +193,7 @@ The GBA has a 16.78 MHz ARM7, no 3D hardware, no divide instruction and 32 KB of
 
 **Tricks worth stealing**
 - Renderer tables live in the video memory the letterbox hides: the off-screen rows of both frame buffers hold the depth buffer, colormaps and projection scratch, read as fast as internal RAM
-- The cartridge is spent on speed: about 10 MB of the 18.46 MB ROM is texture data arranged in advance for the fillers
+- The cartridge is spent on speed: about 10 MB of the 18.73 MB ROM is texture data arranged in advance for the fillers
 - A fixed budget of 842,688 cycles per frame, measured on every frame, interrupts included. Work that would cost several frames (light tables, text, path searches) is spread over ticks
 
 The full tour of the runtime is in [docs/ENGINE.md](docs/ENGINE.md).
@@ -206,7 +206,7 @@ A headless [mGBA](https://mgba.io) harness scripts input, reads and writes memor
 |---|---|
 | Playthrough | the whole game from power-on to the ending, asserting progress at every stage, also with a death in every chapter |
 | Regression tests | 47, one for every bug fixed and behaviour added |
-| View sweep | every place the player can stand, 20,280 views at three detail levels: no pixel left undrawn |
+| View sweep | every place the player can stand, 20,280 views at three detail levels in the full suite. See the [2.1 coverage](docs/atlas/README.md) for the subset run on this preview |
 | Hostile saves | 43 save files (blank, random, cut off mid-write, valid checksum with nonsense inside): each must end in a running game |
 | Content limits | 48 kinds of bad content, each refused by the asset tools in one line |
 | Stack, frame rate, boot | stack headroom from a canary painted at boot, frame rate at benchmark views, the release ROM through a minute of random input |
@@ -215,13 +215,15 @@ A new game gets the same harness and every check that applies to it. Details in 
 
 ### What to know before you build on it
 
-- **Measured performance.** The 14 standard views averaged 19.8 fps in the preview. An active close chapel chase averaged 13.7 fps in the matching video sequence.
+- **Measured performance.** The 14 standard views averaged 19.9 fps in the 2.1 preview. A close pursuit in the chapel averaged 13.1 fps.
 - **Validation.** Preview timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
 - **It has limits**: 40 doors and 160 props a level, 128 vertices a model, 8 scripts at once. They are all in [`limits.h`](engine/src/limits.h), and the tools tell you when you reach one.
 
 ---
 
 ## Building
+
+The checked-in assets build without Blender. See the [art workflow](docs/atlas/README.md) to edit the house, fixtures or chapter illustrations.
 
 You need an ARM GCC toolchain and Python 3 with NumPy, Pillow and SciPy:
 
@@ -254,7 +256,7 @@ engine/
 game/         Hollowmere
   src/        its code: play loop, game rules, the player, the Night Sister, the map screen, menus
   content/    its content as code: levels, models, textures, sprites, sounds, music, story
-  assets/     pre-rendered frames of the Night Sister (slow to regenerate), the title font
+  assets/     Night Sister frames, title art, chapter paintings, exported meshes and fonts
   tests/      the playthrough, regression tests, hostile saves, benchmark views
 examples/
   minimal/    the smallest game the engine builds: one C file, a room, a door, a key
@@ -270,4 +272,4 @@ The title screen is set in TeX Gyre Bonum, which ships in `game/assets/fonts` un
 
 ## Credits
 
-Hollowmere and the Hollowmere Engine were directed by [PowerBeef](https://github.com/PowerBeef) and designed, programmed and generated by Claude (Anthropic). The test harness uses [mGBA](https://mgba.io) by endrift and contributors.
+The original Hollowmere and the Hollowmere Engine were directed by [PowerBeef](https://github.com/PowerBeef) and designed, programmed and generated by Claude (Anthropic). The 2.1 art pass includes a generated title illustration, Blender models and Cycles stills. The test harness uses [mGBA](https://mgba.io) by endrift and contributors.

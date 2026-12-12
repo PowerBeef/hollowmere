@@ -36,12 +36,20 @@ class Hollowmere(unittest.TestCase):
         for t in (360,367):
             with self.subTest(vblanks=t):
                 d,headers=retail.replay(self.s,t)
+                self.assertEqual(d['far'][3], 2)
+                self.assertTrue(4.1 < d['far'][1] / 65536 < 4.9)
+                self.assertLess(d['far'][0], 1.4 * 65536)
                 self.assertEqual(d['before'][:4],[58880,353792,49152,3])
                 self.assertEqual(d['before'][7],hm.CR_PRAY)
                 self.assertEqual(d['after'][6],hm.GS_PLAY)
                 self.assertEqual(headers,['33574c48','33574c48'])
     def test_03_spawn_window(self):
-        for t in (275,281):
+        # The compressed plate now finishes a refresh later. Exercise
+        # the prior instant too, then verify the very first prayer frame.
+        pre = run('pre_spawn',case(275))
+        self.assertEqual(pre['before'][0],3)
+        self.assertEqual(pre['after'][0],hm.GS_PLAY)
+        for t in (276,281):
             with self.subTest(vblanks=t):
                 d=run(f'early_{t}',case(t))
                 self.assertEqual(d['before'][0],3)

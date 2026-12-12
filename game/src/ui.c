@@ -139,10 +139,10 @@ int ui_title(void) {
         int y = hasSave ? 108 : 114;
         for (int i = 0; !confirm && i < 3; i++) {
             if (i == 1 && !hasSave) continue;      // no gap where CONTINUE would be
-            int c = (i == sel) ? C_WHITE : C_GREY;
+            int c = (i == sel) ? C_PAPER : C_LGREY;
             int w = text_width(items[i]);
             text_draw(120 - w / 2, y, items[i], c, C_INK);
-            if (i == sel) { text_draw(120 - w / 2 - 12, y, "-", C_RED, 0); text_draw(120 + w / 2 + 6, y, "-", C_RED, 0); }
+            if (i == sel) { canvas_rect(120 - w / 2 - 14, y + 3, 9, 1, C_PAPERD); canvas_rect(120 + w / 2 + 5, y + 3, 9, 1, C_PAPERD); }
             y += 13;
         }
         text_draw(240 - text_width(GAME_VERSION) - 4, 150, GAME_VERSION, C_DGREY, 0);
@@ -257,21 +257,30 @@ void ui_controls(void) {
 }
 
 void ui_chapter(int strId, int numStr) {
+    // Exit fades can leave pickup prompts and subtitles in OAM. The next
+    // level rebuilds the HUD, so start the intertitle with all slots hidden.
+    hud_init();
     fx_reset();
     g_fx.mode3d = 0;
     g_fx.fade = 16;
-    pal_bg_game();
-    canvas_clear(0);
-    const char *s = game_str(strId);
-    const char *n = game_str(numStr);
-    int w = text_width(n) * 2;
-    text_draw_big(120 - w / 2, 56, n, C_RED, 0, 2);
-    text_draw_center(86, s, C_LGREY, 0);
+    static const u8 *const cards[] = {img_chapter0, img_chapter1, img_chapter2, img_chapter3};
+    static const u16 *const tones[] = {pal_chapter0, pal_chapter1, pal_chapter2, pal_chapter3};
+    unsigned i = (unsigned)(strId - STR_CHAPTER_0);
+    if (i < sizeof cards / sizeof cards[0]) {
+        pal_bg(tones[i], 248);
+        canvas_blit_lz(cards[i]);
+    } else {
+        pal_bg_game();
+        canvas_clear(0);
+        text_draw_center(56, game_str(numStr), C_PAPER, 0);
+        text_draw_center(86, game_str(strId), C_LGREY, 0);
+    }
     present2d();
     snd_play(SND_BELL, 150, 0, 0, 200);
     ui_fade_in(3);
     wait_frames(140);
     ui_fade_out(3);
+    pal_bg_game();
 }
 
 // --------------------------------------------------------------- notes

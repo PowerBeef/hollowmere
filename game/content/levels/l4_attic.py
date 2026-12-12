@@ -55,7 +55,7 @@ EDGES = {
 
 DECOR = [
     (12, 0, 'N', 'sconce'), (9, 0, 'N', 'sconce'),
-    (9, 3, 'W', 'portrait'), (12, 4, 'E', 'crucifix'), (12, 7, 'E', 'portrait'),
+    (9, 2, 'W', 'portrait'), (12, 4, 'E', 'crucifix'), (12, 7, 'E', 'portrait'),
     (8, 8, 'S', 'crucifix'), (3, 8, 'S', 'mirror'), (5, 1, 'W', 'crucifix'),
 ]
 
@@ -84,21 +84,24 @@ PROPS = [
     # The soffit has no collision. Appended after the final saved prop.
     # stairhead
     at('crate', 0.5, 6.6), at('covered', 1.3, 8.4),
-    at('chapel_rib', 11.0, 2.9),
+    at('chapel_rib', 11.0, 3.34, light=2),
+    # Overhead and bedside details follow all persistent furniture IDs.
+    at('tie_beam',2.5,3.06), at('tie_beam',2.5,1.57),
+    at('cage',8.1,2.6,light=2), at('pendant',3.64,7.06,light=2),
 ]
 
 THINGS = [
     dict(x=5.9, y=2.2, type='note', param=11),                    # scratched into the maid's room boards
     dict(x=1.0, y=7.5, type='battery'),
     dict(x=8.4, y=3.4, type='battery'),
-    dict(x=10.4, y=0.5, z=0.62, type='candles'), dict(x=11.4, y=0.5, z=0.62, type='candles'),
-    dict(x=8.5, y=8.75, z=0.32, type='candles'),
-    dict(x=9.85, y=0.5, z=1.03, type='candles'), dict(x=11.75, y=0.5, z=1.03, type='candles'),
+    dict(rest='altar', x=10.4, y=0.5, z=0.62, type='candles'), dict(rest='altar', x=11.2, y=0.5, z=0.62, type='candles'),
+    dict(rest='chest', x=8.5, y=8.75, z=0.32, type='candles'),
+    dict(rest='candlestand', x=9.85, y=0.5, z=1.03, type='candles'), dict(rest='candlestand', x=11.75, y=0.5, z=1.03, type='candles'),
     dict(x=3.0, y=2.0, type='rockinghorse'), dict(x=0.8, y=1.6, type='doll'),
 ]
 
 LIGHTS = [
-    (10.4, 0.6, 16, 3.6, 'candle'), (11.4, 0.6, 16, 3.6, 'candle'),
+    (10.4, 0.6, 16, 3.6, 'candle'), (11.2, 0.6, 16, 3.6, 'candle'),
     (9.5, 0.3, 13, 2.8, 'candle'), (12.5, 0.3, 13, 2.8, 'candle'),
     (8.5, 8.5, 11, 2.6, 'candle'),
     (12.7, 2.5, 8, 3.0), (12.7, 5.5, 8, 3.0), (10.5, 8.7, 8, 3.0), (2.5, 0.3, 7, 2.6), (6.5, 0.3, 7, 2.6),  # moonlight

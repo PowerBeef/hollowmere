@@ -57,9 +57,17 @@ def test_the_next_room_does_not_show_along_a_wall(t):
     # and the hall as the game lights it, where it was seen: no plaster above
     # the wall around the archway (the hall's ceiling is dark beams)
     x, y, a = views[4]
+    # The new opal fixture crosses the same ten rows. Render a second,
+    # identical pose without that single mesh to inspect the wall behind
+    # it. Keep every pixel of the original wall test, including its centre.
+    props = sweep.parsed(0)[0].props
+    lamp, = [i for i,p in enumerate(props) if p['model'] == 'electrolier' and 4 < p['x'] < 9]
     t.run(hm.boot() + hm.dismiss() + ["run 300"] + hm.dismiss() + hm.HUD_OFF + harness.FULL_DETAIL
-          + hm.teleport(x, y, a, settle=12) + ["shot {out}/hall.ppm"])
+          + hm.teleport(x, y, a, settle=12) + ["shot {out}/lit.ppm",
+            f"poke8 {{g_props+{lamp * hm.PROP_SIZE + 13}}} 1", "run 16", "shot {out}/hall.ppm"])
     im = t.image('hall.ppm')
+    t.check(differing(t.image('lit.ppm'), im, (98,26,142,36)) > 50,
+            'the opal fixture was not visible in the hall')
     pale = sum(1 for yy in range(26, 36) for xx in range(240)
                if (lambda r, g, b: r + g + b > 200 and b * 10 > r * 7)(*im.getpixel((xx, yy))))
     t.check(pale < 40, f"the hall, facing the corridor wall: {pale} pale pixels along the top of the wall")

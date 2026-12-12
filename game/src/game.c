@@ -543,6 +543,7 @@ void game_build_sprites(void) {
         const ThingType *tt = &thing_types[t->type];
         RSprite *s = &g_sprites[n++];
         s->x = t->x; s->y = t->y;
+        s->support = g_level->things[i].support;
         s->img = (glint && tt->glint && ((i + (g_frame >> 7)) & 1)) ? tt->glint : tt->img;
         s->worldW = tt->worldW; s->worldH = tt->worldH; s->zoff = tt->zoff + t->z;
         s->flags = (tt->flags & TT_FULLBRIGHT) ? SPR_FULLBRIGHT : 0;

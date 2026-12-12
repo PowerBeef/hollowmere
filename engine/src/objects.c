@@ -126,6 +126,14 @@ void draw_objects(u8 *fb) {
         // centre is: the prop's top would paint over it otherwise.
         for (int k = 0; k < nprops; k++) {
             const DrawItem *ip = &s_items[k];
+            // A dresser's mirror or a shelf above the battery can be
+            // taller than its own supporting surface. Prefer the real
+            // support and ignore nearby, unrelated furniture.
+            if (s->support) {
+                if (ip->idx + 1 != s->support) continue;
+                if (it->depth >= ip->depth) it->depth = ip->depth - 1;
+                break;
+            }
             const PropInst *pi = ip->idx < g_numProps ? &g_props[ip->idx] : &g_dynProps[ip->idx - g_numProps];
             const Model *m = &models[pi->model];
             s32 rad = (s32)m->radius << 8;

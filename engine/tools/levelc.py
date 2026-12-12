@@ -360,7 +360,12 @@ def parse(mod, ids, models=None):
     # ---- things
     L.things = []
     for t in getattr(mod, 'THINGS', []):
-        L.things.append(dict(t))
+        item = dict(t)
+        item['_on'] = 0
+        if models and 'rest' in t:
+            from fixture import attach
+            attach(item, L.props, models, name)
+        L.things.append(item)
     L.thing_names = {}
     for i, t in enumerate(L.things):
         at = f"the thing {t.get('type')!r} at ({t.get('x')}, {t.get('y')})"

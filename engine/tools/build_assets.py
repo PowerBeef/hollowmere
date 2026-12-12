@@ -302,6 +302,10 @@ def main():
     flat_names = sorted(used_flats)
     ptex_names = list(proptex.TEXTURES)
     src_w = [open(paths.source(f)).read() for f in ('walltex.py', 'noise.py', 'proptex.py', 'textures.py')]
+    art = optional('patina')
+    if art:
+        src_w += src('patina.py')
+        src_w.append(art.fingerprint())
     wall_imgs = cached(('wtex', wall_names, src_w), lambda: {n: walltex.TEXTURES[n]() for n in wall_names})
     flat_imgs = cached(('ftex', flat_names, src_w), lambda: {n: textures.TEXTURES[n]() for n in flat_names})
     ptex_imgs = cached(('ptex', ptex_names, src_w), lambda: {n: proptex.TEXTURES[n]() for n in ptex_names})
@@ -324,8 +328,9 @@ def main():
         return d
     sprites = cached(('spr', spr_src), build_sprites)
     sprite_imgs = [rgb[mask & ~em].reshape(-1, 1, 3) for (rgb, mask, em) in sprites.values()]
-    # the Night Sister: a handful of her frames speak for all of them in the
-    # palette (about as many pixels as the old hand-drawn creature had)
+    if art:
+        wall_imgs, flat_imgs, ptex_imgs = art.finish(wall_imgs, flat_imgs, ptex_imgs)
+    # Train the palette on a representative set of Night Sister frames.
     for nm in (ENEMY_SHEETS or {}).get('palette_frames', []):
         check(nm in sister, 'manifest', f"ENEMY_SHEETS names the frame {nm!r}, which {ENEMY_SHEETS['file']} does not have")
         rgb, mask, em = sister[nm][0]
@@ -363,12 +368,15 @@ def main():
     check(len(ptex_names) <= limits.MAX_PROP_TEXTURES, 'prop textures', f"{len(ptex_names)} of them: the most is {limits.MAX_PROP_TEXTURES}")
     check(len(models) <= limits.MAX_MODELS, 'models', f"{len(models)} of them: the most is {limits.MAX_MODELS}")
 
-    def wall_blob(img, glass=False):
+    def wall_blob(img, name):
+        glass = name in ('rose_west','rose_east','window:chapel_wall')
         mips = [img]
         for _ in range(3):
             a = mips[-1]
             mips.append(0.25 * (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]))
         qs = [quant(np.ascontiguousarray(m)) for m in mips]
+        if art and not glass:
+            qs = [art.accents(name, m, q) for m,q in zip(mips,qs)]
         if glass:
             # Six material codes, separate from the emissive and UI palette.
             # Area filtering is first, so the lead borders keep their coverage.
@@ -401,7 +409,7 @@ def main():
         return b
     for i, n in enumerate(wall_names):
         wall_ids[n] = i
-        out.blob(f"wt_{cname(n)}", wall_blob(wall_imgs[n], n in ('rose_west','rose_east','window:chapel_wall')))
+        out.blob(f"wt_{cname(n)}", wall_blob(wall_imgs[n], n))
     out.c.append("const u8 *const walltex[] = {\n  " + ',\n  '.join(f"wt_{cname(n)}" for n in wall_names) + "\n};\n")
     out.h.append(f"#define NUM_WALLTEX {len(wall_names)}")
     for n in base_walls:
@@ -416,7 +424,7 @@ def main():
     # prop textures: 64x64 column-major, uncompressed
     ptex_ids = {}
     out.h.append('\n// prop textures')
-    def prop_blob(img):
+    def prop_blob(img, name):
         # 64x64 and mips 32, 16, 8 (column-major), then each level as column
         # pairs like the walls' (P0: 2k|2k+1, P1: 2k+1|2k+2)
         mips = [img]
@@ -424,6 +432,8 @@ def main():
             a = mips[-1]
             mips.append(0.25 * (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]))
         qs = [quant(np.ascontiguousarray(m)) for m in mips]
+        if art:
+            qs = [art.accents(name, m, q) for m,q in zip(mips,qs)]
         parts = [q.T.copy().tobytes() for q in qs]
         for q in qs:
             p0 = np.stack([q[:, 0::2], q[:, 1::2]], axis=2)
@@ -436,7 +446,7 @@ def main():
         return b
     for i, n in enumerate(ptex_names):
         ptex_ids[n] = i
-        out.blob(f"pt_{cname(n)}", prop_blob(ptex_imgs[n]))
+        out.blob(f"pt_{cname(n)}", prop_blob(ptex_imgs[n], n))
         out.h.append(f"#define PT_{cname(n).upper()} {i}")
     out.h.append(f"#define NUM_PT {len(ptex_names)}")
     out.c.append("const u8 *const base_proptex[] = {\n  " + ',\n  '.join(f"pt_{cname(n)}" for n in ptex_names) + "\n};\n")
@@ -789,7 +799,7 @@ def main():
         for t in L.things:
             ev = event(t['event'], f"the thing {t['type']!r} at ({t['x']}, {t['y']})") if t.get('event') else 0
             fl = 1 if t.get('hidden') else 0
-            th.append(f"{{{int(t['x']*256)},{int(t['y']*256)},{thing_types[t['type']]},{t.get('param', 0)},{fl},{ev},{int(t.get('z', 0)*256)},0}}")
+            th.append(f"{{{int(t['x']*256)},{int(t['y']*256)},{thing_types[t['type']]},{t.get('param', 0)},{fl},{ev},{int(t.get('z', 0)*256)},{t.get('_on',0)}}}")
         arr('ThingDef', 'things', th)
         lights_c = []
         for (x, y, inten, radius, mode, group) in L.lights:
@@ -923,6 +933,8 @@ def main():
         for f in sorted(files):
             if not (ENEMY_SHEETS and f == ENEMY_SHEETS['file']):
                 img_src.append((os.path.relpath(os.path.join(d, f), paths.ASSETS), hashlib.sha1(open(os.path.join(d, f), 'rb').read()).hexdigest()))
+    if art:
+        img_src = img_src + [art.fingerprint()] + src('story.py')
     for nm, fn in (images.IMAGES.items() if images else []):
         idx, ipal = cached(('img', nm, img_src, pal.tobytes()), lambda: images.render(fn, pal))
         out.blob(f"img_{nm}", lz77.compress(idx.tobytes()))

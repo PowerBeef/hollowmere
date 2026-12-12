@@ -113,20 +113,25 @@ PROPS = [
     on_e('shelves', 14.0, 2.6), at('chest', 13.4, 3.55, 'N'),
     # corridor
     at('covered_tall', 0.45, 4.5), at('chair', 7.4, 4.82, 'N'), at('covered', 13.4, 4.5),
+    # Overhead and bedside details follow all persistent furniture IDs.
+    at('electrolier',6.45,7.14,light=5), at('fanlight',6.50,5.09,light=2),
+    at('electrolier',11.50,7.50,light=4),
+    at('pendant',3.5,4.5,light=2), at('pendant',9.5,4.5,light=2),
+    at('pendant',9.50,2.1,light=1),
 ]
 
 THINGS = [
-    dict(x=2.0, y=1.8, z=0.48, type='note', param=0, event='ledger'),   # library table: housekeeper's ledger
-    dict(x=5.25, y=0.2, z=0.52, type='note', param=1),         # study desk: Thomas's letter
-    dict(x=1.75, y=6.35, z=0.48, type='candles'),
-    dict(x=11.5, y=7.5, z=0.5, type='candles'),
-    dict(x=13.80, y=2.6, z=0.73, type='battery'),               # butler's pantry shelf
-    dict(x=9.4, y=2.0, z=0.5, type='battery'),
-    dict(x=5.68, y=0.2, z=0.52, type='telephone'),              # study desk (its line is cut)
+    dict(rest='table_round', x=2.0, y=1.8, z=0.48, type='note', param=0, event='ledger'),   # library table: housekeeper's ledger
+    dict(rest='desk', x=5.25, y=0.2, z=0.52, type='note', param=1),         # study desk: Thomas's letter
+    dict(rest='table_round', x=1.75, y=6.35, z=0.48, type='candles'),
+    dict(rest='table_dining', x=11.5, y=7.5, z=0.5, type='candles'),
+    dict(rest='shelves', x=13.805, y=2.6, z=0.73, type='battery'),               # butler's pantry shelf
+    dict(rest='table_kitchen', x=9.4, y=2.0, z=0.5, type='battery'),
+    dict(rest='desk', x=5.68, y=0.2, z=0.52, type='telephone'),              # study desk (its line is cut)
     dict(x=0.45, y=9.55, type='battery'),                      # drawing room, in the corner under the window
-    dict(x=13.4, y=3.55, z=0.32, type='note', param=2),        # butler's chest: the wardrobe note
+    dict(rest='chest', x=13.4, y=3.55, z=0.32, type='note', param=2),        # butler's chest: the wardrobe note
     # (new things go last: a save keeps what was taken by its place in this list)
-    dict(x=9.95, y=0.27, z=0.58, type='matches'),               # on the kitchen stove
+    dict(rest='stove', x=9.95, y=0.27, z=0.58, type='matches'),               # on the kitchen stove
 ]
 
 LIGHTS = [

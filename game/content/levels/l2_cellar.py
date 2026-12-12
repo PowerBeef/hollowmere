@@ -82,18 +82,23 @@ PROPS = [
     at('altar', 11.5, 12.4, 'N'),
     # lift lobby
     at('crate', 6.4, 12.5), at('chair', 8.5, 11.4, 160),
+    # Overhead and bedside details follow all persistent furniture IDs.
+    at('underpass',7.50,4.94), at('underpass',7.50,7.65), at('underpass',7.50,9.65),
+    at('cage',7.5,5.47,light=3), at('cage',7.5,8.50,light=3),
+    at('cage',11.36,5.9,light=3), at('cage',10.55,1.46,light=3),
+    at('pendant',2.0,10.60,light=3), at('pendant',2.0,12.0,light=3),
 ]
 
 THINGS = [
     dict(x=7.0, y=1.6, type='note', param=3, event='scrawl'),    # gardener's scrawl
-    dict(x=2.9, y=2.55, z=0.5, type='fuse', event='fuse_wine'),  # wine cellar table
+    dict(rest='table_kitchen', x=2.9, y=2.55, z=0.5, type='fuse', event='fuse_wine'),  # wine cellar table
     dict(x=13.4, y=1.6, type='fuse', event='fuse_boiler'),       # behind the boiler
-    dict(x=2.0, y=12.0, z=0.55, type='fuse', event='cold_fuse'), # on a slab in the cold room
-    dict(x=2.6, y=7.0, z=0.5, type='key', param=2),              # laundry table
+    dict(rest='table_surgery', x=2.0, y=12.0, z=0.53, type='fuse', event='cold_fuse'), # on a slab in the cold room
+    dict(rest='table_kitchen', x=2.6, y=7.0, z=0.5, type='key', param=2),              # laundry table
     dict(x=10.0, y=5.6, type='note', param=4),                   # maintenance notice
     dict(x=4.2, y=5.6, type='note', param=5),                    # Thomas's notebook
-    dict(x=11.5, y=12.2, z=0.62, type='note', param=6, event='mere'),   # Ashby's clinical notes, on the altar
-    dict(x=11.0, y=12.3, z=0.62, type='candles'), dict(x=12.0, y=12.3, z=0.62, type='candles'),
+    dict(rest='altar', x=11.5, y=12.30, z=0.62, type='note', param=6, event='mere'),   # Ashby's clinical notes, on the altar
+    dict(rest='altar', x=11.0, y=12.3, z=0.62, type='candles'), dict(rest='altar', x=12.0, y=12.3, z=0.62, type='candles'),
     dict(x=0.6, y=0.9, type='battery'), dict(x=13.3, y=11.3, type='battery'), dict(x=7.6, y=9.5, type='battery'),
     dict(x=1.0, y=8.5, type='sheets'), dict(x=3.6, y=5.7, type='sheets'),
     dict(x=4.4, y=12.4, type='bodybag'), dict(x=3.8, y=9.5, type='bucket'),

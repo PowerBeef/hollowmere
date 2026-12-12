@@ -35,20 +35,22 @@ def q5(c):
 def light_scale(l):
     """Display-space brightness multiplier for light level l (0..31)."""
     t = l / (NUM_LIGHT - 1)
-    return (t ** .91) * 1.14
+    return (t ** .89) * 1.14
 
 
 def light_tint(l):
     t = l / (NUM_LIGHT - 1)
     t = t * t * (3 - 2 * t)
-    cold = np.array([0.72, 0.94, 1.32])
-    warm = np.array([1.06, 1.00, 0.86])
+    cold = np.array([0.65, 0.99, 1.36])
+    warm = np.array([1.07, 1.00, 0.86])
     return cold + (warm - cold) * t
 
 
 def lit(color, l, tint_override=None):
     tint = light_tint(l) if tint_override is None else tint_override(l)
-    return np.clip(color * light_scale(l) * tint, 0, 1)
+    base = color * light_scale(l) * tint
+    mist = max(0., 1.-l/19.)**2
+    return np.clip(base + mist*np.array([.022,.038,.063]), 0, 1)
 
 
 def kmeans(points, weights, k, iters=30, seed=0, init=None):
@@ -164,7 +166,7 @@ def quantize(img, pal, mask=None, emissive=None, dither=0.0, seed=0):
     if dither > 0:
         bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - 0.47
         src = src + dither * bayer[np.arange(h)[:, None] % 4, np.arange(w)[None, :] % 4][..., None] / 31
-    idx = nearest(np.clip(src, 0, 1), pal, 1, 234)
+    idx = nearest(np.clip(src, 0, 1), pal, 1, 226)
     if emissive is not None and emissive.any():
         e = nearest(img[emissive], pal, EMISSIVE_BASE, UI_BASE)
         idx[emissive] = e
@@ -186,6 +188,9 @@ def build_colormap(pal, tint=None):
         # the light that perception samples. All 239 colors remain outputs.
         glass = np.array([[.15,.35,.68],[.39,.78,1],[.62,.10,.21],
                           [.93,.26,.13],[.88,.52,.19],[1,.90,.59]])
+        night = np.array([[.051,.14,.22],[.10,.31,.36],[.212,.55,.61],[.55,.83,.84],
+                          [.46,.155,.036],[.81,.348,.07],[1.,.661,.165],[1.,.923,.66]])
+        cm[l, 226:234] = nearest(night*(.80+.20*l/31), pal, 1, EMISSIVE_BASE)
         cm[l, 234:240] = nearest(glass*(.58+.42*l/31), pal, 1, EMISSIVE_BASE)
         cm[l, 0] = 0
         cm[l, EMISSIVE_BASE:] = np.arange(EMISSIVE_BASE, 256)

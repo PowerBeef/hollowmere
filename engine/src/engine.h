@@ -105,6 +105,7 @@ typedef struct {
     u8  flags;          // SPR_*
     u8  lightBoost;
     s32 dist;           // filled by renderer
+    u8 support;         // 1 + prop index, zero for free sprites
 } RSprite;
 #define SPR_FULLBRIGHT 1
 #define SPR_HIDDEN     2

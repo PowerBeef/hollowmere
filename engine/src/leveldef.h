@@ -36,7 +36,7 @@ typedef struct {
     u8  flags;       // TDF_*
     u8  event;       // script event on pickup
     s16 z;           // height above the floor, 1/256 tile (on a table...)
-    u16 pad;
+    u16 support;     // 1 + supporting prop, zero for free sprites
 } ThingDef;
 #define TDF_HIDDEN 1
 

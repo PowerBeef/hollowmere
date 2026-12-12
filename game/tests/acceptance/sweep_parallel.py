@@ -19,6 +19,8 @@ if __name__=='__main__':
     jobs=[]
     for lv in range(4):
         views=sweep.views_of(lv)
+        if os.environ.get("FOCUS_CHAPEL") == "1" and lv != 3:
+            views = views[::12]
         for i in range(0,len(views),250):jobs.append((lv,i//250,views[i:i+250]))
     print('jobs',len(jobs),'views',sum(len(i[2]) for i in jobs),flush=True)
     with cf.ThreadPoolExecutor(int(os.getenv("WORKERS","2"))) as pool:

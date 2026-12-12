@@ -28,7 +28,7 @@ def legs(m, pts, r, z0, z1, tex='wood_dark', n=4):
         dx, dy = x - cx, y - cy
         L = math.hypot(dx, dy) or 1.0
         tx, ty = -dy / L * r * 1.2, dx / L * r * 1.2       # across the diagonal
-        m.wall((x - tx, y - ty), (x + tx, y + ty), z0, z1, tex, (dx, dy), u0=0, u1=4, two_sided=True)
+        m.wall((x - tx, y - ty), (x + tx, y + ty), z0, z1, tex, (dx, dy), u0=0, u1=4, two_sided=True, thin=True)
 
 
 # ------------------------------------------------------------- bedrooms
@@ -115,10 +115,13 @@ def washstand():
 def chair():
     """Lean dining chair: single-quad legs, a seat box and a two-faced back."""
     m = Mesh('chair')
+    m.far, m.far_dist = 'chair_far', 2.375
     s = 0.15
     for (x, y) in [(-s + 0.02, -s + 0.02), (s - 0.02, -s + 0.02), (-s + 0.02, s - 0.02), (s - 0.02, s - 0.02)]:
         d = 0.02
-        m.wall((x - d, y - d), (x + d, y + d), 0, 0.29, 'wood_dark', (1, -1), u0=0, u1=4, two_sided=True)
+        # Alternating diagonals retain at least two supports at oblique angles.
+        dy = d if x*y < 0 else -d
+        m.wall((x - d, y - dy), (x + d, y + dy), 0, 0.29, 'wood_dark', (dy, -d), u0=0, u1=4, two_sided=True, thin=(y>0))
     m.box(-s, -s, 0.28, s, s, 0.32, 'wood_dark', top='velvet_red', skip='b')
     m.wall((-s, -s + 0.03), (s, -s + 0.03), 0.32, 0.72, 'velvet_red', (0, 1), u0=4, u1=60, v_top=6, v_bot=58)
     m.wall((s, -s), (-s, -s), 0.32, 0.72, 'wood_dark', (0, -1), u0=0, u1=40)
@@ -840,21 +843,6 @@ def pew_far():
     return m
 
 
-@model('chapel_rib')
-def chapel_rib():
-    m = Mesh('chapel_rib')
-    m.half = True
-    m.far, m.far_dist = 'rib_silhouette', 1.6
-    for side in (-1,1):
-        for x0,x1,h0,h1 in [(0,.96,1.88,1.69),(.96,1.62,1.69,1.36),(1.62,1.99,1.36,1.03)]:
-            a,b = x0*side,x1*side
-            m.vquad((a,0),(b,0),h0,h0+.105,h1,h1+.105,'rib',(0,1),two_sided=True,shade=3)
-            m.face([(a,0,h0),(b,0,h1),(b,-.095,h1),(a,-.095,h0)],'wood_dark',
-                   [(0,0),(64,0),(64,8),(0,8)],(side*(h1-h0),0,x0-x1),shade=1)
-    m.boxes=[]
-    return m
-
-
 @model('bed_ward_far')
 def bed_ward_far():
     m = Mesh('bed_ward_far')
@@ -871,18 +859,53 @@ def table_far():
     m.box(-.9,-.34,.44,.9,.34,.5,'linen',top='tablecloth',skip='b')
     for x in (-.84,.84):
         for y in (-.28,.28):
-            m.wall((x-.035,y),(x+.035,y),0,.44,'wood_dark',(0,1),two_sided=True)
-            m.wall((x,y-.035),(x,y+.035),0,.44,'wood_dark',(1,0),two_sided=True)
+            m.wall((x-.035,y),(x+.035,y),0,.44,'wood_dark',(0,1),two_sided=True,thin=True)
+            m.wall((x,y-.035),(x,y+.035),0,.44,'wood_dark',(1,0),two_sided=True,thin=True)
     return m
 
 
-@model('rib_silhouette')
-def rib_silhouette():
-    m = Mesh('rib_silhouette')
-    for side in (-1,1):
-        for x0,x1,h0,h1 in [(0,.96,1.88,1.69),(.96,1.62,1.69,1.36),(1.62,1.99,1.36,1.03)]:
-            m.vquad((x0*side,0),(x1*side,0),h0,h0+.105,h1,h1+.105,'rib',(0,1),two_sided=True,shade=3)
+@model('chair_far')
+def chair_far():
+    # The skirt is only a few pixels high here. Keep both front legs and both
+    # fabrics, extending the legs to the underside of the thin seat.
+    m = Mesh('chair_far')
+    s = .15
+    for x in (-.13, .13):
+        for y in (-.13, .13):
+            dy = .02 if x*y < 0 else -.02
+            m.wall((x-.02, y-dy), (x+.02, y+dy), 0, .32, 'wood_dark',
+                   (dy,-.02), u1=4, two_sided=True, thin=(y>0))
+    m.flat([(-s,-s), (s,-s), (s,s), (-s,s)], .32, 'velvet_red')
+    m.wall((-s,-s), (s,-s), .32, .72, 'velvet_red', (0,1), u0=4, u1=60)
+    m.wall((s,-s), (-s,-s), .32, .72, 'wood_dark', (0,-1), u1=40)
+    m.half = True
     return m
+
+
+def atelier():
+    """Read Blender meshes once. Every consumer gets a private face array."""
+    from copy import deepcopy
+    import json
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / 'assets' / 'atelier' / 'meshes.json'
+    for name, data in json.loads(path.read_text()).items():
+        def mesh(name=name, data=data):
+            m = Mesh(name)
+            m.verts = list(map(tuple, data['verts']))
+            m.faces = deepcopy(data['faces'])
+            for f in m.faces:
+                f['n'] = tuple(f['n'])
+            m.solid = False
+            # These assemblies fasten directly to the ceiling.
+            m.ceiling_mount = name != 'fanlight'
+            m.half = name.endswith('_far') or name.startswith('underpass')
+            if data['far']:
+                m.far, m.far_dist = data['far'], data['distance']
+            return m
+        MODELS[name] = mesh
+
+
+atelier()
 
 
 def build_all():

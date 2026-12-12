@@ -64,6 +64,8 @@ jobs:
           if [[ "${{ inputs.full }}" != true ]]; then opts+=(--quick); fi
           python3 engine/tools/check.py --only "$gates" "${opts[@]}"
           python3 game/tests/acceptance/compatibility.py
+          python3 game/tests/acceptance/architecture.py
+          python3 game/tests/acceptance/plates.py build/check/plates
           python3 game/tests/acceptance/boundaries.py
           python3 game/tests/acceptance/paths_check.py
           python3 game/tests/acceptance/migration.py build/check/migration

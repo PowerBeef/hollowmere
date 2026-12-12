@@ -108,22 +108,28 @@ PROPS = [
     on_e('fireplace', 6.0, 2.7, inter=('hearth', 12), tex='fire_cold'),
     on_w('fireplace', 6.0, 2.7, inter=('hearth', 13), tex='fire_cold'),
     on_e('fireplace', 12.0, 5.9, inter=('hearth', 14), tex='fire_cold'),
+    # Overhead and bedside details follow all persistent furniture IDs.
+    at('screen',3.26,.05), at('screen',5.44,.05),
+    at('screen',6.16,.05), at('screen',8.74,.05),
+    at('pendant',4.4,1.96,light=3), at('pendant',7.5,1.98,light=3),
+    at('pendant',4.50,4.5,light=3), at('pendant',10.50,4.5,light=3),
+    at('electrolier',6.50,8.93,light=4), at('electrolier',2.07,7.60,light=3),
 ]
 
 THINGS = [
     dict(x=12.6, y=0.9, type='battery'),
-    dict(x=11.2, y=3.2, z=0.62, type='note', param=7),           # sister's diary, on the dresser
-    dict(x=2.0, y=9.5, z=0.32, type='note', param=8),           # child's drawing, on the toy chest
-    dict(x=2.2, y=8.0, z=0.33, type='key', param=3, event='suitekey'),   # on the nursery stool
-    dict(x=12.7, y=5.2, z=0.52, type='note', param=9),          # Ashby's journal on the desk
-    dict(x=13.1, y=5.2, z=0.52, type='key', param=4, event='attic_key'),
-    dict(x=2.2, y=0.3, z=0.42, type='note', param=10, event='tomletter'),   # Thomas's letter on his nightstand
-    dict(x=4.3, y=0.3, z=0.42, type='battery'),
+    dict(rest='dresser', x=11.2, y=3.2, z=0.62, type='note', param=7),           # sister's diary, on the dresser
+    dict(rest='chest', x=2.0, y=9.5, z=0.32, type='note', param=8),           # child's drawing, on the toy chest
+    dict(rest='stool', x=2.29, y=8.0, z=0.33, type='key', param=3, event='suitekey'),   # on the nursery stool
+    dict(rest='desk', x=12.7, y=5.2, z=0.52, type='note', param=9),          # Ashby's journal on the desk
+    dict(rest='desk', x=13.1, y=5.2, z=0.52, type='key', param=4, event='attic_key'),
+    dict(rest='nightstand', x=2.2, y=0.19, z=0.42, type='note', param=10, event='tomletter'),   # Thomas's letter on his nightstand
+    dict(rest='nightstand', x=4.35, y=0.39, z=0.42, type='battery'),
     dict(x=7.5, y=6.0, type='battery'),
     dict(x=1.25, y=6.75, type='doll'), dict(x=3.45, y=6.75, type='bear'), dict(x=0.6, y=9.4, type='rockinghorse'),
-    dict(x=10.2, y=0.8, z=0.33, type='candles'),           # on the stool by the bath
+    dict(rest='stool', x=10.2, y=0.8, z=0.33, type='candles'),           # on the stool by the bath
     # (new things go last: a save keeps what was taken by its place in this list)
-    dict(x=11.2, y=2.97, z=0.62, type='matches'),          # on her dresser: what she lights her lantern with
+    dict(rest='dresser', x=11.2, y=2.97, z=0.62, type='matches'),          # on her dresser: what she lights her lantern with
 ]
 
 LIGHTS = [

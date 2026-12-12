@@ -1336,3 +1336,8 @@ def glint(phase):
 
 for phase in range(4):
     TEXTURES[f'gilt{phase}'] = lambda p=phase: glint(p)
+
+# Cartridge materials of the Blender set.
+import patina
+for _surface in ('moss','charcoal','copper','chain','archstone','tassel','divider','opal','wardlamp','redglass'):
+    TEXTURES[_surface] = lambda n=_surface: patina.metal(n)

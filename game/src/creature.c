@@ -726,6 +726,7 @@ int creature_sprite(RSprite *s) {
     s->worldW = CR_WORLD_W; s->worldH = CR_WORLD_H; s->zoff = 0;
     // she carries her own light: never darker than her lantern makes her,
     // brighter in the flashlight
+    s->support = 0;
     s->flags = SPR_OWNLIGHT;
     s->lightBoost = CR_LIGHT_FLOOR;
     // which side of her the camera is on

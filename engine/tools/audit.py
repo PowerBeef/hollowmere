@@ -38,7 +38,7 @@ def footprint(p, m):
         x, y = x / 256, y / 256
         xs.append(p['x'] + x * c - y * s)
         ys.append(p['y'] + x * s + y * c)
-        zs.append(z / 256)
+        zs.append((z + p.get('z', 0)) / 256)
     return (min(xs), min(ys), max(xs), max(ys)), max(zs)
 
 
@@ -66,7 +66,7 @@ def top_at(p, m, x, y):
         P = [m.verts[i] for i in f['v']]
         xs = [q[0] / 256 for q in P]; ys = [q[1] / 256 for q in P]
         if min(xs) - 0.01 <= lx <= max(xs) + 0.01 and min(ys) - 0.01 <= ly <= max(ys) + 0.01:
-            z = max(q[2] for q in P) / 256
+            z = (max(q[2] for q in P) + p.get('z', 0)) / 256
             best = (best or []) + [z]
     return best
 
@@ -125,7 +125,10 @@ def audit(ln, models):
         hi = [v for v in m.verts if v[2] / 256 > 1.9]
         flue = hi and max(math.hypot(v[0], v[1]) for v in hi) / 256 < 0.6 and \
             max(v[0] for v in hi) - min(v[0] for v in hi) < 0.3 * 256
-        if h > 1.95 and not flue:
+        # Fixtures must terminate at (or just under) the ceiling. Even a
+        # single vertex past the upper limit is an error, flues included.
+        mounted = getattr(m, 'ceiling_mount', False)
+        if h > 2 or (mounted and h < 1.95) or (h > 1.95 and not (flue or mounted)):
             say('ceiling', f"{p['model']} at ({p['x']:.2f},{p['y']:.2f}) is {h:.2f} tall (room 2.0)")
 
     # ---- doors and arches: the doorway itself, and where an open leaf stands
@@ -187,6 +190,14 @@ def audit(ln, models):
             strip = (cx, cy + 0.15, cx + 0.45, cy + 0.85)
         else:
             strip = (cx + 0.55, cy + 0.15, cx + 1, cy + 0.85)
+        if kind in ('sconce', 'sconce_off'):
+            # The lamp and its brass arm span texels 27..37 of 64. Protect
+            # the central 32 texels, including the bright part of its halo.
+            x0, y0, x1, y1 = strip
+            if side in ('N', 'S'):
+                strip = (cx+.25, y0, cx+.75, y1)
+            else:
+                strip = (x0, cy+.25, x1, cy+.75)
         low = 0.95 if kind not in ('sconce', 'sconce_off', 'crucifix') else 1.15
         for i, p, m, fp, h, bx in P:
             if overlap(fp, strip) > 0.02 and h > low:
@@ -216,6 +227,13 @@ def audit(ln, models):
         under = []
         for i, p, m, fp, h, bx in P:
             if fp[0] - 0.02 <= x <= fp[2] + 0.02 and fp[1] - 0.02 <= y <= fp[3] + 0.02:
+                # A shelf that reaches the ground can hide a floor pickup.
+                # A vault above the entire sprite cannot. Check its lowest
+                # vertex including any vertical offset before testing tops.
+                if sp and m.verts:
+                    clearance = (min(v[2] for v in m.verts) + p.get('z', 0)) / 256
+                    if clearance > z + SPRITE_K * (sp['wh'] + sp['zoff']) + 0.02:
+                        continue
                 tz = top_at(p, m, x, y)
                 if tz is not None:
                     under += [(z_, p['model']) for z_ in tz]
