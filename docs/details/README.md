@@ -28,13 +28,13 @@ For visibility, the test cartridge fixes the simulation frame and requests full 
 
 ## Emulator results
 
-mGBA 0.10.5 passed 13 core checks, including the developer-assisted campaign, 47 regression tests and 43 save cases. The controls-only replay and the action press on every refresh from 275 through 281 passed. The Sister entered her prayer state on refresh 277. The other compatibility checks covered 55 scripts and 219 legacy text slots. A 1.3.1 nave save reached the ending with the normal cartridge in mGBA, NanoBoyAdvance and SkyEmu. The two secondary cores used the SkyEmu replacement BIOS. These runs covered the checkpoint only on those two cores. No physical cartridge, console or hosted workflow was tested.
+mGBA 0.10.5 passed 13 core checks, including the developer-assisted campaign, 47 regression tests and 43 save cases. The controls-only replay and the action press on every refresh from 275 through 281 passed. The Sister entered her prayer state on refresh 277. The other compatibility checks covered 55 scripts and 219 legacy text slots. A 1.3.1 nave save reached the ending with the normal cartridge in mGBA, NanoBoyAdvance and SkyEmu. The two secondary cores used the SkyEmu replacement BIOS. These runs covered the checkpoint only on those two cores. These local results cover emulator testing only.
 
 The [14 standard views](fps.txt) averaged 19.9 fps. [Seven moving comparisons](movie.csv) ranged from 18.33 to 19.91 fps in this build. The [32 separate chapel runs](independent.csv) at [these poses](poses.csv) recorded 695 late intervals out of 2,330 against a three-refresh target. The [close pursuit](trace.csv) still ran at about 13.0 fps, with 29 flips across 133 refreshes. The normal build retained 32,928 bytes of external work RAM and measured stack margins of 844 bytes on the main stack and 892 on the interrupt stack. The developer build had 272 bytes of main stack margin.
 
 ## Reproduce
 
-Run from a configured checkout, as described in [the build instructions](../../README.md). Use the preview toolchain for the digest check.
+Run from a configured checkout, as described in [the build instructions](../../README.md). Use the pinned toolchain for the digest check.
 
 ```sh
 make -j4 assets all test-rom harness

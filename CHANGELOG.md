@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.1.1
+
+The first public update since v1.3.1 brings the 2.0 and 2.1 development work together. See the [gameplay gallery](README.md#inside-hollowmere-211) and [release notes](docs/releases/v2.1.1.md).
+
+- Rebuilt the four interiors with editable Blender assets, new textures, lighting, a new title screen and illustrated chapter cards.
+- Added vaulted passages, stained glass, chapel arches seated on stone, revised furniture and intermediate animation frames for the Night Sister.
+- Separated the hall clock dial from its pendulum case. Corrected curtain layering, bottle proportions, the piano keyboard and altar linen.
+- Improved checkpoint restoration, early interactions, event handling and chapter transitions. Preserved the existing SRAM format.
+- Added repeatable checks for geometry, surface mapping, visible props and pickups, and compatibility with existing saves.
+
 ## v1.3.1
 
 One fix to v1.3.

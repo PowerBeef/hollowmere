@@ -1,47 +1,39 @@
 <div align="center">
 
-<img src="docs/atlas/title.png" width="720" alt="Hollowmere title screen">
-
 # Hollowmere
 
-**2.1.1 emulator preview** · [Object fixes and emulator results](docs/details/README.md) · [2.1 environment art and Blender files](docs/atlas/README.md) · [2.0 notes](docs/preview/README.md)
+**First-person survival horror for the Game Boy Advance**
 
-This source tree builds the four-chapter preview. The published release link below points to the stable game. To play this build, use the supplied preview ROM or build it locally. Back up your SRAM file first.
+[**Download v2.1.1**](https://github.com/PowerBeef/hollowmere/releases/download/v2.1.1/Hollowmere-v2.1.1.zip) · [Release notes](docs/releases/v2.1.1.md) · [Controls](#play-it) · [Build your own game](#build-your-own-game)
 
-**A first-person survival-horror game for the Game Boy Advance,<br>and the 3D engine it runs on, free to build your own games with.**
+<img src="docs/v2.1.1/title.png" width="600" alt="Hollowmere, a moonlit sanatorium seen from the lake">
 
-Textured 3D with adaptive detail on a 16.78 MHz handheld from 2001. Built with C, ARM assembly, Python and Blender. MIT licensed.
-
-[**Play the game**](https://github.com/PowerBeef/hollowmere/releases/latest) · [**Build your own**](#build-your-own-game) · [How the engine works](docs/ENGINE.md) · [Making a game](docs/MAKING_A_GAME.md) · [Tools & tests](docs/TOOLS.md) · [Changelog](CHANGELOG.md)
-
-<img src="docs/atlas/nave.png" width="720" alt="The chapel in the 2.1 preview">
+*Four chapters. One flashlight. Something in the house that follows the light.*
 
 </div>
 
-<table>
-<tr>
-<td width="50%" valign="top">
+## Inside Hollowmere 2.1.1
 
-**If you want to play**
+Follow the red carpet to the chapel window. Back downstairs, the hall clock is stuck at ten past two. Through the drawing room curtains you can see the pines across the lake.
 
-A haunted sanatorium, a flashlight, and something that walks the corridors with a lantern. Four chapters, one ROM, any GBA emulator.
+<div align="center">
+<img src="docs/v2.1.1/walk.gif" width="720" alt="Gameplay moving through the chapel, approaching the hall clock and curtains, crossing the cellar and entering the ward">
+</div>
 
-[Meet the game ↓](#the-game)
+The new interiors combine textured 3D furniture, carved stonework and light from stained glass. The game adjusts detail as you move. The clip above shows the running GBA renderer in mGBA with the HUD hidden.
 
-</td>
-<td width="50%" valign="top">
+### The same rooms, one release apart
 
-**If you want to build**
+Each pair uses the same camera position and direction. Click a frame to see it on its own.
 
-A complete first-person engine with its content tools and test suite. The example game in the repository is one 180-line C file.
+| v1.3.1 | **v2.1.1** |
+|:---:|:---:|
+| ![Original library with dark shelves](docs/v2.1.1/library-1.png) | ![Library with a lake view between the shelves](docs/v2.1.1/library-2.png) |
+| ![Original cellar passage](docs/v2.1.1/passage-1.png) | ![Cellar with stone vaults and caged lamps](docs/v2.1.1/passage-2.png) |
+| ![Original upstairs ward](docs/v2.1.1/ward-1.png) | ![Ward with folded curtains and cold light between the beds](docs/v2.1.1/ward-2.png) |
+| ![Original altar and chapel wall](docs/v2.1.1/altar-1.png) | ![Embroidered altar cloth under the new stained glass](docs/v2.1.1/altar-2.png) |
 
-[Meet the engine ↓](#the-engine)
-
-</td>
-</tr>
-</table>
-
----
+[Explore the Blender scenes](docs/atlas/README.md#editing-the-art) · [Object checks and performance](docs/details/README.md) · [Engine architecture](docs/ENGINE.md) · [Making a game](docs/MAKING_A_GAME.md) · [Changelog](CHANGELOG.md)
 
 ## The game
 
@@ -68,45 +60,21 @@ She walks the house at night with a lantern, and she is drawn to light and noise
 
 Hide in a wardrobe and watch her through the slats. Hold still in the dark. Keep your light low, and never let her count you.
 
-### What is in it
+### Exploring the house
 
-- **Four chapters**: the house, the cellars, the wards upstairs and the attic chapel
-- **A light to ration**: the flashlight's battery runs down, and spare batteries have to be found
-- **Fires to light**: a box of matches makes a dark room a warm one, and makes bait. She comes to every fire, so one lit at the far end of the house buys you this end
-- **A map that fills in** as you explore, and a journal of every note you find
-- **Checkpoints** saved to the cartridge, in a way that survives switching off mid-save
-- **Environment art.** Procedural textures, editable Blender models and original island artwork accompany the synthesized score.
+The map fills in as you explore the manor, cellars, wards and attic chapel. Your journal keeps the notes you find. Spare batteries keep the flashlight alive, and a box of matches lets you draw the Sister away from your route. Checkpoints save to cartridge SRAM.
 
-<table>
-<tr>
-<td><img src="docs/atlas/ward.png" alt="Ward entrance"></td>
-<td><img src="docs/atlas/hall.png" alt="The hall and its staircase"></td>
-</tr>
-<tr>
-<td><img src="docs/atlas/dining.png" alt="The dining room"></td>
-<td><img src="docs/media/library.png" alt="The library"></td>
-</tr>
-<tr>
-<td><img src="docs/media/larder.png" alt="The larder"></td>
-<td><img src="docs/atlas/glass.png" alt="The attic chapel"></td>
-</tr>
-<tr>
-<td><img src="docs/media/drawing.png" alt="The drawing room"></td>
-<td><img src="docs/atlas/works.png" alt="The generator room in the cellars"></td>
-</tr>
-<tr>
-<td><img src="docs/media/map.png" alt="The map screen"></td>
-<td><img src="docs/media/note.png" alt="Reading a note"></td>
-</tr>
-</table>
+| Map | Journal |
+|:---:|:---:|
+| ![The map screen](docs/media/map.png) | ![Reading a note](docs/media/note.png) |
 
 ### Play it
 
-1. Download the zip from the [latest release](https://github.com/PowerBeef/hollowmere/releases/latest).
-2. Open the `Hollowmere.gba` inside it in a GBA emulator. [mGBA](https://mgba.io) is the one it is tested in.
-3. Turn the lights off and put headphones on.
+1. Download [Hollowmere-v2.1.1.zip](https://github.com/PowerBeef/hollowmere/releases/download/v2.1.1/Hollowmere-v2.1.1.zip) and extract it, or get [Hollowmere.gba](https://github.com/PowerBeef/hollowmere/releases/download/v2.1.1/Hollowmere.gba) directly.
+2. Open `Hollowmere.gba` in [mGBA](https://mgba.io) or another GBA emulator. Use **New Game** for the complete story.
+3. If upgrading, back up your battery save first. Keep its name paired with the ROM or import it through your emulator. Use **Continue** to load a checkpoint. Emulator save states can depend on the exact build.
 
-It is a real cartridge image with battery saves (SRAM), so a flash cartridge should run it on a console too. That has not been tried yet: if you do, [say how it went](https://github.com/PowerBeef/hollowmere/issues).
+The game includes flashing lights and a jump scare. Headphones help you hear which way the Sister is walking. Physical hardware testing is still open. [Share your results](https://github.com/PowerBeef/hollowmere/issues).
 
 | Button | Action |
 |---|---|
@@ -127,7 +95,7 @@ Everything above is drawn by the Hollowmere Engine: a software renderer for the 
 
 **What you get**
 
-- **Buildings, not mazes.** Walls sit on the edges of a grid, so rooms share thin walls the way real ones do, with doorways, arches and windows you can see through, three deep. Rooms are two tiles tall, with textured floors and ceilings.
+- **Room layout.** Walls sit on the edges of a grid, so rooms share thin walls the way real ones do, with doorways, arches and windows you can see through, three deep. Rooms are two tiles tall, with textured floors and ceilings.
 - **Real 3D objects.** Furniture, props and door leaves are textured polygon meshes, depth-sorted and clipped against the walls. Doors swing on their hinges.
 - **Light as a game mechanic.** A flashlight cone, a light level per cell, and lights that flicker, pulse, burn like a fire and go out, switched by scripts or by the game's own rules.
 - **Sound in space.** A stereo software mixer with positional 3D sound and a music sequencer.
@@ -206,7 +174,7 @@ A headless [mGBA](https://mgba.io) harness scripts input, reads and writes memor
 |---|---|
 | Playthrough | the whole game from power-on to the ending, asserting progress at every stage, also with a death in every chapter |
 | Regression tests | 47, one for every bug fixed and behaviour added |
-| View sweep | every place the player can stand, 20,280 views at three detail levels in the full suite. See the [2.1.1 coverage](docs/details/README.md) for the subset run on this preview |
+| View sweep | 20,280 fixed views at three detail levels in the full suite. See the [2.1.1 coverage](docs/details/README.md) for the sampled views and object checks |
 | Hostile saves | 43 save files (blank, random, cut off mid-write, valid checksum with nonsense inside): each must end in a running game |
 | Content limits | 48 kinds of bad content, each refused by the asset tools in one line |
 | Stack, frame rate, boot | stack headroom from a canary painted at boot, frame rate at benchmark views, the release ROM through a minute of random input |
@@ -215,8 +183,8 @@ A new game gets the same harness and every check that applies to it. Details in 
 
 ### What to know before you build on it
 
-- **Measured performance.** The 14 standard views averaged 19.9 fps in the 2.1.1 preview. A close pursuit in the chapel averaged 13.0 fps.
-- **Validation.** Preview timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
+- **Measured performance.** The 14 standard views averaged 19.9 fps in 2.1.1. A close pursuit in the chapel averaged 13.0 fps.
+- **Validation.** Local timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
 - **It has limits**: 40 doors and 160 props a level, 128 vertices a model, 8 scripts at once. They are all in [`limits.h`](engine/src/limits.h), and the tools tell you when you reach one.
 
 ---
