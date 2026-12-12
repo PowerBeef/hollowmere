@@ -1,66 +1,55 @@
 # SPDX-License-Identifier: MIT
-# Cuts a release when main carries a version that has none yet.
-#
-# To release: set GAME_VERSION in game/src/game.h, record the ROM's hash in
-# game/release.sha256 (sha256sum hollowmere.gba), write docs/releases/<version>.md
-# and push to main. This workflow then builds the ROM from a clean checkout,
-# refuses to go on unless it is byte for byte the recorded one, and publishes
-# the release (tag included) with the ROM attached.
+# Only the exact artifact from the linked check job can be released.
 name: release
-
 on:
   push:
     branches: [main]
-
 permissions:
-  contents: write
-
+  contents: read
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      new: ${{ steps.tag.outputs.new }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(awk '$2=="GAME_VERSION" {gsub(/"/,"",$3);print $3}' game/src/game.h)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$v" =~ ^v[0-9]+[.][0-9]+([.][0-9]+)?$ ]] && ! gh release view "$v" >/dev/null 2>&1; then
+            test -f "docs/releases/$v.md"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+  check:
+    needs: version
+    uses: ./.github/workflows/check.yml
+    with:
+      full: ${{ needs.version.outputs.new == 'true' }}
   release:
-    runs-on: ubuntu-24.04           # the toolchain versions of docs/TOOLS.md
-    timeout-minutes: 30
+    needs: [version, check]
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Which version is this, and is it released already?
-        id: version
-        run: |
-          v=$(sed -n 's/^#define GAME_VERSION "\(v[0-9][0-9.]*\)".*/\1/p' game/src/game.h)
-          test -n "$v"
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          if gh release view "$v" > /dev/null 2>&1; then
-            echo "$v is already released: nothing to do"
-            echo "new=false" >> "$GITHUB_OUTPUT"
-          else
-            test -f "docs/releases/$v.md"
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/setup-python@v5
-        if: steps.version.outputs.new == 'true'
+      - uses: actions/download-artifact@v4
         with:
-          python-version: '3.13'
-
-      - name: Build the ROM from nothing
-        if: steps.version.outputs.new == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi zip
-          python3 -m pip install -r requirements.txt
-          make assets
-          make
-
+          name: verified-${{ github.sha }}
       - name: It must be the recorded ROM, byte for byte
-        if: steps.version.outputs.new == 'true'
         run: sha256sum -c game/release.sha256
 
       - name: Publish
-        if: steps.version.outputs.new == 'true'
         run: |
-          v=${{ steps.version.outputs.version }}
+          v=${{ needs.version.outputs.version }}
           cp hollowmere.gba Hollowmere.gba
           zip -X "Hollowmere-$v.zip" Hollowmere.gba
+          unzip -p "Hollowmere-$v.zip" Hollowmere.gba | cmp - hollowmere.gba
           gh release create "$v" --target "$GITHUB_SHA" --title "Hollowmere $v" --notes-file "docs/releases/$v.md" \
             "Hollowmere-$v.zip" Hollowmere.gba

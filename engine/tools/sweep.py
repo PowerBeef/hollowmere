@@ -102,9 +102,15 @@ def sweep(level, views, out, keep=False, rom=None, elf=None):
         S += harness.load_level(level)
     S += ["run 300"] + harness.dismiss() + ["run 600"] + harness.dismiss()      # let the opening lines pass
     S += ["poke32 {g_dbgFreeze} 4000", "run 2"]
-    for i, x, y, a in views:
-        for q in DETAIL:
-            S += harness.teleport(x, y, a, settle=0) + knobs(q) + ["run 12"]
+    # The half-resolution override in draw_prop saves and restores the
+    # previous g_halfDist. A single poke in the middle of that draw can be
+    # undone. Set it across several boundaries, then keep the whole pass
+    # on the same profile. Always wait for the placement to finish.
+    for q in DETAIL:
+        S += knobs(q)
+        S += [f"poke32 {{g_halfDist}} {DETAIL[q][4] << 4}", "run 1"] * 8
+        for i, x, y, a in views:
+            S += harness.teleport(x, y, a, settle=0) + ["run 12", "expect32 {g_debugCmd} == 0"]
             S += hole_check(f"{i}_{q}", f"{out}/L{level}_{i}_{q}.ppm" if keep else None)
     kw = dict(rom=rom, elf=elf) if rom else {}
     r = harness.run(S, out, f"L{level}", timeout=7200, **kw)

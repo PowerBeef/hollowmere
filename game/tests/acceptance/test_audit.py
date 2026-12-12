@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Focused acceptance tests. Baseline is expected to fail, candidate should pass."""
 import unittest
 from probes import *

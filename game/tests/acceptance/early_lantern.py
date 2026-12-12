@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """A at the very beginning of Chapter IV. No coordinate writes in the attic."""
 from probes import *
 def case(t):

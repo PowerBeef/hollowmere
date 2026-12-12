@@ -1,0 +1,3 @@
+retail: ROM 18463744 B; EWRAM reserve 33240 B; available main stack 1768 B
+dev: ROM 18466304 B; EWRAM reserve 13728 B; available main stack 1340 B
+Linked VRAM placement and C DMA assignments OK

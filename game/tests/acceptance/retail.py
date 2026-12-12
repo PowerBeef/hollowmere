@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Release-ROM controls from a game-generated Chapter III attic-key save.
 The setup uses the dev playthrough. After the cold boot we only read memory
 and send buttons, in mGBA vblanks. Run from a built checkout."""

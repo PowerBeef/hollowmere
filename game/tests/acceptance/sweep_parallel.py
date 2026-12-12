@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 import sys,os,time,concurrent.futures as cf,json
 sys.path.insert(0,os.path.abspath('engine/tools'))
 import sweep
@@ -23,3 +24,5 @@ if __name__=='__main__':
     with cf.ThreadPoolExecutor(int(os.getenv("WORKERS","2"))) as pool:
         counts=list(pool.map(shard,jobs))
         print('comparisons',sum(c for c,b in counts),'bad views',sum(b for c,b in counts))
+        if any(b for _, b in counts):
+            raise SystemExit(1)

@@ -1,0 +1,16 @@
+      hall  19.6 fps  detail level 6  update   28030  render  763181
+    stairs  19.9 fps  detail level 3  update   22541  render  783113
+   drawing  19.6 fps  detail level 6  update   26119  render  758799
+    dining  19.9 fps  detail level 6  update   24278  render  787462
+   library  19.9 fps  detail level 2  update   22913  render  706071
+   kitchen  19.9 fps  detail level 2  update   27351  render  782767
+  corridor  19.9 fps  detail level 0  update   23562  render  699473
+   passage  19.9 fps  detail level 0  update   26667  render  656671
+ generator  19.9 fps  detail level 3  update   22851  render  789514
+      ward  19.9 fps  detail level 0  update   31421  render  768231
+   nursery  19.9 fps  detail level 2  update   23801  render  747625
+     study  19.9 fps  detail level 3  update   23977  render  780532
+    chapel  19.9 fps  detail level 7  update   19929  render  747820
+   boxroom  19.6 fps  detail level 5  update   20764  render  728888
+(timed in mGBA 0.10.5: an emulator's model of the hardware. Nothing here has been run on a console, which may read video memory more slowly.)
+      mean  19.8 fps

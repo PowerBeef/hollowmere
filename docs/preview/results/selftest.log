@@ -1,0 +1,14 @@
+  pass  fine: exit 0
+  pass  failed expectation: exit 1
+  pass  unknown command: exit 2
+  pass  unknown key: exit 2
+  pass  unresolved symbol: exit 2
+  pass  bad number: exit 2
+  pass  bad output path: exit 2
+  pass  bad dump path: exit 2
+  pass  missing ROM: exit 2
+  pass  crashed ROM: exit 3
+  pass  helper: failed expectation
+  pass  helper: unknown symbol
+  pass  helper: missing ROM
+selftest: OK

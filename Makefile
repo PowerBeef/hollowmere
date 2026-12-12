@@ -142,18 +142,15 @@ $(OBJ)/data.o: $(GEN)/data.s $(wildcard $(GEN)/bin/*.bin)
 $(OBJ):
 	mkdir -p $@
 
-# One producer for generated content, including simultaneous make -j
-# assets all test-rom. Hash inputs on a warm build. Avoid touching unchanged
-# binaries and headers, but relink incbin data after a content change.
+# A single grouped producer for make -j assets all test-rom. The
+# fingerprint changes on content, game path or generator changes. Rebuild
+# data.o even when the list of incbin names stays exactly the same.
 $(GEN)/.inputs: FORCE
 	python3 engine/tools/inputs.py $(GAME) $@
 
-$(GEN)/.built: $(GEN)/.inputs
+$(GEN)/.built $(GENFILES) &: $(GEN)/.inputs
 	GAME=$(GAME) python3 engine/tools/build_assets.py
-	@touch $@
-
-$(GENFILES) &: | $(GEN)/.built
-	GAME=$(GAME) python3 engine/tools/build_assets.py
+	@touch $(GEN)/.built $(GENFILES)
 
 $(OBJ)/data.o: $(GEN)/.built
 assets: $(GENFILES)

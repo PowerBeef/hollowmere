@@ -1,0 +1,9 @@
+  l1_ground: 14x11 cells, 54 edge types, 9 doors, 46 props, 50 boxes, 13 dyn lights
+  l2_cellar: 14x13 cells, 33 edge types, 6 doors, 33 props, 44 boxes, 10 dyn lights
+  l3_upper: 14x10 cells, 57 edge types, 9 doors, 45 props, 54 boxes, 7 dyn lights
+  l4_attic: 13x9 cells, 33 edge types, 8 doors, 33 props, 41 boxes, 5 dyn lights
+asset cache: 0 pieces built, 2655 reused
+textures: 132 wall, 19 flat, 76 prop; 59 models; levels: 4
+header fixed: HOLLOWMERE [HLWE] 18466048 bytes
+header fixed: HOLLOWMERE [HLWE] 18468608 bytes
+Eight busy threads, delayed checkpoint, dispatch and resume of ID 255, both visibility changes passed

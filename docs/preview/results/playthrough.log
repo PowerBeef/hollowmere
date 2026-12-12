@@ -1,0 +1,10 @@
+I start        level=0 keys=0x0 fuses=0 placed=0 signal=0
+I key          level=0 keys=0x2 fuses=0 placed=0 signal=0
+II start       level=1 keys=0x0 fuses=0 placed=0 signal=0
+II fuses       level=1 keys=0x4 fuses=3 placed=0 signal=0
+II panel       level=1 keys=0x4 fuses=0 placed=3 signal=0
+II power       level=1 keys=0x4 fuses=0 placed=3 signal=0
+III start      level=2 keys=0x0 fuses=0 placed=0 signal=0
+III attic key  level=2 keys=0x18 fuses=0 placed=0 signal=0
+IV start       level=3 keys=0x0 fuses=0 placed=0 signal=0
+IV lantern     level=3 keys=0x0 fuses=0 placed=0 signal=3

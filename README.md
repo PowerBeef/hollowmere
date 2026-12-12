@@ -4,9 +4,13 @@
 
 # Hollowmere
 
+**2.0 emulator preview** · [Implementation, test results and limits](docs/preview/README.md)
+
+This source tree builds the four-chapter preview. The published release link below points to the stable game. To play this build, use the supplied preview ROM or build it locally. Back up your SRAM file first.
+
 **A first-person survival-horror game for the Game Boy Advance,<br>and the 3D engine it runs on, free to build your own games with.**
 
-Textured 3D at full resolution on a 16.78 MHz handheld from 2001. Written in C and ARM assembly, its whole world generated from code, MIT licensed.
+Textured 3D with adaptive detail on a 16.78 MHz handheld from 2001. Written in C and ARM assembly, its whole world generated from code, MIT licensed.
 
 [**Play the game**](https://github.com/PowerBeef/hollowmere/releases/latest) · [**Build your own**](#build-your-own-game) · [How the engine works](docs/ENGINE.md) · [Making a game](docs/MAKING_A_GAME.md) · [Tools & tests](docs/TOOLS.md) · [Changelog](CHANGELOG.md)
 
@@ -129,7 +133,7 @@ Everything above is drawn by the Hollowmere Engine: a software renderer for the 
 - **Sound in space.** A stereo software mixer with positional 3D sound and a music sequencer.
 - **Scripted events.** A small bytecode machine runs eight scripts at once: doors, lights, sounds, messages, the enemy, cutscenes.
 - **The rest of a game.** Collision, line of sight, locks and keys, triggers and pickups, a HUD, map data, and saves that survive a power cut.
-- **A steady frame.** 20 frames per second in all but the heaviest views, held by a governor that measures every frame and trades far detail for speed before one can be missed.
+- **Adaptive detail.** The target is three LCD refreshes per frame. Dense furniture and close pursuits can exceed that budget.
 
 ### Build your own game
 
@@ -167,7 +171,7 @@ There is no editor and no binary asset to lose. A level is a floor plan typed as
 
 <img src="docs/media/sister-v1.2.png" width="720" alt="Frames of the Night Sister searching, rising from prayer, opening a door and lunging">
 
-*Characters can be pre-rendered. The Night Sister is a 3D rig posed in Python and drawn by a small ray marcher in the repository: 360 frames, from 8 angles, at 4 sizes.*
+*Characters can be pre-rendered. The Night Sister is a 3D rig posed in Python and drawn by a small ray marcher in the repository: 424 frames at four sizes, including 16 directions during a close chase.*
 
 ### How it gets 3D out of a GBA
 
@@ -189,7 +193,7 @@ The GBA has a 16.78 MHz ARM7, no 3D hardware, no divide instruction and 32 KB of
 
 **Tricks worth stealing**
 - Renderer tables live in the video memory the letterbox hides: the off-screen rows of both frame buffers hold the depth buffer, colormaps and projection scratch, read as fast as internal RAM
-- The cartridge is spent on speed: about 10 MB of the 17 MB ROM is texture data arranged in advance for the fillers
+- The cartridge is spent on speed: about 10 MB of the 18.46 MB ROM is texture data arranged in advance for the fillers
 - A fixed budget of 842,688 cycles per frame, measured on every frame, interrupts included. Work that would cost several frames (light tables, text, path searches) is spread over ticks
 
 The full tour of the runtime is in [docs/ENGINE.md](docs/ENGINE.md).
@@ -211,8 +215,8 @@ A new game gets the same harness and every check that applies to it. Details in 
 
 ### What to know before you build on it
 
-- **Not every view holds 20 fps.** Of 3,381 places and headings sampled in Hollowmere, 70 fall below 19.5 fps and 18 of those stay at 15: close views of the hall staircase and the chapel's pews, where furniture covers the screen several times over. Three quarters of all views run at full detail. Furniture is the expensive thing to draw: a fireplace filling the view costs several detail levels.
-- **It has only been run in an emulator.** Every timing is from mGBA 0.10.2, which may read video memory faster than a console does.
+- **Measured performance.** The 14 standard views averaged 19.8 fps in the preview. An active close chapel chase averaged 13.7 fps in the matching video sequence.
+- **Validation.** Preview timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
 - **It has limits**: 40 doors and 160 props a level, 128 vertices a model, 8 scripts at once. They are all in [`limits.h`](engine/src/limits.h), and the tools tell you when you reach one.
 
 ---

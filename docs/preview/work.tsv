@@ -1,0 +1,52 @@
+ID	State	Implementation and limits
+R01	Implemented	Chapter IV accepts mode 3. Entry and nave cold boots and a pre-upgrade SRAM file passed.
+R02	Implemented	Interaction resolves current range, facing and sight before offering the lantern. Early presses stay in play.
+R03	Implemented	Capture checks physical reach from both directions. Regression cases cover a solid wall, a closed door and an open path. Exhaustive corner and furniture permutations remain unproven.
+R04	Implemented	Widened the signed angle before taking its magnitude. Rear and slightly off-axis probes passed.
+R05	Implemented	Fire response searches reachable hidden arrivals with a nearer fallback after waiting. Blocked maps can still have no valid spawn.
+R06	Implemented	Door sight changes invalidate pending lantern work. Stale partial results are cancelled. The first valid spill can take several frames.
+R07	Implemented	Delayed Thomas text resolves the current key state at display time. Backtracking with the key preserves the exit objective.
+R08	Implemented	Cellar timers recheck installed fuses, power and lift progress. Accelerated routes cover both delayed objectives.
+R09	Implemented	Partial installation has separate wording and transfer audio depends on actual progress. The saved script width is unchanged.
+R10	Implemented	Alternate controls describe L plus left or right for strafe and R for run.
+R11	Implemented	Death count formatting supports the complete unsigned 16-bit range. Six cold boots verified every rendered pixel for 0, 9, 99, 999, 1000 and 65535 deaths across both endings.
+R12	Implemented	First legacy conversion targets slot 1. Readback verifies the new copy. Tested every byte boundary in a model and six emulator cold boots.
+R13	Implemented	Event counts use 16 bits and IDs remain bytes. The compiler accepts 254 and 255 and rejects 256. A stress cartridge dispatched event 255 and resumed it from two saved program positions.
+R14	Implemented	Validated timed text, fractional bounds, RGB channels and action arity. The campaign also checks transition destinations.
+R15	Implemented	Make and Python agree on the game path for trailing slashes. Build fingerprints include the game path. Concurrent builds into a shared basename still need separate work trees.
+R16	Local only	The release job consumes the checked artifact from the same run, verifies the recorded hash and compares extracted bytes. The preview version cannot trigger a versioned release. Hosted Actions were not run.
+R17	Implemented	Unknown and empty selections fail. Required missing steps fail for explicit lists. CI gives the full list for Hollowmere.
+R18	Implemented	Fresh chapter workloads check the active level, command completion, game signal and increasing tick count. The retail random-input check retains menu coverage.
+R19	Implemented	Late messages and both control layouts pass the text checks. A 150-character wide-glyph probe was refused.
+R20	Implemented	Loads and closes the compressed enemy archive once per uncached decode. Clean and warm preview builds are compared separately.
+H01	Implemented	Checks 55 script hashes, event order, 217 identical strings and two revised clue slots. The two-byte fuse condition is the sole accepted bytecode substitution.
+H02	Bounded	A 32-entry queue drains before triggers and defers snapshots. Pickups reserve capacity first. Exhausted nested starts show an error and terminate that script. A ninth start and deferred save passed. Unbounded chains have no retry guarantee.
+H03	Implemented	Saved visibility encodes differences from authored defaults so both hide and reveal survive loading. A stress cartridge resumed both changes with no change to the binary layout.
+H04	Bounded	The compiler checks long routes with doors open and shut. A 254-step corridor passes and a 255-step one fails. Arbitrary mixed door states and changing furniture can still lengthen a path.
+H05	Deferred	The old icon hook is documented as unsupported. No active gameplay depends on it.
+H06	Implemented	Game path, generator inputs, versions and toolchain flags participate in rebuilds. One grouped asset producer serves parallel targets.
+D01	Kept	Retain the generator-room route to the boiler and clue it when entering the cellar.
+D02	Kept	Retain the exposure grace period. The revised chapel objective recommends extinguishing the flashlight.
+D03	Kept	Preserve the original diagonal speed and pursuit balance. A normalized movement alternative has not been play-tested.
+D04	Implemented	Restart names the saved chapter and defaults to Cancel. Confirm and B preserve the SRAM image. Deliberately choosing restart creates a new Chapter I save.
+G01	Implemented	A developer-only 64-frame ring logs flip interval, update and render work, IRQ moving average, profiles, HUD, camera signature and hint. Host captures add sampled game and player hashes.
+G02	Emulator only	Linker and host checks cover ROM, memory regions, stack paint, DMA assignments and affine scanline bounds. The flat lookup uses 16 more fast-code bytes. No console or flashcart was tested.
+G03	Partial	Nine matched scenes cover door motion, the aisle, lateral and reverse views and a live pursuit. There is no complete per-pixel object ownership atlas.
+G04	Partial	Near pews use nine exposed faces and far pews five. An effective depth of 2.125 tiles switches models. No universal one-pixel silhouette guarantee.
+G05	Implemented	The prepass bypasses models with no possible cover. Both passes use the shared mesh selector.
+G06	Measured	Pruned hidden surfaces and tested a more aggressive row filler. Reverted the row change after worse cadence. No new assembly filler shipped.
+G07	Implemented	Conservative lists cull across uninterrupted masonry. Doors and moving actors stay eligible. All 138 image pairs match the full traversal. A second coverage interval was deferred.
+G08	Partial	Library headings can preserve wall detail at Q2. Heavy chapel views can move directly to Q6 before normal hysteresis. Eight holds remain near 15 fps at v02, v03 and v15–v20.
+G09	Measured	Compared 14 turning routes and 32 chapel poses against stock. At Q7, objects alone cost 423–445k cycles in v17, v18 and v20. The 10 percent reserve goal is unmet.
+G10	Implemented	Dedicated 4 KiB visual grid keeps sensing independent. Saves base light before applying lantern changes. Wall and actor sampling retain authoritative light.
+G11	Implemented	Baked 64 chapel keys and two 32-key ward strips from authored furniture. Quantized four samples per half tile and stored prefiltered bytes. Total 11,264 bytes.
+G12	Fallback	Two neighboring lamp keys interpolate on the shared floor and ceiling grid. Fine bar shadows and an independent floor-only kernel are deferred.
+G13	Implemented	New dark ramps, six glass inputs, a choir carpet, four view-dependent brass textures and contact shading. Highlights use camera angle as an approximation.
+G14	Emulator only	Cold-boot chapel completion was observed on mGBA, SkyEmu and NanoBoyAdvance. The moving chase misses the timing goal. Console validation remains open.
+G15	Implemented	Added 64 intermediate close-chase renders. Eight animation phases remain synchronized. Old pose IDs remain fixed. Five distinct new frames were sampled on the pursuit trace.
+G16	Fallback	One visible lamp projects a broken midpoint streak in a bounded wet region. It shares the flat light grid. Quality 6 and 7 suppress the streak.
+G17	Partial	Added distant meshes for dining tables and ward beds. The stairs and box room benefit from shared material and culling changes. They retain their original principal meshes.
+G18	Partial	Options persists reduced gameplay shake and wave. Existing pause, map and slat tests passed. The attack cinematic still distorts and flashes.
+G19	Fallback	Kept the six-segment chapel arch and cheaper distant silhouette. No raised second floor or extra ray interval. Existing timing debt precludes that experiment in this build.
+G20	Emulator only	Regression, recovery, profile, motion, and coverage evidence is supplied. Real hardware, exhaustive interaction permutations and complete owner masks remain open.
+G21	Local only	Produced a normal ROM, isolated save package, comparison movie and full source. Clean digest and extracted checkpoint were exercised. No public release or remote branch was created.

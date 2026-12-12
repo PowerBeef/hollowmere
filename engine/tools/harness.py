@@ -120,18 +120,21 @@ def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, len
     os.makedirs(out, exist_ok=True)
     text = script if isinstance(script, str) else '\n'.join(script) + '\n'
     base = os.path.join(out, name)
-    open(base + '.txt', 'w').write(expand(text, elf))
+    with open(base + '.txt', 'w') as f:
+        f.write(expand(text, elf))
     cmd = [paths.HARNESS] + (['--lenient'] if lenient else []) + [rom, base + '.txt'] + ([save] if save else [])
     with open(base + '.out', 'w') as fo, open(base + '.err', 'w') as fe:
         try:
             p = subprocess.run(cmd, stdout=fo, stderr=fe, timeout=timeout)
         except subprocess.TimeoutExpired:
             raise HarnessError(f"{name}: no end after {timeout} s (the ROM hung?); see {base}.out")
-    r = Result(open(base + '.out').read(), p.returncode, out, name)
+    with open(base + '.out') as f:
+        r = Result(f.read(), p.returncode, out, name)
     if p.returncode not in ok:
         why = {1: "an expectation failed", 2: "script or usage error", 3: "the emulator reported errors (a crash?)"}
         detail = r.failures() + [l for l in r.lines if l.startswith(('EMULOG error', 'harness:'))][:6]
-        err = open(base + '.err').read().strip().split('\n')[-3:]
+        with open(base + '.err') as f:
+            err = f.read().strip().split('\n')[-3:]
         raise HarnessError(f"{name}: {why.get(p.returncode, 'exit %d' % p.returncode)}\n  " +
                            '\n  '.join(x for x in detail + err if x) + f"\n  (script and output: {base}.txt, .out)")
     return r

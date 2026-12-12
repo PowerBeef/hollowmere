@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Run from the root of a built Hollowmere checkout.
 Only temporary test cartridges are created. The game writes their contents.
 """

@@ -1,0 +1,44 @@
+  pass  as written
+  pass  erased cartridge
+  pass  zeroed cartridge
+  pass  random cartridge
+  pass  newest slot half written
+  pass  newest slot half written over an older state
+  pass  older slot half written
+  pass  both slots half written
+  pass  one flipped bit
+  pass  only the older slot
+  pass  sequence number wrapped
+  pass  refused: level 4
+  pass  refused: level 255
+  pass  refused: objective 255
+  pass  refused: creature mode 3
+  pass  refused: nine fuses
+  pass  refused: battery overfull
+  pass  refused: light level 200
+  pass  refused: script event 200
+  pass  refused: script position 60000
+  pass  refused: position off the map
+  pass  refused: negative position
+  pass  refused: position in the stairwell drop
+  pass  refused: position inside furniture
+  pass  refused: layout version 2
+  pass  refused: layout version 0
+  pass  refused: another magic
+  pass  refused, nothing older: level 4
+  pass  refused, nothing older: level 255
+  pass  refused, nothing older: objective 255
+  pass  odd but legal: every key
+  pass  odd but legal: every thing taken
+  pass  odd but legal: every door state bit
+  pass  odd but legal: every prop hidden
+  pass  odd but legal: every prop set
+  pass  odd but legal: every flag
+  pass  odd but legal: every trigger fired
+  pass  odd but legal: 65535 deaths
+  pass  odd but legal: every note
+  pass  odd but legal: empty battery
+  pass  odd but legal: lights out
+  pass  a version 1.0 save: its chapter from the start
+  pass  a version 1.0 save with a bad checksum
+savecheck: 43 of 43 saves handled

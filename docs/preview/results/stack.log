@@ -1,0 +1,6 @@
+play0    main stack: 1340 bytes, deepest use 1068, headroom 272;  interrupt stack: 1024 bytes, deepest use 140, headroom 884
+play1    main stack: 1340 bytes, deepest use 1068, headroom 272;  interrupt stack: 1024 bytes, deepest use 140, headroom 884
+play2    main stack: 1340 bytes, deepest use 1068, headroom 272;  interrupt stack: 1024 bytes, deepest use 140, headroom 884
+play3    main stack: 1340 bytes, deepest use 1068, headroom 272;  interrupt stack: 1024 bytes, deepest use 140, headroom 884
+test     main stack: 1340 bytes, deepest use 1068, headroom 272;  interrupt stack: 1024 bytes, deepest use 140, headroom 884
+release  main stack: 1768 bytes, deepest use 924, headroom 844;  interrupt stack: 1024 bytes, deepest use 132, headroom 892
