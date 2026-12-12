@@ -86,6 +86,7 @@ flat_column:
     and     lr, r11, #0x07E00000
     orr     r10, r10, lr, lsr #21
     orr     r10, r10, #LIGHTGRID
+    orr     r10, r10, #0x1000       @ cosmetic copy, never seen by AI
     ldrb    r10, [r10]              @ g = light | material << 5
     and     lr, r10, #0x60
     bic     r7, r7, #0x6000
@@ -188,6 +189,7 @@ flat_floor:
     and     lr, r11, #0x07E00000
     orr     r10, r10, lr, lsr #21
     orr     r10, r10, #LIGHTGRID
+    orr     r10, r10, #0x1000       @ cosmetic copy, never seen by AI
     ldrb    r10, [r10]
     and     lr, r10, #0x60
     bic     r7, r7, #0x6000
@@ -255,6 +257,7 @@ flat_column2:
     and     lr, r11, #0x07E00000
     orr     r10, r10, lr, lsr #21
     orr     r10, r10, #LIGHTGRID
+    orr     r10, r10, #0x1000       @ cosmetic copy, never seen by AI
     ldrb    r10, [r10]              @ g = light | material << 5
     and     lr, r10, #0x60
     bic     r7, r7, #0x6000
@@ -361,6 +364,7 @@ flat_floor2:
     and     lr, r11, #0x07E00000
     orr     r10, r10, lr, lsr #21
     orr     r10, r10, #LIGHTGRID
+    orr     r10, r10, #0x1000       @ cosmetic copy, never seen by AI
     ldrb    r10, [r10]
     and     lr, r10, #0x60
     bic     r7, r7, #0x6000

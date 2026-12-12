@@ -1307,3 +1307,19 @@ def ceil_vault(seed=67):
     damp = blotches(S, S, rng, base=3, threshold=0.55, softness=0.15)
     img = lerp(img, img * np.array([0.5, 0.6, 0.5]), damp * 0.6)
     return np.clip(img, 0, 1)
+
+
+@tex('floor_choir')
+def choir():
+    """Jacquard runner, quatrefoil repeat and worn gilt edges."""
+    y,x = np.mgrid[:64,:64]
+    r = np.hypot(x-32,y-32)
+    a = np.arctan2(y-32,x-32)
+    border = np.minimum(x,63-x)
+    img = np.zeros((64,64,3)) + [.42,.064,.081]
+    img[border<8] = [.19,.054,.07]
+    img[(border==7)|(border==2)] = [.78,.52,.23]
+    img[np.abs(r - (11+5*np.cos(4*a))) < 1.25] = [.71,.38,.13]
+    img[np.abs(r - 19)<.8] = [.24,.03,.04]
+    img[r<3] = [.86,.57,.22]
+    return img*np.random.default_rng(417).uniform(.79,1.08,(64,64,1))

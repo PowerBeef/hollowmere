@@ -129,6 +129,8 @@ typedef struct {
     u16 musicId;
     const MapDef *map;
     u8  resumeEvent;             // run after a checkpoint restore: restarts loops and lures (0 = none)
+    const u16 *propOffsets;       // all viewpoints in a cell, fixed geometry only
+    const u8 *propLists;          // count, then sorted instance indices
 } LevelDef;
 
 #endif

@@ -19,8 +19,8 @@ STACK_MIN   = 1280;
 MEMORY {
     rom   : ORIGIN = 0x08000000, LENGTH = 32M
     iwram : ORIGIN = 0x03000000, LENGTH = 0x7F80 - 1280
-    /* 0x02000000-0x02000FFF: light grid; 0x02038000-0x0203FFFF: floor material bank */
-    ewram : ORIGIN = 0x02001000, LENGTH = 0x37000
+    /* 0x02000000-0x02000FFF: logical light; next 4 KiB: rendered flats; 0x02038000-0x0203FFFF: floor material bank */
+    ewram : ORIGIN = 0x02002000, LENGTH = 0x35000
 }
 
 /* Renderer tables kept in otherwise unused VRAM (16/32-bit writes only,

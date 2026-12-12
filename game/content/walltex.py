@@ -587,13 +587,15 @@ def lift_gate(seed=112):
 
 # ------------------------------------------------------------- composites
 def make_window(wall):
+    if wall == 'chapel_wall':
+        return lancet()
     img = TEXTURES[wall]().copy()
     rng = np.random.default_rng(len(wall) * 13)
     top, sill = row_of(1.78), row_of(0.62)
     x0, x1 = 12, 52
     # night sky with rain through the panes
     t = np.linspace(0, 1, H)[:, None, None]
-    sky = np.array([0.05, 0.06, 0.10]) * (1 - t) + np.array([0.02, 0.03, 0.05]) * t
+    sky = np.array([0.20, 0.38, 0.62]) * (1 - t) + np.array([0.043, 0.092, 0.17]) * t
     sky = np.repeat(sky, W, axis=1)
     rain = drip_streaks(H, W, rng, count=14, length=(6, 20), width=(1, 2), from_top=False)
     sky = lerp(sky, np.array([0.20, 0.24, 0.32]), rain * 0.6)
@@ -758,3 +760,64 @@ def ensure(name):
         TEXTURES[name] = lambda w=p[1], pa=int(p[2]), li=int(p[3]): make_arch(w, pa, li)
     else:
         raise KeyError(f"unknown wall texture {name}")
+
+
+def lancet(side=0):
+    """Two illuminated leaves of a rose window, or a single side lancet.
+    Analytic tracery sampled 4x in each direction before the normal mip bake.
+    """
+    h, w = 128, 64
+    y, x = (np.mgrid[:h*4, :w*4] + .5) / 4
+    x -= 32
+    if side:
+        x += 32 * side
+    # A carved arch encompasses the great wheel above three long lights.
+    width = 56 if side else 26
+    top = 11 if side else 17
+    d = np.maximum(np.abs(x) - width, np.hypot(np.abs(x) + width*.58, np.maximum(0, top + width*1.47-y)) - width*1.58)
+    d = np.maximum(d, y-94)
+    radius = 24 if side else 12
+    cy = 39 if side else 32
+    r, a = np.hypot(x,y-cy), np.arctan2(y-cy,x)
+    # Lapidary windows, copper dividers, stone reveals.
+    tile = np.floor((x+y)/10) + np.floor((x-y)/10)*5
+    glass = np.array([[.12,.39,.66],[.11,.23,.52],[.26,.66,.73],[.24,.38,.66],
+                      [.09,.33,.49],[.54,.13,.23],[.31,.25,.55]])[tile.astype(int)%7]
+    lead = (np.minimum((x+y)%10,(x-y)%10)<.94)
+    stroke = np.abs(((x + 8) % 16) - 8)
+    inside = (d<0)
+    glass *= (.76+.22*np.cos(x*.14)+.14*np.cos(y*.5))[...,None]
+    glass[lead] *= .32
+    glass[stroke<1.3] = [.12,.085,.074]
+    glass[(stroke>1.3)&(stroke<1.9)] = [.83,.53,.21]
+    glass[np.abs((y-1)%24)<1.3] = [.11,.09,.09]
+    # Twelve petals around a gold oculus.
+    t = a*6
+    rho = r/radius
+    petal = np.hypot((rho-.59)*2.6,np.sin(t)*1.25)
+    rose = rho<1.11
+    glass[rose] = [.12,.055,.08]
+    glass[rose & (petal<1)] = [.87,.48,.16]
+    glass[rose & (petal<.82)] = [.65,.09,.14]
+    glass[rose & (petal<.52)] = [.98,.40,.12]
+    glass[(rho<.985)&(petal>1.14)] = [.16,.62,.80]
+    glass[(rho>1.00)&(rho<1.045)] = [.92,.64,.28]
+    glass[rho<.29] = [.14,.07,.07]
+    glass[rho<.22] = [1,.83,.39]
+    glass[rho<.105] = [1,.98,.84]
+    outside = np.repeat(np.repeat(chapel_wall(),4,0),4,1)*.78
+    for edge, col in [(7,[.16,.115,.09]),(5,[.49,.37,.235]),(4,[.23,.145,.08]),
+                      (3,[.35,.23,.12]),(2,[.81,.58,.29]),(1,[.06,.05,.071])]:
+        outside[d<edge] = col
+    panes = np.where(inside[...,None],glass,outside)
+    return np.clip(panes.reshape(h,4,w,4,3).mean((1,3)),0,1)
+
+
+@tex('rose_west')
+def west_leaf():
+    return lancet(-1)
+
+
+@tex('rose_east')
+def east_leaf():
+    return lancet(1)

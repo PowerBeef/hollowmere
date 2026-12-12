@@ -182,11 +182,12 @@ def pew_back(seed=255):
     """The back of a pew as the next row sees it (u along it, one tile per
     64 texels): a moulded top rail and two sunk panels per half tile."""
     rng = np.random.default_rng(seed)
-    img = wood([0.22, 0.12, 0.06], rng, contrast=0.35)
+    img = wood([0.35, 0.16, 0.075], rng, contrast=0.40)
     img[0:6] = np.clip(img[0:6] * np.array([1.5, 1.35, 1.2, 1.0, 0.8, 0.55])[:, None, None], 0, 1)
     for x0 in (2, 34):
         bevel(img, 9, x0, 60, x0 + 28, 1.3, 0.55)
         bevel(img, 13, x0 + 4, 56, x0 + 24, 0.6, 1.25)
+    img[[1, 7, 60]] = [.78,.5,.21]
     img[60:64] *= 0.6
     img = grime(img, rng, 0.12)
     return np.clip(img, 0, 1)
@@ -1298,3 +1299,40 @@ def boiler_plate(seed=273):
     blot = blotches(S, S, rng, base=5, threshold=0.58, softness=0.14)
     img = lerp(img, np.array([0.33, 0.15, 0.07]) * (0.8 + 0.4 * fbm(S, S, 10, 2, rng))[..., None], blot * 0.7)
     return np.clip(img, 0, 1)
+
+
+@tex('pew_lining')
+def lining():
+    """The side facing the altar. Studs, dark padding and a double brass lip."""
+    im = wood([.33,.157,.062], np.random.default_rng(98), contrast=.28)
+    y, x = np.mgrid[:64,:64]
+    edge = np.minimum(x%32,31-x%32)
+    pad = (edge>2)&(y>9)&(y<55)
+    im[pad] = np.array([.40,.067,.077])*(.65+.35*np.sin(y[pad]*.054))[:,None]
+    im[[2,8,55]] = [.85,.60,.29]
+    im[[4,57]] *= .5
+    im[(edge==4)&(y%11<2)] = [.85,.62,.32]
+    return np.clip(im,0,1)
+
+
+@tex('rib')
+def rib():
+    y,x = np.mgrid[:64,:64]
+    c = .72+.17*np.cos(x*.17)+.10*np.sin(y*.84)
+    im = np.array([.36,.195,.105])*c[...,None]
+    im[[0,16,58,62]] = [.92,.63,.29]
+    im[[5,12,24,52,63]] *= .25
+    im[(np.abs(y-36)+np.abs(x%24-12)<9)] = [.60,.36,.13]
+    im[(np.abs(y-36)+np.abs(x%24-12)<6)] = [.15,.06,.055]
+    return im
+
+
+def glint(phase):
+    a = brass().copy()
+    y, x = np.mgrid[:64,:64]
+    delta = (x + 4*np.sin(y*.12)-phase*16+32)%64-32
+    return np.clip(a*1.18 + np.exp(-(delta/4)**2)[...,None]*[.48,.37,.18],0,1)
+
+
+for phase in range(4):
+    TEXTURES[f'gilt{phase}'] = lambda p=phase: glint(p)

@@ -17,7 +17,7 @@ START = (0.9, 5.4, 'N')
 
 MATERIALS = [('floor_boards', 'ceil_beams'),        # attic rooms
              ('floor_boards', 'ceil_wood'),         # servants' rooms
-             ('floor_carpet', 'ceil_beams'),        # chapel aisle
+             ('floor_choir', 'ceil_vault'),        # chapel aisle
              ('floor_stone', 'ceil_stone')]         # vestry
 
 ROOMS = {
@@ -48,11 +48,13 @@ for (x, y, o) in [(12, 2, 'E'), (12, 5, 'E'), (10, 8, 'S'), (11, 8, 'S'), (2, 0,
 MAP = P.render()
 
 EDGES = {
+    (10, 0, 'N'): dict(tex_high='rose_west'),
+    (11, 0, 'N'): dict(tex_high='rose_east'),
     (0, 9, 'N'): dict(sign="The attic stair, back down to the wards. Not without Thomas.", leaf='leaf_panel'),
 }
 
 DECOR = [
-    (10, 0, 'N', 'crucifix'), (12, 0, 'N', 'sconce'), (9, 0, 'N', 'sconce'),
+    (12, 0, 'N', 'sconce'), (9, 0, 'N', 'sconce'),
     (9, 3, 'W', 'portrait'), (12, 4, 'E', 'crucifix'), (12, 7, 'E', 'portrait'),
     (8, 8, 'S', 'crucifix'), (3, 8, 'S', 'mirror'), (5, 1, 'W', 'crucifix'),
 ]
@@ -79,8 +81,10 @@ PROPS = [
     on_e('wardrobe', 5.0, 7.0, inter=('locker',)), at('chair', 4.3, 5.6, 'S'),
     # linen press
     on_e('shelves_linen', 7.0, 6.6), at('chest', 5.6, 8.4, 'N'),
+    # The soffit has no collision. Appended after the final saved prop.
     # stairhead
     at('crate', 0.5, 6.6), at('covered', 1.3, 8.4),
+    at('chapel_rib', 11.0, 2.9),
 ]
 
 THINGS = [
@@ -176,7 +180,7 @@ EVENTS = {
     'nave': [
         ('flag', 'l4_nave'),
         ('msg', "There. Kneeling at the altar, the lantern on the step beside her. Her back is to me.", 270),
-        ('objective', "Take her lantern. Quietly, and with no light."),
+        ('objective', "Light draws her eye. Go dark. Take her lantern."),
         ('checkpoint',),
     ],
 }

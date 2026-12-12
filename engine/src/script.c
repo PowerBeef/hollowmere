@@ -37,6 +37,7 @@ static int s_transfer;
 int script_pending(void) { return s_count; }
 int script_enqueue(int ev) {
     if (!ev) return 1;
+    if (!g_level || ev < 0 || ev >= g_level->numEvents) return 0;
     if (!s_count && script_start(ev)) return 1;
     if (s_count == sizeof s_queue) return 0;
     s_queue[(s_head + s_count++) & 31] = ev;
@@ -81,6 +82,8 @@ int script_start(int ev) {
 }
 
 int script_running(int ev) {
+    for (int i = 0; i < s_count; i++)
+        if (s_queue[(s_head+i)&31] == ev) return 1;
     for (int i = 0; i < MAX_THREADS; i++)
         if (s_th[i].active && s_th[i].ev == ev) return 1;
     return 0;

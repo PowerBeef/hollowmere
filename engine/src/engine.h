@@ -35,6 +35,9 @@ _Static_assert(MAP_W == 1 << MAP_SHIFT && MAP_H == MAP_W && MAP_W * MAP_H <= 102
 // and the floor/ceiling material bank (4 x 8KB, 32KB aligned) at the end.
 #define LIGHTGRID_ADDR 0x02000000
 #define FLATBANK_ADDR  0x02038000
+// Low five bits carry floor/ceiling illumination, upper bits select
+// material. Separate from detection, sprite lighting, walls and props.
+#define g_flatLight ((u8 *)(LIGHTGRID_ADDR + 4096))
 #define g_lightgrid ((u8 *)LIGHTGRID_ADDR)
 #define g_flatBank  ((u16 *)FLATBANK_ADDR)
 #define LG_LIGHT  31

@@ -309,6 +309,9 @@ def main():
     spr_src = [open(paths.source(f)).read() for f in ('props.py', 'spritekit.py', 'noise.py')]
     sister = load_sister(os.path.join(paths.ASSETS, ENEMY_SHEETS['file'])) if ENEMY_SHEETS else {}
 
+    if ENEMY_SHEETS and ENEMY_SHEETS.get('intermediate'):
+        sister.update(load_sister(os.path.join(paths.ASSETS, ENEMY_SHEETS['intermediate'])))
+
     def build_sprites():
         d = {}
         for k, pd in props.PROPS.items():
@@ -360,12 +363,24 @@ def main():
     check(len(ptex_names) <= limits.MAX_PROP_TEXTURES, 'prop textures', f"{len(ptex_names)} of them: the most is {limits.MAX_PROP_TEXTURES}")
     check(len(models) <= limits.MAX_MODELS, 'models', f"{len(models)} of them: the most is {limits.MAX_MODELS}")
 
-    def wall_blob(img):
+    def wall_blob(img, glass=False):
         mips = [img]
         for _ in range(3):
             a = mips[-1]
             mips.append(0.25 * (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]))
         qs = [quant(np.ascontiguousarray(m)) for m in mips]
+        if glass:
+            # Six material codes, separate from the emissive and UI palette.
+            # Area filtering is first, so the lead borders keep their coverage.
+            for i, m in enumerate(mips):
+                q = qs[i] = qs[i].copy()
+                r,g,b = m.transpose(2,0,1)
+                blue = (b > r*1.3) & (b > .21)
+                ruby = (r > g*2.7) & (r > .39)
+                gold = (r > .65) & (g > .33) & (b < .44)
+                q[blue] = 234 + (b[blue] > .48).astype(np.uint8)
+                q[ruby] = 236 + (r[ruby] > .71).astype(np.uint8)
+                q[gold] = 238 + (r[gold] > .89).astype(np.uint8)
         parts = [q.T.copy().tobytes() for q in qs]
         for q in qs:
             h, w = q.shape
@@ -386,7 +401,7 @@ def main():
         return b
     for i, n in enumerate(wall_names):
         wall_ids[n] = i
-        out.blob(f"wt_{cname(n)}", wall_blob(wall_imgs[n]))
+        out.blob(f"wt_{cname(n)}", wall_blob(wall_imgs[n], n in ('rose_west','rose_east','window:chapel_wall')))
     out.c.append("const u8 *const walltex[] = {\n  " + ',\n  '.join(f"wt_{cname(n)}" for n in wall_names) + "\n};\n")
     out.h.append(f"#define NUM_WALLTEX {len(wall_names)}")
     for n in base_walls:
@@ -423,7 +438,8 @@ def main():
         ptex_ids[n] = i
         out.blob(f"pt_{cname(n)}", prop_blob(ptex_imgs[n]))
         out.h.append(f"#define PT_{cname(n).upper()} {i}")
-    out.c.append("const u8 *const proptex[] = {\n  " + ',\n  '.join(f"pt_{cname(n)}" for n in ptex_names) + "\n};\n")
+    out.h.append(f"#define NUM_PT {len(ptex_names)}")
+    out.c.append("const u8 *const base_proptex[] = {\n  " + ',\n  '.join(f"pt_{cname(n)}" for n in ptex_names) + "\n};\n")
 
     # ------------------------------------------------------------ models
     out.h.append('\n// models')
@@ -665,6 +681,8 @@ def main():
     thing_types = {'none': 0}
     for i, nm in enumerate(thing_names):
         thing_types[nm] = i + 1
+    if hasattr(manifest, "bake_receivers"):
+        out.blob("shadow_fields", manifest.bake_receivers())
     strings = scriptc.StringTable()
     for nm, txt in story.string_list():
         strings.add(txt, nm)
@@ -717,7 +735,7 @@ def main():
         lv_c.append(f"static const u16 {pre}_evlen[] = {{" + ','.join(map(str, ev_lens)) + "};")
 
         def arr(ctype, nm, items):
-            items = list(items) + ['{0}']
+            items = list(items) + (['0'] if ctype in ('u16','u8') else ['{0}'])
             lv_c.append(f"static const {ctype} {pre}_{nm}[] = {{" + ','.join(items) + "};")
         # ---- map
         lv_c.append(f"static const u8 {pre}_edges[2048] = {{" + ','.join(str(v) for v in L.edges.flatten()) + "};")
@@ -746,6 +764,10 @@ def main():
                       f"{model_ids[p_['model']]},{int(p_.get('angle', 0)) & 255},{p_.get('flags', 0)},"
                       f"{ptex_ids[p_['tex']] if 'tex' in p_ else 0},{p_.get('light', 0)},0}}")
         arr('PropDef', 'props', pr)
+        import visibility
+        offsets, lists = visibility.lists(L, models)
+        arr('u16', 'pvs', map(str, offsets))
+        arr('u8', 'lists', map(str, lists))
         # ---- collision boxes and the per-cell index
         bx = [f"{{{int(x0 * 256)},{int(y0 * 256)},{int(math.ceil(x1 * 256))},{int(math.ceil(y1 * 256))}}}"
               for (x0, y0, x1, y1) in L.boxes]
@@ -849,7 +871,7 @@ def main():
   {pre}_inters, {len(L.inters)}, {pre}_trigs, {len(L.triggers)}, {pre}_patrol, {len(L.patrol)},
   {pre}_events, {len(ev_ptrs)}, {pre}_evlen, 1,
   {int(L.start[0]*256)}, {int(L.start[1]*256)}, {L.start_angle}, {li}, {getattr(mod, 'MONSTER_MODE', 0)}, {amb}, 0,
-  &{pre}_map, {ev_ids.get('resume', 0)}
+  &{pre}_map, {ev_ids.get('resume', 0)}, {pre}_pvs, {pre}_lists
 }};""")
         out.h.append(f"extern const LevelDef level_{cname(ln)};")
         leaves = sum(2 if d['double'] else 1 for d in L.doors)

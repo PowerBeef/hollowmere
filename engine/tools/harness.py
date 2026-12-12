@@ -150,7 +150,8 @@ def main(fn):
 # ------------------------------------------------------------ script pieces
 def boot():
     """From power-on to the first level (the game's tests/boot.txt)."""
-    return open(paths.BOOT).read().splitlines()
+    with open(paths.BOOT) as f:
+        return f.read().splitlines()
 
 
 def teleport(x, y, deg, settle=8):

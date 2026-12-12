@@ -109,7 +109,7 @@ $(ELF): $(OBJS) $(OBJ)/gba.ld
 
 # Objects depend on the flags they were built with: a different DEFS (or a
 # changed Makefile) rebuilds them.
-FLAGSIG := $(shell $(CC) -dumpmachine) $(shell $(CC) -dumpfullversion) $(CC) $(CTHUMB) / $(CARM) / $(ASFLAGS) / $(LDFLAGS)
+FLAGSIG := $(abspath $(GAME))  $(shell $(CC) -dumpmachine) $(shell $(CC) -dumpfullversion) $(CC) $(CTHUMB) / $(CARM) / $(ASFLAGS) / $(LDFLAGS)
 $(OBJ)/.flags: FORCE | $(OBJ)
 	@echo '$(FLAGSIG)' | cmp -s - $@ || echo '$(FLAGSIG)' > $@
 BUILDDEPS := $(OBJ)/.flags Makefile $(GAME)/game.mk
@@ -142,14 +142,21 @@ $(OBJ)/data.o: $(GEN)/data.s $(wildcard $(GEN)/bin/*.bin)
 $(OBJ):
 	mkdir -p $@
 
-# No generated data yet (a fresh clone): make it. After that it is only
-# regenerated on request (make assets), since the asset build is slow.
-$(GENFILES) &:
+# One producer for generated content, including simultaneous make -j
+# assets all test-rom. Hash inputs on a warm build. Avoid touching unchanged
+# binaries and headers, but relink incbin data after a content change.
+$(GEN)/.inputs: FORCE
+	python3 engine/tools/inputs.py $(GAME) $@
+
+$(GEN)/.built: $(GEN)/.inputs
+	GAME=$(GAME) python3 engine/tools/build_assets.py
+	@touch $@
+
+$(GENFILES) &: | $(GEN)/.built
 	GAME=$(GAME) python3 engine/tools/build_assets.py
 
-assets:
-	GAME=$(GAME) python3 engine/tools/build_assets.py
-
+$(OBJ)/data.o: $(GEN)/.built
+assets: $(GENFILES)
 test-rom: $(GENFILES)
 	$(MAKE) VARIANT=dev
 

@@ -35,13 +35,13 @@ def q5(c):
 def light_scale(l):
     """Display-space brightness multiplier for light level l (0..31)."""
     t = l / (NUM_LIGHT - 1)
-    return (t ** 1.2) * 1.06
+    return (t ** .91) * 1.14
 
 
 def light_tint(l):
     t = l / (NUM_LIGHT - 1)
     t = t * t * (3 - 2 * t)
-    cold = np.array([0.78, 0.90, 1.18])
+    cold = np.array([0.72, 0.94, 1.32])
     warm = np.array([1.06, 1.00, 0.86])
     return cold + (warm - cold) * t
 
@@ -164,7 +164,7 @@ def quantize(img, pal, mask=None, emissive=None, dither=0.0, seed=0):
     if dither > 0:
         bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - 0.47
         src = src + dither * bayer[np.arange(h)[:, None] % 4, np.arange(w)[None, :] % 4][..., None] / 31
-    idx = nearest(np.clip(src, 0, 1), pal, 1, EMISSIVE_BASE)
+    idx = nearest(np.clip(src, 0, 1), pal, 1, 234)
     if emissive is not None and emissive.any():
         e = nearest(img[emissive], pal, EMISSIVE_BASE, UI_BASE)
         idx[emissive] = e
@@ -182,6 +182,11 @@ def build_colormap(pal, tint=None):
             cm[l, :] = 0
         else:
             cm[l, :] = nearest(target, pal, 0, EMISSIVE_BASE)
+        # Luminous windows stay readable in the dark without changing
+        # the light that perception samples. All 239 colors remain outputs.
+        glass = np.array([[.15,.35,.68],[.39,.78,1],[.62,.10,.21],
+                          [.93,.26,.13],[.88,.52,.19],[1,.90,.59]])
+        cm[l, 234:240] = nearest(glass*(.58+.42*l/31), pal, 1, EMISSIVE_BASE)
         cm[l, 0] = 0
         cm[l, EMISSIVE_BASE:] = np.arange(EMISSIVE_BASE, 256)
     return cm

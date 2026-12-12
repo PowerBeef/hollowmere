@@ -113,6 +113,7 @@ void creature_hear(s32 x, s32 y, s32 radius);
 void creature_goto(s32 x, s32 y);
 int  creature_sprite(RSprite *s);
 void creature_light(void);
+void light_receivers(void);
 
 // hearths (hearth.c): the fireplaces of a level, each with a fire the player
 // can light and put out, and the Night Sister puts out for good. A hearth's
@@ -148,7 +149,7 @@ int  thing_take(int idx);
 #define SAVE_CHAPTER SAVE_IMPORTED   // a version 1.0 save: only its chapter and what carries between chapters
 
 // settings stored alongside the save
-typedef struct { u8 brightness, volume, controls, seenIntro; } Settings;
+typedef struct { u8 brightness, volume, controls, seenIntro, reduceMotion; } Settings;
 extern Settings g_settings;
 void settings_save(void);
 void settings_load(void);

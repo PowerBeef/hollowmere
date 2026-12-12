@@ -5,6 +5,7 @@
 #include "assets.h"
 #include "render.h"
 #include "objects.h"
+#include "world.h"
 #include "dev.h"
 
 EWRAM_BSS PropInst g_props[MAX_PROPS];
@@ -33,6 +34,17 @@ static inline s32 mulq14(s32 a, s32 q) {
     return ((hi * q) << 2) + ((lo * q) >> 14);
 }
 
+// A single list for both passes. Retain the ordinary traversal for
+// generated content without visibility data, and for reference renders.
+static inline const u8 *visible_props(void) {
+#ifndef ALL_PROPS
+    if (g_level && g_level->propOffsets && g_numProps == g_level->numProps) {
+        int cell = (((g_cam.y >> 16) & 31) << 5) | ((g_cam.x >> 16) & 31);
+        return g_level->propLists + g_level->propOffsets[cell];
+    }
+#endif
+    return 0;
+}
 // ---------------------------------------------------------------- driver
 static int prop_visible(const PropInst *pi, s32 *pf, s32 *pr) {
     const Model *m = &models[pi->model];
@@ -81,7 +93,10 @@ void draw_objects(u8 *fb) {
     g_objT[0] = g_objT[1] = g_objT[2] = g_objT[3] = 0; g_objPix[0] = g_objPix[1] = 0; for (int q = 0; q < 6; q++) g_objF[q] = 0; for (int q = 0; q < 4; q++) g_objG[q] = 0;
     u32 t0 = PROF_T();
 #endif
-    for (int i = 0; i < g_numProps + g_numDynProps; i++) {
+    const u8 *list = visible_props();
+    int count = list ? *list++ : g_numProps;
+    for (int j = 0; j < count + g_numDynProps; j++) {
+        int i = j >= count ? g_numProps + j - count : list ? list[j] : j;
         const PropInst *pi = i < g_numProps ? &g_props[i] : &g_dynProps[i - g_numProps];
         if (pi->flags & PIF_HIDDEN) continue;
         s32 f, r;
@@ -163,11 +178,14 @@ void occluders_prepass(void) {
     static const u32 zero = 0, far = 0x7FFFFFFF;
     bios_cpufastset(&zero, g_covT, (VIEW_W * 4 / 4) | (1 << 24));
     bios_cpufastset(&far, g_covF, (VIEW_W * 4 / 4) | (1 << 24));
-    for (int i = 0; i < g_numProps + g_numDynProps; i++) {
+    const u8 *list = visible_props();
+    int count = list ? *list++ : g_numProps;
+    for (int j = 0; j < count + g_numDynProps; j++) {
+        int i = j >= count ? g_numProps + j - count : list ? list[j] : j;
         const PropInst *pi = i < g_numProps ? &g_props[i] : &g_dynProps[i - g_numProps];
         if (pi->flags & PIF_HIDDEN) continue;
         const Model *m = &models[pi->model];
-        if (!m->nocc && !m->far) continue;
+        if (!m->nocc && (!m->far || !models[m->far - 1].nocc)) continue;
         s32 dx = pi->x - g_cam.x, dy = pi->y - g_cam.y;
         if (dx > (6 << 16) || dx < -(6 << 16) || dy > (6 << 16) || dy < -(6 << 16)) continue;
         s32 f0 = mulq14(dx, g_cam.dirX) + mulq14(dy, g_cam.dirY);

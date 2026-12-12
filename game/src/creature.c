@@ -309,7 +309,11 @@ static int perceive(void) {
 EWRAM_BSS static u16 s_litIdx[160];
 EWRAM_BSS static u8  s_litFall[160];
 static int s_litN, s_litKey = -1;
+EWRAM_BSS static u8 s_base[160];
+static int s_drawN;
+
 void creature_light(void) {
+    s_drawN = 0;
     if (g_cr.state == CR_OFF) return;
     int tx = g_cr.x >> 16, ty = g_cr.y >> 16;
     int tile = (ty << 5) | tx;
@@ -376,11 +380,13 @@ void creature_light(void) {
     int flick = 200 + (rng_next() & 55);
     if (g_cr.state == CR_KILL) flick = 256;
     world_light_guest(cx - 7, cy - 7, 15, 15);      // (the grid gets these cells back when she has moved on)
+    s_drawN = s_litN;
     u8 *grid = g_lightgrid;
     for (int k = 0; k < s_litN; k++) {
         u32 v = (s_litFall[k] * flick) >> 8;
         u8 *g = &grid[s_litIdx[k]];
-        if (v > (u32)(*g & LG_LIGHT)) *g = (*g & ~LG_LIGHT) | v;
+        s_base[k] = *g & LG_LIGHT;
+        if (v > (u32)s_base[k]) *g = (*g & ~LG_LIGHT) | v;
     }
 }
 
@@ -711,7 +717,7 @@ void creature_update(void) {
 #define CR_DOOR_N   CR_DOOR_FRAMES
 #define CR_ATTACK_N 8
 _Static_assert(CRF_SEARCH - CRF_IDLE == 8 * CR_IDLE_N && CRF_KNEEL - CRF_SEARCH == 8 * CR_SEARCH_N && CRF_RISE - CRF_KNEEL == 8 * CR_KNEEL_N &&
-               CRF_DOOR - CRF_RISE == 8 * CR_RISE_N && CRF_ATTACK - CRF_DOOR == 8 * CR_DOOR_N && CR_NFRAMES - CRF_ATTACK == CR_ATTACK_N,
+               CRF_DOOR - CRF_RISE == 8 * CR_RISE_N && CRF_ATTACK - CRF_DOOR == 8 * CR_DOOR_N && CRF_MIDCHASE - CRF_ATTACK == CR_ATTACK_N && CR_NFRAMES - CRF_MIDCHASE == 64,
                "the Sister's sprite sheets (game/assets/sister.npz) and the frame counts here disagree");
 u16 g_crFrame;
 int creature_sprite(RSprite *s) {
@@ -752,7 +758,10 @@ int creature_sprite(RSprite *s) {
         else
             f = CRF_IDLE + view * CR_IDLE_N + (g_frame / 16) % CR_IDLE_N;        // a breath in 1.6 s
     } else if (g_cr.state == CR_CHASE) {
-        f = CRF_CHASE + view * 8 + ((g_cr.anim >> 13) & 7);           // a tile a stride pair
+        // Only the close chase uses the extra headings. Lock stride phase.
+        int bin = (u16)(diff + 2048) >> 12;
+        int base = (g_cr.dist < 4 * ONE && (bin & 1)) ? CRF_MIDCHASE + (bin >> 1) * 8 : CRF_CHASE + view * 8;
+        f = base + ((g_cr.anim >> 13) & 7);           // a tile a stride pair
         s->worldW = CR_WORLD_WW;
     } else {
         f = CRF_WALK + view * 8 + (g_cr.anim % 49152) / 6144;          // three quarters of a tile
@@ -763,4 +772,73 @@ int creature_sprite(RSprite *s) {
     g_crFrame = f;
     s->img = creature_frames[lv][f];
     return 1;
+}
+
+// Render-only receivers. Each strip and all its occluders are inside one
+// room. Only cells visited by this frame's revision-checked spill qualify.
+// Using base as a floor keeps the lantern from eclipsing static lamps.
+static void cast_field(int x0, int width, int height, int off) {
+    int x = g_cr.x >> 15;
+    int y = g_cr.y >> 15;
+    if ((unsigned)(x-x0) >= (unsigned)width || (unsigned)y >= (unsigned)height) return;
+    int pos = (g_cr.y - 4096) >> 5;               // key 0 centred at 1/16
+    if (pos < 0) pos = 0;
+    int limit = ((4*height - 1) << 8) - 1;
+    if (pos > limit) pos = limit;
+    int stride = width * height;
+    const u8 *a = shadow_fields + off + (pos >> 8)*stride;
+    int f = pos & 255;
+    for (int k = 0; k < s_drawN; k++) {
+        int idx = s_litIdx[k], col = (idx & 63) - x0, row = idx >> 6;
+        if ((unsigned)col >= (unsigned)width || row >= height) continue;
+        int g = g_flatLight[idx], v = g & LG_LIGHT, b = s_base[k];
+        if (v <= b) continue;
+        int j = row*width + col;
+        int t = a[j]*(256-f) + a[j+stride]*f;
+        int l = (v*t + 16384) >> 15;
+        g_flatLight[idx] = (g & ~LG_LIGHT) | (l < b ? b : l);
+    }
+}
+
+static inline void pool(int i, int intensity) {
+    int g = g_flatLight[i];
+    if ((g & LG_LIGHT) < intensity) g_flatLight[i] = (g & ~LG_LIGHT) | intensity;
+}
+
+// An eye and a virtual lamp one tile either side of the water plane
+// intersect at the midpoint. Clip the short broken streak to this room.
+static void reflection(int lx, int ly, int x0, int y0, int x1, int y1) {
+    if (!world_los(g_cam.x, g_cam.y, lx, ly)) return;
+    int x = (g_cam.x + lx) >> 16, y = (g_cam.y + ly) >> 16;
+    static const u8 streak[] = {9,14,20,12,16,9};
+    for (int j = 0; j < 6; j++) {
+        int u = x + (j == 4), v = y+j-2;
+        if (u>=x0 && u<x1 && v>=y0 && v<y1) pool(v*64+u, streak[j]);
+    }
+}
+
+void light_receivers(void) {
+    int x = g_cam.x >> 16, y = g_cam.y >> 16;
+    if (g_state.level == 3 && x >= 8) {
+        if (s_drawN && (unsigned)(g_cr.x - 10*ONE - ONE/2) < ONE)
+            cast_field(18, 8, 16, 0);
+        // Two lancets throw broken shafts across the choir carpet.
+        for (int i = 0; i < 6; i++) {
+            int cell = (4 + (i>>1))*64 + 25-i;
+            pool(cell, 17-i);
+            pool(cell+384, 15-i);
+        }
+    } else if (g_state.level == 2 && s_drawN && y < 6) {
+        if ((unsigned)(g_cr.x - 4*ONE) < ONE) cast_field(6,6,8,8192);
+        if ((unsigned)(g_cr.x - 7*ONE) < ONE) cast_field(12,6,8,9728);
+    } else if (g_state.level == 1 && g_quality < 6) {
+        if (x>=6 && x<9 && y>=2 && y<11)
+            reflection(y<6?412877:570163, y<6?294912:557056, 12,4,18,22);
+        else if (x>=9 && y>=9 && x<14 && y<13) reflection(720896,799539,18,18,28,26);
+    }
+    if (s_drawN) {
+        int at = ((g_cr.y>>15) & 63)*64 + ((g_cr.x>>15) & 63);
+        int v = g_flatLight[at];
+        g_flatLight[at] = (v & ~LG_LIGHT) | ((v & LG_LIGHT)*5 >> 3);
+    }
 }

@@ -63,17 +63,22 @@ def test_voices_stay_sane_through_random_play(t):
     a second: every voice in use points into its sound, moves, and a sound
     that does not loop is gone when its length has played."""
     nvoices, sounds = table(paths.ROM, paths.ELF)
-    L = hm.boot() + ["seed 11"]
     snaps = 0
     for level in range(4):
-        L += (hm.load_level(level) if level else []) + ["run 200"]
+        L = hm.boot() + ["seed 11"] + (hm.load_level(level) if level else []) + ["run 200"] + hm.dismiss(24)
+        L += ["peek32 {g_frame}"]
         for k in range(120):
-            L += ["monkey 30 0x3FF", f"dump {{g_voices}} {nvoices * VOICE} {{out}}/v{snaps:04d}.bin"]
+            # Leave menus and chapter transitions to separate random tests.
+            L += ["monkey 30 0x3F2", "expect32 {g_debugCmd} == 0", "expect8 {g_gameSignal} == 0",
+                  f"expect8 {{g_state+4}} == {level}", "peek32 {g_frame}",
+                  f"dump {{g_voices}} {nvoices * VOICE} {{out}}/v{snaps:04d}.bin"]
             snaps += 1
-    t.run(L, ok=(0,))
+        ticks = t.run(L, ok=(0,)).values()
+        t.check(len(ticks)==121 and all(b>a for a,b in zip(ticks,ticks[1:])), f"chapter {level} stopped")
     seen = {}                       # (voice, serial) -> first snapshot it was seen in
     used = 0
     for n in range(snaps):
+        if n%120 == 0: seen.clear()  # new power-on resets voice serial numbers
         raw = open(f"{t.out}/v{n:04d}.bin", 'rb').read()
         for i in range(nvoices):
             f = {k: struct.unpack_from('<' + fmt, raw, i * VOICE + off)[0] for k, (off, fmt) in V.items()}

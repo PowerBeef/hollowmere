@@ -18,10 +18,22 @@ volatile u8  g_dispPage, g_bgHide;
 volatile u32 g_lastFlip;
 volatile u8  g_minFrames = 3;          // vblanks a frame stays up at least: 3 = 20 fps
 u8 g_quality;               // the detail level the governor chose (0 = full)
+#ifdef DEV
+EWRAM_BSS static u8 s_wallProfile;
+#endif
+EWRAM_BSS u8 g_detailHint;       // 0 auto, 1 preserve walls, 2 complex interior
 u32 g_profRaw;              // cycles the last render took
 u32 g_renderCount, g_profUpdate;
 #ifdef DEV
 u32 g_profFrame, g_profIrq;
+typedef struct {
+    u32 flip, update, draw, irq;
+    u16 heading, interval;
+    u8 drawn, next, hud, hint;
+    u32 state;
+} FrameSample;
+EWRAM_BSS volatile FrameSample g_history[64];
+EWRAM_BSS volatile u32 g_historySeq;
 EWRAM_BSS u32 g_irqParts[5];
 volatile u32 g_govOff;      // test harness: hold the detail level fixed
 EWRAM_BSS u32 g_pcSamples[4097];   // the sampling profiler's buffer (crt0.s)
@@ -103,6 +115,7 @@ int engine_ticks(void) {
 void engine_present(void) {
     g_flipReq = 1;
     while (g_flipReq) bios_halt();
+
 }
 
 // ----------------------------------------------------------------- frames
@@ -115,6 +128,7 @@ void engine_frame_reset(void) { s_q = 0; s_hold = 0; s_since = 255; s_wait = 8; 
 // frame) to the time of the render: every caller starts the clock before
 // its update, or just before the call when it renders without one.
 void engine_frame(void) {
+    DEV_ONLY(u32 last = g_lastFlip; u8 drawn = s_wallProfile ? 8 : g_quality; u8 hud = g_hudDrew;)
     g_profUpdate = prof_read();
     engine_frame_start();
     game_render();
@@ -144,6 +158,7 @@ void engine_frame(void) {
             {  90, 35, 1, 0, 256, 0x1000, 448 },
             {  60, 35, 1, 0, 320, 0x0C00, 512 },
             {   0, 35, 1, 0, 400, 0x0000, 768 },
+            { 120, 35, 0, 0,   0, 0x1000, 512 },   // library
         };
         // a frame has 842,688 cycles (3 vblanks); the work is measured from
         // the start of the game update to the end of the render, interrupts
@@ -183,17 +198,29 @@ void engine_frame(void) {
         extern u32 g_lodScale;
         extern s32 g_halfDist, g_floorSplit, g_wallHalfLh, g_fullC0, g_fullC1;
         extern u32 g_vhalf;
-        g_vhalf = q[s_q].vh;
-        g_floorSplit = q[s_q].split;
-        g_wallHalfLh = q[s_q].whalf;
-        g_halfDist = (s32)q[s_q].hd << 4;
-        g_lodScale = q[s_q].lod;
-        g_fullC0 = VIEW_W / 2 - q[s_q].band;
-        g_fullC1 = VIEW_W / 2 + q[s_q].band;
+        // Forecast expensive views, then let the feedback controller
+        // recover with its normal hysteresis as the player turns away.
+        if (g_detailHint == 2 && s_q < 6 && work > 790000) s_q = 6;
+        int profile = (g_detailHint == 1 && s_q == 2) ? 8 : s_q;
+        DEV_ONLY(s_wallProfile = profile == 8;)
+        g_vhalf = q[profile].vh;
+        g_floorSplit = q[profile].split;
+        g_wallHalfLh = q[profile].whalf;
+        g_halfDist = (s32)q[profile].hd << 4;
+        g_lodScale = q[profile].lod;
+        g_fullC0 = VIEW_W / 2 - q[profile].band;
+        g_fullC1 = VIEW_W / 2 + q[profile].band;
         g_quality = s_q;
     }
     g_flipReq = 1;
     while (g_flipReq) bios_halt();
+#ifdef DEV
+    u32 stamp = g_cam.x ^ (g_cam.y * 2654435761u) ^ g_cam.angle;
+    g_history[g_historySeq & 63] = (FrameSample){
+        g_lastFlip, g_profUpdate, g_profRaw, g_profIrq, g_cam.angle,
+        g_lastFlip-last, drawn, s_wallProfile ? 8 : g_quality, hud, g_detailHint, stamp };
+    g_historySeq++;
+#endif
 }
 
 // --------------------------------------------------------------- start-up

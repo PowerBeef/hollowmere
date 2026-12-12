@@ -22,8 +22,10 @@ DOOR_MODELS = dict(single='leaf_single', half='leaf_half')
 # The Night Sister's pre-rendered sprite sheets (game/assets, made by
 # game/content/sister/make.py), and the frames that speak for all of them
 # when the shared palette is chosen.
-ENEMY_SHEETS = dict(file='sister.npz',
+ENEMY_SHEETS = dict(file='sister.npz', intermediate='chase_mid.npz',
                     palette_frames=['walk_0_0', 'walk_2_2', 'walk_4_4', 'walk_6_6', 'chase_0_3', 'idle_1_0',
                                     'search_0_0', 'kneel_4_0', 'attack_0_7'])
 
 CHECK_TRANSITIONS = True
+
+from relief import bake as bake_receivers

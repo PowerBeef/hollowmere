@@ -375,10 +375,10 @@ void ui_options(int fromGame) {
         text_draw_center(38, game_str(STR_UI_OPTIONS), C_WHITE, 0);
         char vol[8] = "-----";
         for (int i = 0; i < 5; i++) vol[i] = i <= g_settings.volume ? '#' : '-';
-        const char *labels[4] = { "BRIGHTNESS", "VOLUME", "CONTROLS", "BACK" };
-        const char *vals[4] = { bright[g_settings.brightness], vol, ctl[g_settings.controls], "" };
-        for (int i = 0; i < 4; i++) {
-            int y = 56 + i * 16;
+        const char *labels[5] = { "BRIGHTNESS", "VOLUME", "CONTROLS", "MOTION", "BACK" };
+        const char *vals[5] = { bright[g_settings.brightness], vol, ctl[g_settings.controls], g_settings.reduceMotion ? "REDUCED" : "FULL", "" };
+        for (int i = 0; i < 5; i++) {
+            int y = 53 + i * 13;
             int c = i == sel ? C_WHITE : C_GREY;
             if (i == sel) text_draw(28, y, ">", C_RED, 0);
             text_draw(36, y, labels[i], c, 0);
@@ -390,17 +390,18 @@ void ui_options(int fromGame) {
       }
         u16 p = ui_keys_pressed();
         if (p) dirty = 1;
-        if (p & KEY_UP) { sel = (sel + 3) % 4; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
-        if (p & KEY_DOWN) { sel = (sel + 1) % 4; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
+        if (p & KEY_UP) { sel = (sel + 4) % 5; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
+        if (p & KEY_DOWN) { sel = (sel + 1) % 5; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
         int d = (p & KEY_RIGHT) ? 1 : ((p & KEY_LEFT) ? -1 : 0);
-        if ((p & KEY_A) && sel < 3) d = 1;
+        if ((p & KEY_A) && sel < 4) d = 1;
         if (d) {
             if (sel == 0) { g_settings.brightness = (g_settings.brightness + 3 + d) % 3; g_brightness = g_settings.brightness; pal_bg_game(); }
             if (sel == 1) { int v = g_settings.volume + d; if (v < 0) v = 0; if (v > 4) v = 4; g_settings.volume = v; g_masterVol = (16 + v * 12) >> (fromGame ? 1 : 0); }
             if (sel == 2) g_settings.controls ^= 1;
+            if (sel == 3) g_settings.reduceMotion ^= 1;
             snd_play(SND_UI_SELECT, 70, 0, 0, 100);
         }
-        if ((p & KEY_A) && sel == 3) break;
+        if ((p & KEY_A) && sel == 4) break;
         if (p & KEY_B) break;
     }
     settings_save();

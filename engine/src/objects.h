@@ -52,7 +52,8 @@ static inline s32 face_sort_key(s32 sum, int nvx) {
     return sum > 32767 ? 32767 : sum < -32768 ? -32768 : sum;
 }
 extern const Model models[];
-extern const u8 *const proptex[];      // 64x64 column-major textures (ROM)
+extern const u8 *const base_proptex[];
+extern const u8 *proptex[];      // 64x64 column-major textures (ROM)
 
 // --------------------------------------------------------------- instances
 typedef struct {

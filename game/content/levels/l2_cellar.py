@@ -122,7 +122,7 @@ EVENTS = {
     'start': [
         ('light', 1, 0), ('light', 2, 0),
         ('wait', 40),
-        ('msg', "The music stopped the moment the door closed. Coal smoke, damp stone, and something sweeter.", 280),
+        ('msg', "The music stopped. A sign reads: Boiler room access via generator room. Coal smoke and damp stone.", 280),
         ('start', 'drips'),
         ('wait', 200),
         ('if_flag', 'l2_scrawl', 'done'),

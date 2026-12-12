@@ -48,6 +48,7 @@ EWRAM_BSS u8 g_colormapSrc[8192] ALIGN4;
 // Menu screens use whole mode-4 pages, including the rows the 3D view keeps
 // its colour map in (see gba.ld): put it back before the next 3D frame.
 void render_enter_3d(void) {
+    bios_cpufastset(g_lightgrid, g_flatLight, 4096 / 4);
     if (g_vram3d) return;
     // The page on screen was drawn by a menu at full height, and the tables
     // go into rows of it: close the cinema bars over it first (one vblank).
@@ -200,7 +201,10 @@ void render_build_flash_tables(void) {
     flash_use(i);
 }
 
+#include "objects.h"
+EWRAM_BSS const u8 *proptex[NUM_PT > 0 ? NUM_PT : 1];
 void render_init(void) {
+    for (int i = 0; i < NUM_PT; i++) proptex[i] = base_proptex[i];
     render_column_tables();
     for (int j = 0; j < NPAIR_F; j++) s_rowDist[j] = ROW_DIST(j);
     s_cur = -1;

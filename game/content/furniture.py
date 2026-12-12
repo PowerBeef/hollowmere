@@ -51,6 +51,7 @@ def bed():
 def bed_iron():
     """Hospital bed: painted iron ends as solid panels (thin bars would vanish to LOD)."""
     m = Mesh('bed_iron')
+    m.far, m.far_dist = 'bed_ward_far', 3.0
     W, L = 0.34, 1.3
     m.wall((W, 0.02), (-W, 0.02), 0, 0.75, 'iron_bars', (0, -1), u0=0, u1=64, v_top=0, v_bot=64, two_sided=True)
     m.wall((-W, L - 0.02), (W, L - 0.02), 0, 0.55, 'iron_bars', (0, 1), u0=0, u1=64, v_top=0, v_bot=64, two_sided=True)
@@ -161,10 +162,17 @@ def pew():
     behind looks at."""
     m = Mesh('pew')
     W, D = 0.75, 0.18
-    m.box(-W, -D, 0.27, W, D, 0.31, 'wood_dark', skip='b')
-    m.box(-W, -D, 0.31, W, -D + 0.04, 0.68, 'wood_dark', back='pew_back', vfit='n', skip='b')
-    for x in (-W, W - 0.04):
-        m.box(x, -D, 0, x + 0.04, D, 0.5, 'wood_dark', sides='pew_end', decal='we', skip='b')
+    # The top and lip share an edge. Remove buried box interiors.
+    m.flat([(-W,-D+.04),(W,-D+.04),(W,D),(-W,D)], .31, 'wood_dark', shade=2)
+    m.wall((-W,D),(W,D),.27,.31,'rib',(0,1),v_bot=14)
+    m.wall((W,-D),(-W,-D),.27,.68,'pew_back',(0,-1),v_bot=64)
+    m.wall((-W,-D+.04),(W,-D+.04),.31,.68,'pew_lining',(0,1),v_bot=64)
+    m.flat([(-W,-D),(W,-D),(W,-D+.04),(-W,-D+.04)],.68,'brass',shade=2)
+    for x, nx in [(-W,-1),(W,1)]:
+        # A paired end profile with the carved face and exposed rail end.
+        m.wall((x,-nx*D),(x,nx*D),0,.5,'pew_end',(nx,0),u1=64,v_bot=64,two_sided=True)
+        m.wall((x,-D),(x,-D+.04),.5,.68,'wood_dark',(nx,0))
+    m.far, m.far_dist = 'pew_far', 2.0
     m.boxes = [(-W, -D, W, D)]
     return m
 
@@ -181,6 +189,7 @@ def stool():
 @model('table_dining')
 def table_dining():
     m = Mesh('table_dining')
+    m.far, m.far_dist = 'table_far', 3.75
     W, D = 0.9, 0.34
     m.box(-W, -D, 0.44, W, D, 0.5, 'linen', top='tablecloth', skip='b')
     legs(m, [(-W + 0.06, -D + 0.06), (W - 0.06, -D + 0.06), (-W + 0.06, D - 0.06), (W - 0.06, D - 0.06)], 0.035, 0, 0.44)
@@ -816,6 +825,64 @@ def leaf_single():
 @model('leaf_half')
 def leaf_half():
     return door_leaf('leaf_half', 28 / 64, 48 / 32)
+
+
+@model('pew_far')
+def pew_far():
+    m = Mesh('pew_far')
+    W,D = .75,.18
+    m.flat([(-W,-D),(W,-D),(W,D),(-W,D)],.31,'wood_dark',shade=2)
+    m.wall((W,-D),(-W,-D),.27,.68,'pew_back',(0,-1),v_bot=64)
+    m.wall((-W,-D),(W,-D),.31,.68,'pew_lining',(0,1),v_bot=64)
+    for x,n in [(-W,-1),(W,1)]:
+        m.wall((x,-n*D),(x,n*D),0,.5,'pew_end',(n,0),u1=64,v_bot=64,two_sided=True)
+    m.boxes = [(-W,-D,W,D)]
+    return m
+
+
+@model('chapel_rib')
+def chapel_rib():
+    m = Mesh('chapel_rib')
+    m.half = True
+    m.far, m.far_dist = 'rib_silhouette', 1.6
+    for side in (-1,1):
+        for x0,x1,h0,h1 in [(0,.96,1.88,1.69),(.96,1.62,1.69,1.36),(1.62,1.99,1.36,1.03)]:
+            a,b = x0*side,x1*side
+            m.vquad((a,0),(b,0),h0,h0+.105,h1,h1+.105,'rib',(0,1),two_sided=True,shade=3)
+            m.face([(a,0,h0),(b,0,h1),(b,-.095,h1),(a,-.095,h0)],'wood_dark',
+                   [(0,0),(64,0),(64,8),(0,8)],(side*(h1-h0),0,x0-x1),shade=1)
+    m.boxes=[]
+    return m
+
+
+@model('bed_ward_far')
+def bed_ward_far():
+    m = Mesh('bed_ward_far')
+    for y,h in ((.02,.75),(1.28,.55)):
+        m.wall((-.34,y),(.34,y),0,h,'iron_bars',(0,1),u1=64,v_bot=64,two_sided=True)
+    m.box(-.35,.04,.18,.35,1.24,.35,'quilt',skip='bns')
+    m.flat([(-.31,.06),(.31,.06),(.31,.32),(-.31,.32)],.38,'linen')
+    return m
+
+
+@model('table_far')
+def table_far():
+    m = Mesh('table_far')
+    m.box(-.9,-.34,.44,.9,.34,.5,'linen',top='tablecloth',skip='b')
+    for x in (-.84,.84):
+        for y in (-.28,.28):
+            m.wall((x-.035,y),(x+.035,y),0,.44,'wood_dark',(0,1),two_sided=True)
+            m.wall((x,y-.035),(x,y+.035),0,.44,'wood_dark',(1,0),two_sided=True)
+    return m
+
+
+@model('rib_silhouette')
+def rib_silhouette():
+    m = Mesh('rib_silhouette')
+    for side in (-1,1):
+        for x0,x1,h0,h1 in [(0,.96,1.88,1.69),(.96,1.62,1.69,1.36),(1.62,1.99,1.36,1.03)]:
+            m.vquad((x0*side,0),(x1*side,0),h0,h0+.105,h1,h1+.105,'rib',(0,1),two_sided=True,shade=3)
+    return m
 
 
 def build_all():

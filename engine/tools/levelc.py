@@ -426,6 +426,30 @@ def parse(mod, ids, models=None):
     L.inside = np.array([[inside(x, y) for x in range(MAP_W)] for y in range(MAP_H)])
     L.ambient = getattr(mod, 'AMBIENT_LIGHT', 0)
 
+    # flow.h uses 255 as its unreachable sentinel. A component with at
+    # most 255 cells is safe even when locked doors lengthen a detour.
+    # For larger maps test all sources with doors both open and closed.
+    nodes = {(x,y) for y in range(H) for x in range(W) if inside(x,y)}
+    if len(nodes) > 255:
+        for shut in (True, False):
+            graph = {}
+            for x,y in nodes:
+                graph[x,y] = []
+                for dx,dy in ((0,1),(1,0),(-1,0),(0,-1)):
+                    v = (x+dx,y+dy)
+                    e = L.edge_info.get((max(x,v[0]),max(y,v[1]),'W' if dx else 'N'))
+                    if v in nodes and e != 'wall' and not (shut and isinstance(e,tuple) and e[0]=='door'):
+                        graph[x,y].append(v)
+            for origin in nodes:
+                d = {origin:0}
+                queue = [origin]
+                for k in queue:
+                    for v in graph[k]:
+                        if v in d: continue
+                        d[v] = d[k]+1
+                        check(d[v] <= 254, name, f"flow route from {origin} to {v} exceeds 254 steps")
+                        queue.append(v)
+
     # ---- what the map screen draws on each edge
     L.map_kind = {}
     for y in range(H + 1):

@@ -219,6 +219,9 @@ static void interact(void) {
     case TGT_THING: {
         int idx = g_target.idx;
         Thing *t = &g_things[idx];
+        // Reserve the event before committing inventory. A full queue
+        // must leave the pickup in the world and available to retry.
+        if (!script_enqueue(t->event)) { hud_message("Try again in a moment.", 90); break; }
         thing_take(idx);
         switch (t->type) {
         case THING_BATTERY:
@@ -255,7 +258,6 @@ static void interact(void) {
         default:
             snd_play(SND_PICKUP, 150, 0, 0, 160);
         }
-        game_event(t->event);
         break; }
     case TGT_DOOR: {
         int idx = g_target.idx;
@@ -308,12 +310,12 @@ static void interact(void) {
         case INTER_LOCKER: hide_enter(g_target.idx); break;
         case INTER_SIGN: game_message(it->param | (it->strHi << 8), 220); break;
         case INTER_HEARTH: hearth_use(hearth_of_inter(g_target.idx)); break;
-        default: if (!script_running(it->param)) script_start(it->param); break;     // (not twice at once)
+        default: if (!script_running(it->param)) game_event(it->param); break;     // (not twice at once)
         }
         break; }
     case TGT_CREATURE:
         // the finale event follows the start event
-        if (!script_running(g_level->startEvent + 1)) script_start(g_level->startEvent + 1);
+        if (!script_running(g_level->startEvent + 1)) game_event(g_level->startEvent + 1);
         break;
     }
 }

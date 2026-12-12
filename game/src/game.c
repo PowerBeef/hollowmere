@@ -182,10 +182,10 @@ int game_save_import(SaveState *s) {
 }
 
 // the options, stored beside the save
-Settings g_settings = { 1, 3, 0, 0 };
+Settings g_settings = { 1, 3, 0, 0, 0 };
 
 void settings_save(void) {
-    u8 b[4] = { g_settings.brightness, g_settings.volume, g_settings.controls, g_settings.seenIntro };
+    u8 b[4] = { g_settings.brightness, g_settings.volume, g_settings.controls, g_settings.seenIntro | (g_settings.reduceMotion << 1) };
     save_settings_write(b);
 }
 
@@ -196,6 +196,7 @@ void settings_load(void) {
     g_settings.volume = b[1] > 4 ? 3 : b[1];
     g_settings.controls = b[2] > 1 ? 0 : b[2];
     g_settings.seenIntro = b[3] & 1;
+    g_settings.reduceMotion = (b[3] >> 1) & 1;
 }
 
 // ------------------------------------------------------------- strings
@@ -351,6 +352,10 @@ void game_load_level(int level, int fromCheckpoint) {
     }
     g_cam.x = g_player.x; g_cam.y = g_player.y; g_cam.angle = g_player.angle;
     camera_update(&g_cam);
+    extern u8 g_detailHint;
+    int zone = g_cam.angle >> 13;
+    g_detailHint = (g_state.level == 0 && g_cam.x < 6*ONE && g_cam.y < 5*ONE && (zone==4 || zone==5)) ? 1 :
+                   (g_state.level == 3 && g_cam.x >= 9*ONE && (zone==5 || zone==6 || g_cam.y < 3*ONE)) ? 2 : 0;
     if (L->ambience) g_ambience = snd_play(L->ambience, 110, 0, 0, 255);
     g_gameSignal = GS_PLAY;
     if (!fromCheckpoint) {
@@ -449,12 +454,12 @@ static void update_fx(void) {
     if (f->vigDark > 13) f->vigDark = 13;
     s32 wave = g_fear > 150 ? (g_fear - 150) / 3 : 0;
     if (g_cr.state == CR_KILL) wave = 80;
-    f->wave = wave;
+    f->wave = g_settings.reduceMotion ? wave >> 3 : wave;
     f->wavePhase += 1300;
     // shake
     if (g_shakeT > 0) {
         g_shakeT--;
-        s32 a = g_shakeAmt * 256;
+        s32 a = g_shakeAmt * (g_settings.reduceMotion ? 32 : 256);
         f->offX = (s32)(rng_next() % (2 * a + 1)) - a;
         f->offY = (s32)(rng_next() % (2 * a + 1)) - a;
     } else { f->offX = f->offY = 0; }
@@ -554,6 +559,10 @@ void game_render(void) {
 #endif
     g_cam.x = g_player.x; g_cam.y = g_player.y; g_cam.angle = g_player.angle;
     camera_update(&g_cam);
+    extern u8 g_detailHint;
+    int zone = g_cam.angle >> 13;
+    g_detailHint = (g_state.level == 0 && g_cam.x < 6*ONE && g_cam.y < 5*ONE && (zone==4 || zone==5)) ? 1 :
+                   (g_state.level == 3 && g_cam.x >= 9*ONE && (zone==5 || zone==6 || g_cam.y < 3*ONE)) ? 2 : 0;
     // The frame in which the flashlight goes on or off carries its light
     // tables and the vignette's, and the one after it is drawn before the
     // governor has answered the lit view: the lamps' flicker step (20,000
@@ -570,8 +579,11 @@ void game_render(void) {
     DEV_ONLY(u32 t3 = PNOW();)
     game_build_sprites();
     world_door_props();
+    // Select a prefiltered highlight once per view. Distance shading still applies.
+    proptex[PT_BRASS] = base_proptex[PT_GILT0 + ((g_cam.angle >> 12) & 3)];
     DEV_ONLY(u32 t4 = PNOW();)
     render_enter_3d();
+    light_receivers();
     render_view(backbuf3d());
     DEV_ONLY(u32 t5 = PNOW();)
     fx_prepare();
