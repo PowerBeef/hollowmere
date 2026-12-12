@@ -256,6 +256,10 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void lintel_clip(int col, cons
     const u8 *tex; u32 light;
     int b0, b;
     g_clipDepth[col] = opening(col, h, 0, &b0, &tex, &light);
+    // A nearby lintel can project above the screen. Polygon spans use
+    // this limit directly as their first writable row. Clamp before
+    // saving it or accumulating the limits for more distant openings.
+    if (b0 < ROW0) b0 = ROW0;
     g_clipTop[col] = b0;
     ClipMore *m = &g_clipMore[col];
     m->d1 = m->d2 = 0x7FFFFFFF;

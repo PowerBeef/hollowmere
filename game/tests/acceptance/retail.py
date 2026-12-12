@@ -27,7 +27,9 @@ def walk(t):
     press('UP',139)
     log('hall')
     press('LEFT',33)
-    press('UP',396)
+    # Walk well inside the stair door's interaction range even if a
+    # longer draw shifts the final movement batch by a few refreshes.
+    press('UP',404)
     log('far')
     L+=['tap A','run '+str(t)]
     log('before')

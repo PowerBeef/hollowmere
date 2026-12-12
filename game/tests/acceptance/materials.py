@@ -72,6 +72,39 @@ def windows():
     print(sum(installed.values()), 'curtained windows,', len(installed), 'materials, four mip levels')
 
 
+def doors():
+    """Changing the surrounding wall must not repaint a door or its jambs."""
+    names = {s for lv in range(4) for edge in sweep.parsed(lv)[0].edge_types[1:]
+             for s in edge[:4] if isinstance(s, str) and s.startswith('dclosed:')}
+    reference = {}
+    for name in sorted(names):
+        _, material, leaf, hinge = name.split(':')
+        panel, lintel = (4,48) if hinge == 'D' else (13,45)
+        top = 128 - 2*lintel
+        # Include the wood trim. At coarse mips keep only complete blocks
+        # inside the joinery, since boundary blocks also sample wallpaper.
+        with Path('gen/bin/wt_' + name.replace(':', '_') + '.bin').open('rb') as f:
+            for block in (1, 2, 4, 8):
+                h, w = 128//block, 64//block
+                q = np.fromfile(f, np.uint8, w*h).reshape(w, h).T
+                x0 = (panel-4 + block-1)//block
+                y0 = (top-4 + block-1)//block
+                pixels = q[y0:, x0:w-x0]
+                key = (leaf, hinge, block)
+                ref = reference.setdefault(key, pixels)
+                assert np.array_equal(ref, pixels), (material, key, 'wall tint on door')
+    # In the ground-floor corridor there must be no sudden colour break
+    # between two successive strips of wallpaper above the oak chair rail.
+    stripe = patina.wall('paper_stripe', walltex.paper_stripe())
+    above = stripe[75:81].mean(axis=(0,1))
+    below = stripe[81:87].mean(axis=(0,1))
+    assert np.max(abs(above - below)) < .04, (above, below)
+    r, g, b = stripe[91:120].mean(axis=(0,1))
+    assert r > 1.25*g and g > 1.25*b, (r,g,b)
+    assert 'dclosed:paper_stripe:leaf_panel:L' in names and 'dclosed:paper_stripe:leaf_panel:R' in names
+    print(len(names), 'closed-door textures checked at four mip levels, continuous paper and oak')
+
+
 def screen(out):
     out.mkdir(parents=True, exist_ok=True)
     script = h.boot() + hm.dismiss() + ['run 850'] + hm.dismiss(26) + hm.HUD_OFF
@@ -101,4 +134,5 @@ def screen(out):
 if __name__ == '__main__':
     model_checks()
     windows()
+    doors()
     screen(Path(sys.argv[1]).resolve())

@@ -116,30 +116,20 @@ def window(img,kind):
     return out.clip(0,1)
 
 
-def wall(name,img):
-    y,x=np.mgrid[:128,:64]
-    parts=name.split(':')
-    kind=parts[1] if len(parts)>1 else name
-    out=img.copy()
-    if name.startswith('rose_') or name=='window:chapel_wall':
-        return out
-    # Cove and skirting shadow. Keep large tonal shapes after the last mip.
-    dark=.58+.46*np.minimum(1,np.minimum(y/23,(128-y)/33))
+def surface(kind, img, *, plain=True):
+    """Material effects belong underneath joinery, drapery and wall art."""
+    y,x = np.mgrid[:128,:64]
+    out = img.copy()
     cool=(.56+.44*np.cos(x*.097))*np.exp(-((y-46)/56)**2)
     if kind.startswith('paper_'):
         out=out*[.94,.91,.94]
-        if kind=='paper_stripe':
-            out=out*[.7,.91,1.04]
-            # Blue ceramic dado with a worn brass line and dark oak base.
-            on=(y>80)&(y<120)
-            out[on]=out[on]*[.66,1.10,1.3]+[.01,.035,.036]
         if kind=='paper_red':out=out*[.91,.8,1.08]
     if kind in ('stone_cellar','stone_well','pipes_cellar','brick_cellar','tile_bath'):
         out=out*[.82,.99,1.08]
         pools=np.clip((y-68)/54,0,.8)*(.5+.5*np.sin(.22*x+.22*np.sin(y*.16)))
         out*=1-pools[...,None]*[.64,.31,.34]
         out+=cool[...,None]*[.001,.024,.045]
-        if name==kind and 'cellar' in name:
+        if 'cellar' in kind:
             # Calcified joints with riveted iron straps, drainage and patina.
             out[8:16]*=.57;out[10:12]*=1.7
             out[103:116]*=[.64,.88,1.04]
@@ -151,7 +141,7 @@ def wall(name,img):
                 out[74:80]*=.53
     if kind in ('panel_oak','panel_oak_deep'):
         out=out*[1,.88,.8]+cool[...,None]*[.014,.025,.036]
-        if name==kind:
+        if plain:
             edge=np.minimum(x,63-x)
             out[((edge==5)|(edge==8))&(y>14)&(y<100)]=[.65,.39,.159]
             out[[16,84,116]]=[.64,.43,.2]
@@ -178,16 +168,21 @@ def wall(name,img):
         out[[14,102,112]]*=1.30
     if kind in ('tile_kitchen','tile_bath'):
         out=out*[.78,.98,1.]
-        if name==kind:
-            out[65:76]*=[.24,.54,.57]
-            out[[63,77]]*=.31
-            out[[64,76]]*=[.79,.87,.74]
+        out[65:76]*=[.24,.54,.57]
+        out[[63,77]]*=.31
+        out[[64,76]]*=[.79,.87,.74]
     if kind=='library_shelves':out=out*[1.13,.94,.80]
-    if name.startswith('window:'):
-        # The attic board joints and the ward's ceramic dado belong to
-        # the wall. Only room lighting is allowed to cross the velvet.
-        cloth,_,_ = curtain_masks()
-        out[cloth] = img[cloth]
+    return out.clip(0,1)
+
+
+def wall(name, img):
+    if name.startswith('rose_') or name == 'window:chapel_wall':
+        return img.copy()
+    # Composites already received their material pass in walltex.backdrop.
+    # Only the light in the room should fall across the finished layers.
+    out = img.copy() if ':' in name else surface(name, img)
+    y,x = np.mgrid[:128,:64]
+    dark=.58+.46*np.minimum(1,np.minimum(y/23,(128-y)/33))
     out*=dark[...,None]
 
     if name.endswith(':sconce'):

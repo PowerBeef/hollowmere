@@ -55,14 +55,16 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: sha256sum -c game/release.sha256
 
-      # (make check runs the same with the hole sweep over all 20,000 views: an hour; that is run before a release)
+      # Use the same camera generator and pixel comparisons in parallel for releases.
       - name: Build the test ROM and the harness, run every check
         run: |
           make test-rom harness
-          gates=limits,cache,audit,text,lz77,host,selftest,boot,playthrough,regress,sweep,fps,stack,saves
-          opts=()
-          if [[ "${{ inputs.full }}" != true ]]; then opts+=(--quick); fi
-          python3 engine/tools/check.py --only "$gates" "${opts[@]}"
+          gates=limits,cache,audit,text,lz77,host,selftest,boot,playthrough,regress,fps,stack,saves
+          if [[ "${{ inputs.full }}" == true ]]; then
+            python3 engine/tools/check.py --only "$gates"
+          else
+            python3 engine/tools/check.py --only "$gates,sweep" --quick
+          fi
           python3 game/tests/acceptance/compatibility.py
           python3 game/tests/acceptance/architecture.py
           python3 game/tests/acceptance/materials.py build/check/materials
@@ -81,6 +83,14 @@ jobs:
           python3 game/tests/acceptance/receivers.py build/receivers
           python3 game/tests/acceptance/budgets.py
           python3 game/tests/acceptance/telemetry.py build/check/trace
+
+      - name: Check every camera at three detail levels
+        if: inputs.full
+        shell: bash
+        run: |
+          set -eo pipefail
+          WORKERS=4 python3 -u game/tests/acceptance/sweep_parallel.py | tee build/check/sweep.log
+          grep -Fx 'comparisons 60840 bad views 0' build/check/sweep.log
 
       - name: Build and boot the example game
         run: |

@@ -286,3 +286,31 @@ def test_paintings_stay_inside_their_frames(t):
         painted = np.abs(proptex.TEXTURES[name]() - blank).sum(2) > 1e-6
         n = int(painted[frame].sum())
         t.check(n == 0, f"the {name}'s picture covers {n} texels of its frame")
+
+
+def test_cellar_lintel_clipping(t):
+    """A lintel above the view must not let polygon spans write into palette RAM."""
+    from pathlib import Path
+    from struct import unpack
+
+    views = [(9.23, 10.77, 197.25), (9.23, 10.77, 242.25),
+             (7.5, 11.5, 247.5), (7.23, 11.23, 281.25)]
+    lines = hm.boot() + hm.dismiss() + hm.load_level(1) + ["run 300"] + hm.dismiss()
+    lines += ["run 600"] + hm.dismiss() + ["expect8 {g_state+4} == 1", "poke32 {g_dbgFreeze} 4000",
+                                         "run 24", "dump 0x05000000 512 {out}/palette"]
+    labels = []
+    for q in sweep.DETAIL:
+        lines += sweep.knobs(q) + ["run 12"]
+        for i, view in enumerate(views):
+            label = f"{q}-{i}"
+            labels.append(label)
+            lines += hm.teleport(*view, settle=24) + ["expect32 {g_debugCmd} == 0",
+                       f"dump 0x05000000 512 {{out}}/pal-{label}",
+                       f"dump {{g_clipTop}} 480 {{out}}/top-{label}"]
+    t.run(lines)
+    out = Path(t.out)
+    palette = (out / "palette").read_bytes()
+    for label in labels:
+        t.check((out / f"pal-{label}").read_bytes() == palette, f"{label}: palette changed")
+        top = unpack("<240h", (out / f"top-{label}").read_bytes())
+        t.check(min(top) >= 10, f"{label}: clip row {min(top)} above ROW0")

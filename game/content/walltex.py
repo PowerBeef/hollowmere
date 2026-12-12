@@ -192,6 +192,9 @@ def paper_red(seed=102):
 def paper_stripe(seed=103):
     rng = np.random.default_rng(seed)
     img = stripes([0.52, 0.46, 0.34], [0.38, 0.30, 0.22], rng, widths=(9, 2, 3, 2))
+    # Desaturate the printed paper while it is still a layer of its own.
+    # The cornice, rail, oak panels and skirting keep their natural colour.
+    img *= [.82, .92, 1.04]
     img = cornice(img, (0.64, 0.60, 0.50))
     img = picture_rail(img, 1.75)
     img = wainscot(img, rng, top_h=0.6, wood=(0.30, 0.19, 0.10))
@@ -586,16 +589,22 @@ def lift_gate(seed=112):
 
 
 # ------------------------------------------------------------- composites
+def backdrop(wall):
+    """Finish the bare wall before adding a frame, door leaf or decoration."""
+    from patina import surface
+    return surface(wall, TEXTURES[wall](), plain=False)
+
+
 def make_window(wall):
     if wall == 'chapel_wall':
         return lancet()
     # One composite on the bare wall. All frames must be behind the cloth.
     from patina import window
-    return window(TEXTURES[wall](), wall)
+    return window(backdrop(wall), wall)
 
 
 def make_frame(wall, style, panel, lintel):
-    img = TEXTURES[wall]().copy()
+    img = backdrop(wall)
     top = H - 2 * lintel
     a, b = panel, W - panel
     if style == 'metal':
@@ -654,7 +663,7 @@ def make_deco(wall, kind):
     """Wall decor painted into the wall texture: framed pictures, mirrors,
     sconces. Costs nothing to draw, unlike a 3D prop."""
     import proptex
-    img = TEXTURES[wall]().copy()
+    img = backdrop(wall)
     gilt = np.array([0.56, 0.42, 0.16])
     def frame(y0, x0, y1, x1, content, fw=3):
         rect(img, y0 - fw, x0 - fw, y1 + fw, x1 + fw, gilt * 0.8)

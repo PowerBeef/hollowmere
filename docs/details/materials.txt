@@ -1,5 +1,6 @@
 72 models, 1009 faces, square hood 88 by 88
 22 curtained windows, 11 materials, four mip levels
+39 closed-door textures checked at four mip levels, continuous paper and oak
 clock-0-5.06.ppm 55 by 55
 clock-0-5.19.ppm 47 by 47
 clock-0-5.55.ppm 34 by 34

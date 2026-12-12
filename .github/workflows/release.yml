@@ -7,30 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  # One-time retirement of the superseded 2.1.1 candidate. This push
-  # contains only the cancellation, so it must not publish any build.
-  retire-superseded-candidate:
-    if: github.repository == 'PowerBeef/hollowmere' && github.event.before == '71a3d3dd48568609ebc89b8a0f624b609ef670d9'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel the older candidate only while it is still testing
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          run=48968196506
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e '
-            .id == 48968196506 and .workflow_id == 412934943 and
-            .event == "push" and .head_branch == "main" and
-            .head_sha == "71a3d3dd48568609ebc89b8a0f624b609ef670d9" and
-            .status == "in_progress"'
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" | jq -e '
-            any(.jobs[]; .name == "check / check" and .status == "in_progress")'
-          gh run cancel "$run" --repo "$GITHUB_REPOSITORY"
   version:
-    if: github.event.before != '71a3d3dd48568609ebc89b8a0f624b609ef670d9'
     runs-on: ubuntu-24.04
     outputs:
       new: ${{ steps.tag.outputs.new }}
