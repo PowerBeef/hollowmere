@@ -4,11 +4,16 @@
 #define GAME_H
 #include "game_api.h"       // the engine's side: SaveState, Thing, scripts, save, the frame loop, the hooks defined in game.c
 
-#define GAME_VERSION "v2.1.1"       // on the title screen
+#define GAME_VERSION "v3.0.0"       // on the title screen
 #define SAVE_MAGIC 0x484C5733u      // "HLW3"
 
 extern SaveState g_checkpoint;
 extern u8 g_hasCheckpoint;
+void soundscape_start(const LevelDef *level);
+void soundscape_tick(void);
+void soundscape_listen(void);
+int soundscape_step(s32 x, s32 y, int step);
+static inline int mix_volume(int v) { return v ? 16 + v * 12 : 0; }
 
 // interactables
 enum { INTER_NONE = 0, INTER_LOCKER, INTER_FUSEBOX, INTER_GENERATOR, INTER_EXIT, INTER_EVENT, INTER_SIGN, INTER_CREATURE,
@@ -92,7 +97,7 @@ extern u32 g_frame;
 
 void game_new(void);
 void game_load_level(int level, int fromCheckpoint);
-void game_update(void);      // one logic step (1/60 s)
+void game_update(int lastTick);      // one logic step (1/60 s)
 void game_restore_checkpoint(void);
 void game_build_sprites(void);
 void game_noise(s32 x, s32 y, s32 radius);
@@ -149,7 +154,7 @@ int  thing_take(int idx);
 #define SAVE_CHAPTER SAVE_IMPORTED   // a version 1.0 save: only its chapter and what carries between chapters
 
 // settings stored alongside the save
-typedef struct { u8 brightness, volume, controls, seenIntro, reduceMotion; } Settings;
+typedef struct { u8 brightness, volume, controls, seenIntro, reduceMotion, captions; } Settings;
 extern Settings g_settings;
 void settings_save(void);
 void settings_load(void);

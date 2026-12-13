@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Check event order, waits, opcode operands and old text IDs against v1.3.1.
-The only sanctioned bytecode delta is the same-width placement conditional.
+Only the placement guard and two same-width sound operands may change.
 """
 from pathlib import Path
 import hashlib
@@ -28,6 +28,15 @@ def ledger(path,preview):
         if program[15:17] != bytes((39,0)): raise ValueError('unexpected transfer guard')
         program[15:17] = bytes((28,1))
         events[old] = bytes(program)
+        # Vespers replaces the attic waltz and the spoken count replaces
+        # generic whispers. No wait, branch, PC or event ID can move.
+        for event, index, new, prior in [('start', 29, 3, 0), ('counting', 5, 57, 26)]:
+            key = 'lv_l4_attic_ev_' + event
+            program = bytearray(events[key])
+            if program[index] != new:
+                raise ValueError('unexpected chapel cue in ' + event)
+            program[index] = prior
+            events[key] = bytes(program)
     return {'scripts':{name:sha(b) for name,b in events.items()}, 'order':order,
             'strings':{str(i):sha(s.encode()) for i,s in enumerate(strings[:219]) if i not in (153,211)}}
 
@@ -41,4 +50,4 @@ if __name__=='__main__':
     _,_,texts = read('gen/assets.c')
     if 'Boiler room' not in texts[153] or 'lantern' not in texts[211]:
         raise SystemExit('Updated text lost its original meaning')
-    print('55 scripts and 219 legacy text slots verified, including 2 revised clues and one two-byte transfer guard')
+    print('55 scripts and 219 legacy text slots verified, including 2 revised clues, 2 audio operands and one two-byte transfer guard')

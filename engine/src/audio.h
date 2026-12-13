@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Hollowmere audio: 8-voice stereo software mixer on Direct Sound A (L) / B (R)
+// Hollowmere audio: stereo software mixer on Direct Sound A (L) / B (R)
 #ifndef AUDIO_H
 #define AUDIO_H
 #include "gba.h"
@@ -54,6 +54,7 @@ void snd_set_vol(int handle, u8 vol, s8 pan);
 void snd_set_pos(int handle, s32 x, s32 y);
 int  snd_active(int handle);
 void snd_stop_all(void);
+void snd_release_id(u16 id, int rate);
 void snd_update_3d(s32 lx, s32 ly, u16 angle);   // once per game frame
 
 // music sequencer

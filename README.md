@@ -4,13 +4,27 @@
 
 **First-person survival horror for the Game Boy Advance**
 
-[**Download v2.1.1**](https://github.com/PowerBeef/hollowmere/releases/download/v2.1.1/Hollowmere-v2.1.1.zip) · [Release notes](docs/releases/v2.1.1.md) · [Controls](#play-it) · [Build your own game](#build-your-own-game)
+[**Latest public release**](https://github.com/PowerBeef/hollowmere/releases/latest) · [3.0 notes](docs/releases/v3.0.0.md) · [Controls](#play-it) · [Build your own game](#build-your-own-game)
 
-<img src="docs/v2.1.1/title.png" width="600" alt="Hollowmere, a moonlit sanatorium seen from the lake">
+<img src="docs/v3.0.0/title.png" width="600" alt="Hollowmere, a moonlit sanatorium seen from the lake">
 
 *Four chapters. One flashlight. Something in the house that follows the light.*
 
 </div>
+
+## Hollowmere 3.0 · The Water Count
+
+*One. Two. Three.* Sister Hollis counts as the children go under. In the silence that follows, the water counts back.
+
+Listen for three notes on the title screen. You’ll hear them on the teeth of a music box, in the piano upstairs and, eventually, in the chapel. Turn in the hall and the box stays where it is. When the Sister sees you, the strings pick up her pace.
+
+| The house | Sound cues |
+|:---:|:---:|
+| ![The long ground-floor corridor](docs/v3.0.0/gallery.png) | ![The music box can be heard to the left of Evie](docs/v3.0.0/cue.png) |
+
+**Options → Sound cues → Captions** adds directions for the box, the phone, the hall clock, whispers, counting and wet footsteps. Play with headphones or use the captions with the volume at **Mute**. The game remembers both settings.
+
+[Sound and design review](docs/v3.0.0/README.md) · [Record the nine soundtrack pieces](docs/v3.0.0/README.md#listening-edition)
 
 ## Inside Hollowmere 2.1.1
 
@@ -22,7 +36,7 @@ Follow the red carpet to the chapel window. Back downstairs, the hall clock is s
 
 The new interiors combine textured 3D furniture, carved stonework and light from stained glass. The game adjusts detail as you move. The clip above shows the running GBA renderer in mGBA with the HUD hidden.
 
-### The same rooms, one release apart
+### From the original rooms to the rebuilt house
 
 Each pair uses the same camera position and direction. Click a frame to see it on its own.
 
@@ -70,7 +84,7 @@ The map fills in as you explore the manor, cellars, wards and attic chapel. Your
 
 ### Play it
 
-1. Download [Hollowmere-v2.1.1.zip](https://github.com/PowerBeef/hollowmere/releases/download/v2.1.1/Hollowmere-v2.1.1.zip) and extract it, or get [Hollowmere.gba](https://github.com/PowerBeef/hollowmere/releases/download/v2.1.1/Hollowmere.gba) directly.
+1. Download the ROM from [the latest public release](https://github.com/PowerBeef/hollowmere/releases/latest) or use the cartridge included with your build.
 2. Open `Hollowmere.gba` in [mGBA](https://mgba.io) or another GBA emulator. Use **New Game** for the complete story.
 3. If upgrading, back up your battery save first. Keep its name paired with the ROM or import it through your emulator. Use **Continue** to load a checkpoint. Emulator save states can depend on the exact build.
 
@@ -98,7 +112,7 @@ Everything above is drawn by the Hollowmere Engine: a software renderer for the 
 - **Room layout.** Walls sit on the edges of a grid, so rooms share thin walls the way real ones do, with doorways, arches and windows you can see through, three deep. Rooms are two tiles tall, with textured floors and ceilings.
 - **Real 3D objects.** Furniture, props and door leaves are textured polygon meshes, depth-sorted and clipped against the walls. Doors swing on their hinges.
 - **Light as a game mechanic.** A flashlight cone, a light level per cell, and lights that flicker, pulse, burn like a fire and go out, switched by scripts or by the game's own rules.
-- **Sound in space.** A stereo software mixer with positional 3D sound and a music sequencer.
+- **Sound in space.** Ten stereo voices share a mixer with positional sound, a live note sequencer and long chapter arrangements.
 - **Scripted events.** A small bytecode machine runs eight scripts at once: doors, lights, sounds, messages, the enemy, cutscenes.
 - **The rest of a game.** Collision, line of sight, locks and keys, triggers and pickups, a HUD, map data, and saves that survive a power cut.
 - **Adaptive detail.** The target is three LCD refreshes per frame. Dense furniture and close pursuits can exceed that budget.
@@ -161,7 +175,7 @@ The GBA has a 16.78 MHz ARM7, no 3D hardware, no divide instruction and 32 KB of
 
 **Tricks worth stealing**
 - Renderer tables live in the video memory the letterbox hides: the off-screen rows of both frame buffers hold the depth buffer, colormaps and projection scratch, read as fast as internal RAM
-- The cartridge is spent on speed: about 10 MB of the 18.73 MB ROM is texture data arranged in advance for the fillers
+- The cartridge is spent on speed: about 10 MB of the 26.64 MB ROM is texture data arranged in advance for the fillers
 - A fixed budget of 842,688 cycles per frame, measured on every frame, interrupts included. Work that would cost several frames (light tables, text, path searches) is spread over ticks
 
 The full tour of the runtime is in [docs/ENGINE.md](docs/ENGINE.md).
@@ -173,7 +187,8 @@ A headless [mGBA](https://mgba.io) harness scripts input, reads and writes memor
 | | |
 |---|---|
 | Playthrough | the whole game from power-on to the ending, asserting progress at every stage, also with a death in every chapter |
-| Regression tests | 47, one for every bug fixed and behaviour added |
+| Regression tests | 48 focused checks for controls, rendering, AI, game progression and audio |
+| Soundscape | Linked PCM and loop boundaries, panning and captions, chapter changes, pursuit, the final cut and persistent mute |
 | View sweep | 20,280 fixed views at three detail levels in the full suite. See the [2.1.1 coverage](docs/details/README.md) for the sampled views and object checks |
 | Hostile saves | 43 save files (blank, random, cut off mid-write, valid checksum with nonsense inside): each must end in a running game |
 | Content limits | 48 kinds of bad content, each refused by the asset tools in one line |
@@ -183,7 +198,7 @@ A new game gets the same harness and every check that applies to it. Details in 
 
 ### What to know before you build on it
 
-- **Measured performance.** The 14 standard views averaged 19.9 fps in 2.1.1. A close pursuit in the chapel averaged 13.0 fps.
+- **Measured performance.** The 14 standard views averaged 19.8 fps in 3.0. A close pursuit in the chapel averaged 13.8 fps.
 - **Validation.** Local timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
 - **It has limits**: 40 doors and 160 props a level, 128 vertices a model, 8 scripts at once. They are all in [`limits.h`](engine/src/limits.h), and the tools tell you when you reach one.
 
@@ -240,4 +255,4 @@ The title screen is set in TeX Gyre Bonum, which ships in `game/assets/fonts` un
 
 ## Credits
 
-The original Hollowmere and the Hollowmere Engine were directed by [PowerBeef](https://github.com/PowerBeef) and designed, programmed and generated by Claude (Anthropic). The 2.1 art pass includes a generated title illustration, Blender models and Cycles stills. The test harness uses [mGBA](https://mgba.io) by endrift and contributors.
+The original Hollowmere and the Hollowmere Engine were directed by [PowerBeef](https://github.com/PowerBeef) and designed, programmed and generated by Claude (Anthropic). The 2.1 art pass includes a generated title illustration, Blender models and Cycles stills. The 3.0 score, sound design and game refinements were developed with OpenAI Codex. The test harness uses [mGBA](https://mgba.io) by endrift and contributors.

@@ -33,21 +33,31 @@ class Hollowmere(unittest.TestCase):
             self.assertEqual(d['cold'][:3],[3,3,205])
             self.assertEqual(d['pos'],[58880,353792,hm.CR_PRAY])
     def test_02_retail_early_press(self):
-        for t in (360,367):
+        for t in (360,364,367):
             with self.subTest(vblanks=t):
                 d,headers=retail.replay(self.s,t)
                 self.assertEqual(d['far'][3], 2)
                 self.assertTrue(4.1 < d['far'][1] / 65536 < 4.9)
                 self.assertLess(d['far'][0], 1.4 * 65536)
-                self.assertEqual(d['before'][:4],[58880,353792,49152,3])
-                self.assertEqual(d['before'][7],hm.CR_PRAY)
-                self.assertEqual(d['after'][6],hm.GS_PLAY)
+                # The first probe can catch the frozen handoff. Check both
+                # poses explicitly, then insist on the same live stairhead
+                # immediately after A and eight seconds later in every case.
+                if t == 360 and d['before'][6] == hm.GS_EXIT:
+                    self.assertEqual(d['before'][:3],d['far'][:3])
+                    self.assertEqual(d['before'][3],3)
+                    self.assertEqual(d['before'][6:9],[hm.GS_EXIT,hm.CR_OFF,1])
+                else:
+                    self.assertEqual(d['before'][:4],[58880,353792,49152,3])
+                    self.assertEqual(d['before'][6:9],[hm.GS_PLAY,hm.CR_PRAY,0])
+                for phase in ('pressed','after'):
+                    self.assertEqual(d[phase][:4],[58880,353792,49152,3])
+                    self.assertEqual(d[phase][6:9],[hm.GS_PLAY,hm.CR_PRAY,0])
                 self.assertEqual(headers,['33574c48','33574c48'])
     def test_03_spawn_window(self):
         # A new asset layout can move the handoff by a refresh. Press A
         # on every refresh across it, including both sides of the transition.
         states = []
-        for t in range(275,282):
+        for t in range(272,283):
             with self.subTest(vblanks=t):
                 d=run(f'early_{t}',case(t))
                 self.assertEqual(d['before'][0],3)

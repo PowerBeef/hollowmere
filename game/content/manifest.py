@@ -14,7 +14,7 @@ LEVEL_EVENTS = ('start', 'lantern')
 
 # Tunes a script can start with ('music', name): the sequence in music.py,
 # the sound it is played on, whether it loops.
-MUSIC = [('lullaby', 'musicbox', True), ('fragment', 'musicbox', False), ('ending', 'piano', False)]
+MUSIC = [('lullaby', 'musicbox', True), ('fragment', 'musicbox', False), ('ending', 'piano', False), ('vespers', 'harmonium', True)]
 
 # The furniture models the engine hangs in doorways.
 DOOR_MODELS = dict(single='leaf_single', half='leaf_half')

@@ -78,7 +78,7 @@ static void level_transition(int next) {
     for (int i = 0; i <= 16; i += 2) {
         g_fx.fade = i;
         engine_frame_start();
-        game_update();
+        game_update(1);
         engine_frame();
     }
     snd_stop_all();
@@ -95,7 +95,7 @@ static void fade_in_game(void) {
     for (int i = 16; i >= 0; i -= 2) {
         g_fx.fade = i;
         engine_frame_start();
-        game_update();
+        game_update(1);
         engine_frame();
     }
     g_fx.fade = 0;
@@ -114,7 +114,7 @@ static void play(void) {
         if (steps < 1) steps = 1;
         if (steps > 4) steps = 4;
         for (int i = 0; i < steps; i++) {
-            game_update();
+            game_update(i == steps - 1);
             if (g_gameSignal || g_noteRequest >= 0) break;
         }
         if (g_noteRequest >= 0) {
@@ -179,7 +179,7 @@ static void play(void) {
 int main(void) {
     settings_load();
     g_brightness = g_settings.brightness;
-    g_masterVol = 16 + g_settings.volume * 12;
+    g_masterVol = mix_volume(g_settings.volume);
     engine_init();
     // the flashlight's states the game jumps between: on, off, and the dip of a flicker (player.c)
     render_flash_warm(256); render_flash_warm(0); render_flash_warm(256 / 5);

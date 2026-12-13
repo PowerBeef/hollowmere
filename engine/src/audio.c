@@ -86,7 +86,7 @@ static int start_voice(u16 id, u16 pitch, u8 prio) {
 
 static int handle_of(int v) { return v | (g_voices[v].serial << 8); }
 static Voice *voice_of(int h) {
-    if (h < 0) return 0;
+    if (h < 0 || (h & 255) >= NUM_VOICES) return 0;
     Voice *vo = &g_voices[h & 0xFF];
     if (!vo->active || vo->serial != (u16)(h >> 8)) return 0;
     return vo;
@@ -169,7 +169,12 @@ void snd_fade(int h, int rate) { Voice *vo = voice_of(h); if (vo) { vo->fadeRate
 int  snd_active(int h) { return voice_of(h) != 0; }
 void snd_set_vol(int h, u8 vol, s8 pan) { Voice *vo = voice_of(h); if (vo) { if (vo->is3d) vo->baseVol = vol; else pan_vol(vo, vol, pan); } }
 void snd_set_pos(int h, s32 x, s32 y) { Voice *vo = voice_of(h); if (vo) { vo->x = x; vo->y = y; } }
-void snd_stop_all(void) { for (int i = 0; i < NUM_VOICES; i++) g_voices[i].active = 0; }
+void snd_release_id(u16 id, int rate) {
+    u16 ime = irq_off();
+    for (int i = 0; i < NUM_VOICES; i++)
+        if (g_voices[i].active && g_voices[i].id == id) g_voices[i].fadeRate = rate;
+    REG_IME = ime;
+}
 
 // -------------------------------------------------------------- sequencer
 static const NoteEv *s_seq;
@@ -197,7 +202,21 @@ void music_play(const NoteEv *seq, int count, u16 instrument, u16 loopFrames, u8
     REG_IME = ime;
 }
 
-void music_stop(void) { s_seq = 0; }
+void music_stop(void) {
+    u16 ime = irq_off();
+    s_seq = 0;
+    for (int i = 0; i < NUM_VOICES; i++)
+        if (g_voices[i].active && g_voices[i].music) g_voices[i].fadeRate = 5;
+    REG_IME = ime;
+}
+
+void snd_stop_all(void) {
+    // Killing just the voices let the sequencer restart under a death card.
+    u16 ime = irq_off();
+    s_seq = 0;
+    for (int i = 0; i < NUM_VOICES; i++) g_voices[i].active = 0;
+    REG_IME = ime;
+}
 
 #define MUSIC_POLY 3
 void music_tick(void) {

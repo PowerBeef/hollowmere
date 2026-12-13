@@ -694,12 +694,6 @@ void creature_update(void) {
     }
     if (g_cr.state == CR_CHASE && g_cr.timer > -2000) g_cr.timer--;
     footstep();
-
-    // sound follows her
-    if (g_cr.breath >= 0) {
-        snd_set_pos(g_cr.breath, g_cr.x, g_cr.y);
-        snd_set_vol(g_cr.breath, g_cr.state == CR_CHASE ? 210 : (g_cr.hasLOS ? 150 : 100), 0);
-    }
 }
 
 // The Night Sister is drawn from one of 8 view angles (45 degrees apart,

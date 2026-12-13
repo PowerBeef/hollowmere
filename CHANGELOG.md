@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.0.0
+
+[The Water Count](docs/releases/v3.0.0.md) follows the three notes in Sister Hollis’s diary through all four chapters.
+
+- Replaced all 51 sounds from 2.1.1 and added 38 sources. The new score runs from the title through both endings and the credits.
+- Gave Evie three footfalls per surface on eight materials, separate key, latch and battery sounds, and a positional generator motor that returns after a checkpoint.
+- Let the chase score rise and subside with the Sister. Stop navigation cues when they have served their purpose. Leave the lantern strike clear of the room and breathing loops.
+- Added optional directional sound captions and true mute. Stabilized text as it appears, revised the pause and journal screens and gave each chapter its own musical entrance.
+- Preserved checkpoint layout and script positions. Added checks for the cartridge sound bank, directional changes, pursuit, navigation cues, the finale and persistent settings.
+
 ## v2.1.1
 
 The first public update since v1.3.1 brings the 2.0 and 2.1 development work together. See the [gameplay gallery](README.md#inside-hollowmere-211) and [release notes](docs/releases/v2.1.1.md).

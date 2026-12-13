@@ -227,13 +227,13 @@ static void interact(void) {
         case THING_BATTERY:
             g_state.battery += 450000;
             if (g_state.battery > 1000000) g_state.battery = 1000000;
-            snd_play(SND_PICKUP, 150, 0, 0, 160);
+            snd_play(SND_BATTERY, 153, 0, 0, 160);
             game_message(STR_M_BATTERY, 150);
             hud_battery(g_state.battery / 1000, 180);
             break;
         case THING_FUSE:
             g_state.fuses++;
-            snd_play(SND_PICKUP, 150, 0, 0, 160);
+            snd_play(SND_CARTRIDGE, 149, 0, 0, 160);
             game_message(g_state.fuses + g_state.fusesPlaced >= 3 ? STR_M_FUSE3 : (g_state.fuses + g_state.fusesPlaced == 2 ? STR_M_FUSE2 : STR_M_FUSE1), 160);
             break;
         case THING_MATCHES:                       // kept like a key: on this floor, under its own name
@@ -241,7 +241,7 @@ static void interact(void) {
             // fall through
         case THING_KEY: {
             g_state.keys |= 1 << t->param;
-            snd_play(SND_PICKUP, 150, 0, 0, 160);
+            snd_play(t->type == THING_MATCHES ? SND_PICKUP : SND_KEY, 159, 0, 0, 160);
             static char buf[48];
             const char *a = game_str(STR_M_TOOK), *b = key_name(t->param);
             int n = 0;
@@ -283,6 +283,7 @@ static void interact(void) {
             if (d->lock && !(ds & DS_UNLOCKED)) {
                 if (g_state.keys & (1 << d->lock)) {
                     g_state.doorState[idx] |= DS_UNLOCKED;
+                    snd_play3d(SND_LATCH, dx, dy, 151, 0, 145);
                     g_doorEpoch++;
                     static char buf[56];
                     const char *a = game_str(STR_M_UNLOCKED), *b = key_name(d->lock);
@@ -459,8 +460,8 @@ void player_update(u16 keys, u16 pressed) {
         if (p->stride >= strideLen) {
             p->stride -= strideLen;
             p->stepIdx++;
-            int vol = p->running ? 120 : 62;
-            snd_play(SND_STEP0 + (p->stepIdx % 3), vol, (p->stepIdx & 1) ? -20 : 20, 3900 + (rng_next() & 511), 60);
+            int vol = p->running ? 134 : 86;
+            snd_play(soundscape_step(p->x, p->y, p->stepIdx), vol, (p->stepIdx & 1) ? -20 : 20, 3900 + (rng_next() & 511), 60);
             // a running footfall carries: she hears it five tiles off, three
             // through a wall (walking is quiet)
             if (p->running) game_noise(p->x, p->y, RUN_NOISE);

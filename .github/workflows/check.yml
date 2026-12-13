@@ -68,6 +68,7 @@ jobs:
           python3 game/tests/acceptance/compatibility.py
           python3 game/tests/acceptance/architecture.py
           python3 game/tests/acceptance/materials.py build/check/materials
+          python3 game/tests/acceptance/soundscape.py build/check/soundscape
           python3 game/tests/acceptance/prop_pixels.py build/check/prop_pixels
           python3 game/tests/acceptance/plates.py build/check/plates
           python3 game/tests/acceptance/boundaries.py

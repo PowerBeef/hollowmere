@@ -125,7 +125,7 @@ EVENTS = {
         ('wait', 220),
         ('if_flag', 'l4_nave', 'done'),
         ('objective', "Follow the counting voice."),
-        ('music', 'lullaby', 80),
+        ('music', 'vespers', 80),
         ('wait', 3000),
         ('if_flag', 'l4_nave', 'done'),
         ('objective', "Follow the counting east, to the chapel."),
@@ -141,7 +141,7 @@ EVENTS = {
     'counting': [
         ('label', 'top'),
         ('if_flag', 'l4_nave', 'stop'),
-        ('sound3d', 'whisper', 10, 1, 255),
+        ('sound3d', 'count', 10, 1, 255),
         ('wait', 330),
         ('jmp', 'top'),
         ('label', 'stop'),

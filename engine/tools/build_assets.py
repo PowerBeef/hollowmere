@@ -658,6 +658,10 @@ def main():
     for i, nm in enumerate(snd_names):
         fn, loop = sounds.SOUNDS[nm]
         data, loop_start = cached(('snd', nm, src_hash), lambda: fn())
+        # A voice advances up to one complete mixer block before testing
+        # its loop boundary. Keep the 20.12 position in unsigned range.
+        check(0 < len(data) <= ((2**32-1 - 65535*224) >> 12), nm, "invalid PCM length")
+        check(not loop or 0 <= (loop_start or 0) < len(data), nm, "invalid PCM loop start")
         pcm = synth.to_s8(data)
         b = bytearray(pcm.tobytes())
         while len(b) % 4:

@@ -152,11 +152,11 @@ int text_draw_center(int y, const char *s, u8 color, u8 shadow) {
 }
 
 // word-wrapped text; returns number of lines drawn/needed
-static int wrap_impl(int x, int y, int w, int lineh, const char *s, u8 color, u8 shadow, int maxLines, int skip, int draw) {
+static int wrap_impl(int x, int y, int w, int lineh, const char *s, u8 color, u8 shadow, int maxLines, int skip, int draw, int reveal) {
     int line = 0;
     const char *p = s;
     char buf[64];
-    while (*p) {
+    while (*p && p-s < reveal) {
         // build one line
         int lw = 0, n = 0, lastSpace = -1, lastSpaceW = 0;
         const char *q = p;
@@ -175,6 +175,9 @@ static int wrap_impl(int x, int y, int w, int lineh, const char *s, u8 color, u8
         } else if (*q == '\n') {
             q++;
         }
+        // Wrap the complete word before hiding its unrevealed suffix.
+        int left = reveal - (p-s);
+        if (n > left) n = left;
         buf[n] = 0;
         if (draw && line >= skip && line - skip < maxLines)
             text_draw(x, y + (line - skip) * lineh, buf, color, shadow);
@@ -185,10 +188,14 @@ static int wrap_impl(int x, int y, int w, int lineh, const char *s, u8 color, u8
 }
 
 int text_wrap(int x, int y, int w, int lineh, const char *s, u8 color, u8 shadow, int maxLines, int skipLines) {
-    return wrap_impl(x, y, w, lineh, s, color, shadow, maxLines, skipLines, 1);
+    return wrap_impl(x, y, w, lineh, s, color, shadow, maxLines, skipLines, 1, 0x7fffffff);
 }
 
-int text_count_lines(int w, const char *s) { return wrap_impl(0, 0, w, 0, s, 0, 0, 0, 0, 0); }
+void text_reveal(int x, int y, int w, int lineh, const char *s, u8 color, int shown) {
+    wrap_impl(x, y, w, lineh, s, color, 0, 13, 0, 1, shown);
+}
+
+int text_count_lines(int w, const char *s) { return wrap_impl(0, 0, w, 0, s, 0, 0, 0, 0, 0, 0x7fffffff); }
 
 // centred block of explicit lines (split on '\n'), clipped to the screen
 void text_lines_center(int y, int lineh, const char *s, u8 color) {

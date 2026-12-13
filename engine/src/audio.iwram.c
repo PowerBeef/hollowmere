@@ -23,7 +23,7 @@ static inline void voice_skip(Voice *vo) {
     vo->pos = pos;
 }
 
-IWRAM_CODE void audio_mix(void) {
+__attribute__((optimize("Os"))) IWRAM_CODE void audio_mix(void) {
     u32 *acc = s_acc;
     for (int i = 0; i < MIX_LEN; i += 8) {
         acc[i] = 0; acc[i + 1] = 0; acc[i + 2] = 0; acc[i + 3] = 0;
@@ -79,8 +79,9 @@ IWRAM_CODE void audio_mix(void) {
         int n = MIX_LEN;
         while (n > 0) {
             u32 left = end - pos;
-            int m = (int)((left + inc - 1) / inc);
-            if (m > n) m = n;
+            // A software divide is only needed on the block containing
+            // the end of a sample, never on an ordinary full block.
+            int m = left >= inc * n ? n : (int)((left + inc - 1) / inc);
             n -= m;
             pos = mix_packed(a, data, pos, inc, m, vp);
             a += m;

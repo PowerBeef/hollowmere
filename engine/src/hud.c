@@ -81,8 +81,13 @@ static int render_line(const char *s, int color) {
         x += font_width[ch] + 1;
         if (x > 238) break;
     }
+    // The buffer is already clear. Visit only the words touched by
+    // the text or its one-pixel outline, including across word edges.
+    int first = (x0 - 1) >> 5;
+    int last = x >> 5;   // x is just past the trailing spacing column
+    if (last >= ROW_WORDS) last = ROW_WORDS - 1;
     for (int y = TEXT_Y0; y <= TEXT_Y1; y++) {
-        for (int k = 0; k < ROW_WORDS; k++) {
+        for (int k = first; k <= last; k++) {
             u32 g = glyph[y][k];
             u32 o = (spread(glyph[y - 1], k) | spread(glyph[y], k) | spread(glyph[y + 1], k)) & ~g;
             if (k == ROW_WORDS - 1) { g &= 0xFFFF; o &= 0xFFFF; }       // (the line is 240 pixels)
@@ -238,4 +243,11 @@ void hud_update(void) {
 
 void hud_oam_commit(void) {
     if (!s_building) bios_cpufastset(g_oam, (void *)0x07000000, 256);
+}
+
+// A short sound description yields to an objective, including one queued
+// for drawing. The prompt and both lines of dialogue have separate slots.
+void hud_caption(const char *description) {
+    if ((s_on[HL_TOP] || s_todo[HL_TOP]) && s_lastColor[HL_TOP] != HC_GREY) return;
+    hud_text(HL_TOP, description, 47, HC_GREY);
 }

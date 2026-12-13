@@ -182,10 +182,10 @@ int game_save_import(SaveState *s) {
 }
 
 // the options, stored beside the save
-Settings g_settings = { 1, 3, 0, 0, 0 };
+Settings g_settings = { 1, 3, 0, 0, 0, 0 };
 
 void settings_save(void) {
-    u8 b[4] = { g_settings.brightness, g_settings.volume, g_settings.controls, g_settings.seenIntro | (g_settings.reduceMotion << 1) };
+    u8 b[4] = { g_settings.brightness, g_settings.volume, g_settings.controls, g_settings.seenIntro | (g_settings.reduceMotion << 1) | (g_settings.captions << 2) };
     save_settings_write(b);
 }
 
@@ -197,6 +197,7 @@ void settings_load(void) {
     g_settings.controls = b[2] > 1 ? 0 : b[2];
     g_settings.seenIntro = b[3] & 1;
     g_settings.reduceMotion = (b[3] >> 1) & 1;
+    g_settings.captions = (b[3] >> 2) & 1;
 }
 
 // ------------------------------------------------------------- strings
@@ -356,7 +357,7 @@ void game_load_level(int level, int fromCheckpoint) {
     int zone = g_cam.angle >> 13;
     g_detailHint = (g_state.level == 0 && g_cam.x < 6*ONE && g_cam.y < 5*ONE && (zone==4 || zone==5)) ? 1 :
                    (g_state.level == 3 && g_cam.x >= 9*ONE && (zone==5 || zone==6 || g_cam.y < 3*ONE)) ? 2 : 0;
-    if (L->ambience) g_ambience = snd_play(L->ambience, 110, 0, 0, 255);
+    soundscape_start(L);
     g_gameSignal = GS_PLAY;
     if (!fromCheckpoint) {
         // (the checkpoint holds the start event at its first step: restoring
@@ -441,7 +442,7 @@ static void update_fear(void) {
     // heartbeat
     if (g_fear > 70) {
         if (--s_heartT <= 0) {
-            snd_play(SND_HEARTBEAT, 60 + g_fear / 2, 0, 0, 100);
+            snd_play(SND_HEARTBEAT, 43 + g_fear / 3, 0, 0, 100);
             s_heartT = 78 - g_fear / 4;
         }
     } else s_heartT = 10;
@@ -480,7 +481,7 @@ static void update_fx(void) {
     if (g_blackoutT > 0) g_blackoutT--;
 }
 
-void game_update(void) {
+void game_update(int lastTick) {
     u16 keys = ~REG_KEYINPUT & KEY_MASK;
     u16 pressed = engine_keys_pressed();
 #ifdef DEV
@@ -521,10 +522,11 @@ void game_update(void) {
     map_track();
     DEV_ONLY(u32 q3 = PNOW();)
     update_fear();
+    if (!(g_frame & 3)) soundscape_tick();
     update_fx();
     hud_update();
     DEV_ONLY(u32 q4 = PNOW();)
-    if (g_frame & 1) snd_update_3d(g_player.x, g_player.y, g_player.angle);    // (30 times a second will do)
+    if (lastTick || g_gameSignal || g_noteRequest >= 0) soundscape_listen();
     DEV_ONLY(u32 q5 = PNOW(); g_profUpd[0] = q1 - q0; g_profUpd[1] = q2 - q1; g_profUpd[2] = q3 - q2; g_profUpd[3] = q4 - q3; g_profUpd[4] = q5 - q4;)
     // pause, unless this tick already ended the level or the player
     if ((pressed & KEY_START) && g_gameSignal == GS_PLAY) g_gameSignal = GS_PAUSE;

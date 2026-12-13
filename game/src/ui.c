@@ -64,14 +64,31 @@ void ui_plain_fx(void) {
     g_fx.slits = 0; g_fx.bars = 0;
 }
 
-// --------------------------------------------------------------- text
+// Three brass studs echo the rhythm on the chapter plates and the box.
+static void rule(int x, int y, int width) {
+    int m = x + width / 2;
+    canvas_rect(x, y, width / 2 - 10, 1, C_DGREY);
+    canvas_rect(m + 10, y, width / 2 - 10, 1, C_DGREY);
+    canvas_rect(m - 7, y, 2, 1, C_PAPERD);
+    canvas_rect(m - 1, y - 1, 3, 3, C_PAPER);
+    canvas_rect(m + 5, y, 2, 1, C_PAPERD);
+}
+
+static void folio(int x, int y, int w, int h) {
+    canvas_rect(x,y,w,h,C_INK);
+    canvas_frame(x,y,w,h,C_DGREY);
+    for (int i = 0; i < 4; i++) {
+        int a = i & 1 ? x+w-1 : x, b = i & 2 ? y+h-1 : y;
+        canvas_rect(a - ((i&1) ? 8 : 0), b, 9, 1, C_PAPERD);
+        canvas_rect(a, b - ((i&2) ? 8 : 0), 1, 9, C_PAPERD);
+    }
+}
+
 // draws a full-screen text page with optional typewriter reveal
 void ui_text_screen(const char *text, int typewriter) {
-    EWRAM_BSS static char buf[600];
     int n = strlen(text);
-    if (n > 599) n = 599;
     int lines = text_count_lines(200, text);
-    int y0 = 80 - lines * 6;
+    int y0 = 80 - lines * 5;
     if (y0 < 8) y0 = 8;
     if (!typewriter) {
         canvas_clear(0);
@@ -85,18 +102,18 @@ void ui_text_screen(const char *text, int typewriter) {
         if (p & (KEY_A | KEY_START)) shown = n;
         else if ((g_vblanks & 1) == 0) {
             shown++;
-            if (text[shown - 1] != ' ' && text[shown - 1] != '\n' && (shown & 1)) snd_play(SND_UI_MOVE, 22, 0, 2000 + (rng_next() & 1023), 10);
+            if (text[shown - 1] != ' ' && text[shown - 1] != '\n' && (shown & 1)) snd_play(SND_UI_MOVE, 13, 0, 2000 + (rng_next() & 1023), 10);
             if (text[shown - 1] == '.' || text[shown - 1] == '\n') wait_frames(10);
         }
-        memcpy(buf, text, shown); buf[shown] = 0;
         canvas_clear(0);
-        text_wrap(20, y0, 200, 12, buf, C_LGREY, 0, 13, 0);
+        rule(42, 10, 156);
+        rule(42, 148, 156);
+        text_reveal(20, y0, 200, 10, text, C_PAPER, shown);
         present2d();
     }
     // wait for confirmation, blinking prompt
     for (int t = 0;; t++) {
-        canvas_rect(222, 148, 14, 10, 0);
-        if ((t >> 5) & 1) text_draw(226, 148, "\x01", C_GREY, 0);
+        text_draw(218, 144, "\x01", (t >> 5) & 1 ? C_PAPER : C_GREY, 0);
         present2d();
         if (ui_keys_pressed() & (KEY_A | KEY_START)) break;
     }
@@ -113,8 +130,9 @@ int ui_title(void) {
     hud_init();
     pal_bg(pal_title, 248);
     for (int i = 248; i < 256; i++) MEM_PAL[i] = pal_bright(pal_game[i]);
-    music_play(mus_lullaby, MUS_LULLABY_LEN, SND_MUSICBOX, MUS_LULLABY_FRAMES, 200);
-    int rainH = snd_play(SND_RAIN, 70, 0, 0, 100);
+    int score = snd_play(SND_OVERTURE, 165, -12, 0, 155);
+    music_play(mus_lullaby, MUS_LULLABY_LEN, SND_MUSICBOX, MUS_LULLABY_FRAMES, 209);
+    int rainH = snd_play(SND_RAIN, 67, 24, 0, 100);
     int hasSave = save_read(&g_checkpoint) != SAVE_NONE;
     int confirm = 0;
     int sel = hasSave ? 1 : 0;
@@ -199,6 +217,7 @@ int ui_title(void) {
     ui_fade_out(2);
     music_stop();
     snd_fade(rainH, 3);
+    snd_fade(score, 6);
     return result;
 }
 
@@ -210,7 +229,7 @@ void ui_intro(void) {
     canvas_clear(0);
     present2d();
     g_fx.fade = 0; fx_prepare();
-    snd_play(SND_AMB_WARD, 60, 0, 0, 100);
+    snd_play(SND_CROSSING, 127, 0, 0, 100);
     for (int page = 0; page < NUM_INTRO_PAGES; page++) {
         ui_text_screen(game_str(STR_INTRO_0 + page), 1);
         ui_fade_out(1);
@@ -247,8 +266,7 @@ void ui_controls(void) {
     canvas_present();
     ui_fade_in(2);
     for (int t = 0;; t++) {
-        canvas_rect(222, 148, 14, 10, 0);
-        if ((t >> 5) & 1) text_draw(226, 148, "\x01", C_GREY, 0);
+        text_draw(218, 144, "\x01", (t >> 5) & 1 ? C_PAPER : C_GREY, 0);
         canvas_present();
         if (ui_keys_pressed() & (KEY_A | KEY_START)) break;
     }
@@ -276,7 +294,7 @@ void ui_chapter(int strId, int numStr) {
         text_draw_center(86, game_str(strId), C_LGREY, 0);
     }
     present2d();
-    snd_play(SND_BELL, 150, 0, 0, 200);
+    snd_play(i < 4 ? SND_CARD0 + i : SND_BELL, 167, 0, 0, 200);
     ui_fade_in(3);
     wait_frames(140);
     ui_fade_out(3);
@@ -306,11 +324,13 @@ void ui_note(int id) {
         text_draw(26, 13, title, C_INK, 0);
         canvas_rect(26, 24, 188, 1, C_PAPERD);
         text_wrap(26, 30, 184, 11, body, C_INK, 0, perPage, page * perPage);
+        canvas_rect(26, 139, 188, 1, C_PAPERD);
+        text_draw(26, 142, page < pages - 1 ? "\x01 Next" : "\x01 Close", C_INK, 0);
+        if (page > 0) text_draw(90,142,"LEFT Previous",C_INK,0);
         if (pages > 1) {
             char pg[16];
             pg[0] = '0' + page + 1; pg[1] = '/'; pg[2] = '0' + pages; pg[3] = 0;
-            text_draw(198, 142, pg, C_PAPERD, 0);
-            if (page < pages - 1) text_draw(26, 142, "\x01 next", C_PAPERD, 0);
+            text_draw(198, 142, pg, C_INK, 0);
         }
         present2d();
       }
@@ -335,17 +355,19 @@ static void notes_journal(void) {
       if (dirty) {
         dirty = 0;
         memcpy(g_canvas, scene, 240 * 160);
-        canvas_rect(14, 10, 212, 140, C_INK);
-        canvas_frame(14, 10, 212, 140, C_DGREY);
-        text_draw_center(16, game_str(STR_UI_JOURNAL), C_WHITE, 0);
+        folio(14, 5, 212, 150);
+        text_draw_center(11, game_str(STR_UI_JOURNAL), C_PAPER, 0);
+        rule(29, 24, 182);
         int count = 0;
         for (int i = 0; i < NUM_NOTES; i++) {
             int have = (g_state.notesFound >> i) & 1;
-            int y = 32 + i * 9;
+            int y = 29 + i * 9;
             const char *t = have ? game_str(STR_NOTE_TITLE_0 + i) : "- - -";
             int c = i == sel ? C_WHITE : (have ? C_GREY : C_DGREY);
             if (i == sel) text_draw(22, y, ">", C_RED, 0);
-            text_draw(30, y, t, c, 0);
+            char number[] = { '0' + (i+1)/10, '0' + (i+1)%10, 0 };
+            text_draw(32, y, number, have ? C_PAPERD : C_DGREY, 0);
+            text_draw(51, y, t, c, 0);
             count += have;
         }
         char buf[24];
@@ -355,7 +377,9 @@ static void notes_journal(void) {
         if (count >= 10) buf[n++] = '0' + count / 10;
         buf[n++] = '0' + count % 10; buf[n++] = '/';
         buf[n++] = '0' + NUM_NOTES / 10; buf[n++] = '0' + NUM_NOTES % 10; buf[n] = 0;
-        text_draw(30, 140, buf, C_GREY, 0);
+        canvas_rect(29,139,182,1,C_DGREY);
+        text_draw(30, 143, buf, C_GREY, 0);
+        text_draw(211-text_width("\x02 Back"),143,"\x02 Back",C_PAPER,0);
         present2d();
       }
         u16 p = ui_keys_pressed();
@@ -379,38 +403,39 @@ void ui_options(int fromGame) {
       if (dirty) {
         dirty = 0;
         if (fromGame) memcpy(g_canvas, scene, 240 * 160); else canvas_clear(0);
-        canvas_rect(20, 30, 200, 100, C_INK);
-        canvas_frame(20, 30, 200, 100, C_DGREY);
-        text_draw_center(38, game_str(STR_UI_OPTIONS), C_WHITE, 0);
-        char vol[8] = "-----";
-        for (int i = 0; i < 5; i++) vol[i] = i <= g_settings.volume ? '#' : '-';
-        const char *labels[5] = { "BRIGHTNESS", "VOLUME", "CONTROLS", "MOTION", "BACK" };
-        const char *vals[5] = { bright[g_settings.brightness], vol, ctl[g_settings.controls], g_settings.reduceMotion ? "REDUCED" : "FULL", "" };
-        for (int i = 0; i < 5; i++) {
-            int y = 53 + i * 13;
+        folio(13, 16, 214, 128);
+        text_draw_center(24, game_str(STR_UI_OPTIONS), C_PAPER, 0);
+        rule(30, 38, 180);
+        char vol[8] = "----";
+        for (int i = 0; i < 4; i++) vol[i] = i < g_settings.volume ? '#' : '-';
+        const char *labels[6] = { "BRIGHTNESS", "VOLUME", "CONTROLS", "MOTION", "SOUND CUES", "BACK" };
+        const char *vals[6] = { bright[g_settings.brightness], g_settings.volume ? vol : "MUTE", ctl[g_settings.controls], g_settings.reduceMotion ? "REDUCED" : "FULL", g_settings.captions ? "CAPTIONS" : "OFF", "" };
+        for (int i = 0; i < 6; i++) {
+            int y = 46 + i * 14;
             int c = i == sel ? C_WHITE : C_GREY;
             if (i == sel) text_draw(28, y, ">", C_RED, 0);
             text_draw(36, y, labels[i], c, 0);
             text_draw(212 - text_width(vals[i]), y, vals[i], c, 0);
         }
         // brightness preview bar
-        for (int i = 0; i < 8; i++) canvas_rect(36 + i * 20, 120, 18, 4, 1 + i * 8);
+        for (int i = 0; i < 8; i++) canvas_rect(40 + i * 20, 131, 18, 4, 1 + i * 8);
         present2d();
       }
         u16 p = ui_keys_pressed();
         if (p) dirty = 1;
-        if (p & KEY_UP) { sel = (sel + 4) % 5; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
-        if (p & KEY_DOWN) { sel = (sel + 1) % 5; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
+        if (p & KEY_UP) { sel = (sel + 5) % 6; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
+        if (p & KEY_DOWN) { sel = (sel + 1) % 6; snd_play(SND_UI_MOVE, 60, 0, 0, 100); }
         int d = (p & KEY_RIGHT) ? 1 : ((p & KEY_LEFT) ? -1 : 0);
-        if ((p & KEY_A) && sel < 4) d = 1;
+        if ((p & KEY_A) && sel < 5) d = 1;
         if (d) {
             if (sel == 0) { g_settings.brightness = (g_settings.brightness + 3 + d) % 3; g_brightness = g_settings.brightness; pal_bg_game(); }
-            if (sel == 1) { int v = g_settings.volume + d; if (v < 0) v = 0; if (v > 4) v = 4; g_settings.volume = v; g_masterVol = (16 + v * 12) >> (fromGame ? 1 : 0); }
+            if (sel == 1) { int v = g_settings.volume + d; if (v < 0) v = 0; if (v > 4) v = 4; g_settings.volume = v; g_masterVol = mix_volume(v) >> (fromGame ? 1 : 0); }
             if (sel == 2) g_settings.controls ^= 1;
             if (sel == 3) g_settings.reduceMotion ^= 1;
+            if (sel == 4) g_settings.captions ^= 1;
             snd_play(SND_UI_SELECT, 70, 0, 0, 100);
         }
-        if ((p & KEY_A) && sel == 4) break;
+        if ((p & KEY_A) && sel == 5) break;
         if (p & KEY_B) break;
     }
     settings_save();
@@ -440,11 +465,14 @@ int ui_pause(void) {
       if (dirty) {
         dirty = 0;
         memcpy(g_canvas, scene, 240 * 160);
-        text_draw_center(26, game_str(STR_UI_PAUSED), C_WHITE, C_INK);
+        folio(6, 8, 228, 145);
+        text_draw_center(15, game_str(STR_UI_PAUSED), C_PAPER, 0);
+        rule(24, 28, 192);
+        rule(24, 118, 192);
         // objective
-        text_draw_center(40, game_str(g_state.objective ? g_state.objective : STR_UI_NOOBJ), C_LGREY, C_INK);
+        text_draw_center(35, game_str(g_state.objective ? g_state.objective : STR_O_FIND_TOM), C_LGREY, C_INK);
         for (int i = 0; i < 5; i++) {
-            int y = 60 + i * 13;
+            int y = 51 + i * 13;
             const char *s = game_str(items[i]);
             int w = text_width(s);
             text_draw(120 - w / 2, y, s, i == sel ? C_WHITE : C_GREY, C_INK);
@@ -469,12 +497,12 @@ int ui_pause(void) {
             inv[n++] = '/'; inv[n++] = '3';
         }
         inv[n] = 0;
-        text_draw_center(130, inv, C_GREY, C_INK);
+        text_draw_center(125, inv, C_GREY, C_INK);
         // keys
         int kx = 0, kw = 0;
         for (int k = 1; k < 8; k++) if ((g_state.keys >> k) & 1) kw += text_width(game_str(STR_KEY_BASE + k)) + 8;
         kx = 120 - kw / 2;
-        for (int k = 1; k < 8; k++) if ((g_state.keys >> k) & 1) kx = text_draw(kx, 142, game_str(STR_KEY_BASE + k), C_PAPER, C_INK) + 8;
+        for (int k = 1; k < 8; k++) if ((g_state.keys >> k) & 1) kx = text_draw(kx, 139, game_str(STR_KEY_BASE + k), C_PAPER, C_INK) + 8;
         present2d();
         if (fadeIn) { fadeIn = 0; ui_fade_in(1); }
       }
@@ -493,7 +521,7 @@ int ui_pause(void) {
             else if (sel == 4) result = PAUSE_QUIT;
         }
     }
-    g_masterVol = 16 + g_settings.volume * 12;
+    g_masterVol = mix_volume(g_settings.volume);
     if (result == PAUSE_QUIT) ui_fade_out(2);      // (as the plain screen it is)
     g_fx = fxWas;
     if (result == PAUSE_QUIT) g_fx.fade = 16;
@@ -577,6 +605,8 @@ void ui_ending(int allNotes) {
         g_fx.fade = 0; fx_prepare();
     }
     if (allNotes) {
+        music_stop();
+        snd_play(SND_AFTERIMAGE, 157, 21, 0, 160);
         ui_text_screen(game_str(STR_ENDING_TRUE), 1);
         ui_fade_out(2);
         canvas_clear(0); present2d();
@@ -594,7 +624,8 @@ void ui_ending(int allNotes) {
     // credits roll
     canvas_clear(0); present2d();
     g_fx.fade = 0; fx_prepare();
-    music_play(mus_lullaby, MUS_LULLABY_LEN, SND_MUSICBOX, MUS_LULLABY_FRAMES, 160);
+    music_stop();
+    int creditScore = snd_play(SND_CREDITS, 184, 0, 0, 160);
     const char *cr = game_str(STR_CREDITS);
     int lines = 1;
     for (const char *q = cr; *q; q++) if (*q == '\n') lines++;
@@ -638,5 +669,6 @@ void ui_ending(int allNotes) {
     present2d();
     while (!(ui_keys_pressed() & (KEY_A | KEY_START))) {}
     ui_fade_out(3);
+    snd_fade(creditScore, 6);
     music_stop();
 }

@@ -15,7 +15,7 @@ from mapkit import Plan, on_n, on_s, on_w, on_e, at
 
 NAME = "The House"
 FLOOR = "GROUND FLOOR"           # the map screen's heading
-AMBIENCE = 'amb_ward'
+AMBIENCE = 'amb_house'
 MONSTER_MODE = 0
 START = (6.5, 10.35, 'N')
 

@@ -13,6 +13,7 @@ extern OBJ_ATTR g_oam[128];
 
 void hud_init(void);
 void hud_text(int line, const char *s, int frames, int color);
+void hud_caption(const char *description);
 void hud_message(const char *s, int frames);    // subtitle (auto wraps to 2 lines)
 void hud_clear(int line);
 void hud_update(void);

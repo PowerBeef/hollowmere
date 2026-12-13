@@ -258,7 +258,7 @@ BASES = dict(STR_KEY_BASE='KEY_0', STR_LOCKHINT_BASE='LOCKHINT_0')
 
 
 # Names for the runtime resolver. Preserve the original objective numbers.
-SCRIPT_FLAGS = ['l2_power', 'l2_liftcalled', 'l2_liftready', 'l3_letter']
+SCRIPT_FLAGS = ['l2_power', 'l2_liftcalled', 'l2_liftready', 'l3_letter', 'l1_key', 'l3_nursery', 'l4_nave']
 SCRIPT_STRINGS = {
     'O_FIND_TOM': "Find where Thomas went.",
     'O_TOM': "Find Thomas's room.",

@@ -38,6 +38,7 @@ int  text_width(const char *s);
 int  text_draw(int x, int y, const char *s, u8 color, u8 shadow);
 int  text_draw_center(int y, const char *s, u8 color, u8 shadow);
 int  text_wrap(int x, int y, int w, int lineh, const char *s, u8 color, u8 shadow, int maxLines, int skipLines);
+void text_reveal(int x, int y, int w, int lineh, const char *s, u8 color, int shown);
 int  text_count_lines(int w, const char *s);
 void text_lines_center(int y, int lineh, const char *s, u8 color);
 int  text_draw_big(int x, int y, const char *s, u8 color, u8 shadow, int scale);
