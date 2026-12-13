@@ -51,5 +51,22 @@ jobs:
           cp hollowmere.gba Hollowmere.gba
           zip -X "Hollowmere-$v.zip" Hollowmere.gba
           unzip -p "Hollowmere-$v.zip" Hollowmere.gba | cmp - hollowmere.gba
+          assets=("Hollowmere-$v.zip" Hollowmere.gba)
+          if [[ "$v" == v3.0.0 ]]; then
+            python3 docs/v3.0.0/pack.py Hollowmere-3.0-Showcase.html
+            cp docs/v3.0.0/media/trailer.mp4 Hollowmere-3.0-Preview.mp4
+            cp docs/v3.0.0/media/Hollowmere-The-Water-Count.m4a .
+            assets+=(Hollowmere-3.0-Showcase.html Hollowmere-3.0-Preview.mp4 Hollowmere-The-Water-Count.m4a)
+          fi
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
           gh release create "$v" --target "$GITHUB_SHA" --title "Hollowmere $v" --notes-file "docs/releases/$v.md" \
-            "Hollowmere-$v.zip" Hollowmere.gba
+            "${assets[@]}" SHA256SUMS.txt
+
+      - name: Verify the public downloads
+        run: |
+          v=${{ needs.version.outputs.version }}
+          gh release view "$v" --json url,isDraft,isPrerelease,tagName
+          gh release download "$v" --dir downloads
+          cmp SHA256SUMS.txt downloads/SHA256SUMS.txt
+          (cd downloads && sha256sum -c SHA256SUMS.txt)
+          cmp hollowmere.gba downloads/Hollowmere.gba

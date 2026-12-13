@@ -26,7 +26,7 @@ The trailer includes optional English sound captions in the browser’s video co
 
 ## The sound
 
-To record the arrangements, follow the [listening edition instructions](README.md#listening-edition). The recordings use the GBA mixer. The first track captures the title screen. Tracks two through nine cue the mixer while the game is stationary, so the previews can stand alone without player movement or random events. The full listening edition runs 8 minutes 21 seconds. Only the following excerpts are embedded.
+To record the arrangements, follow the [listening edition instructions](README.md#listening-edition). The recordings use the GBA mixer. The first track captures the title screen. Tracks two through nine cue the mixer while the game is stationary, so the previews can stand alone without player movement or random events. The [full listening edition](media/Hollowmere-The-Water-Count.m4a) runs 8 minutes 21 seconds. The M4A has a chapter marker for each track. Only the following excerpts are embedded.
 
 | Track | Start in recording | Length |
 |---|---:|---:|

@@ -4,7 +4,8 @@
   <a href="#trailer"><b>Watch the trailer</b></a> &nbsp; ✦ &nbsp;
   <a href="#the-house">Explore the house</a> &nbsp; ✦ &nbsp;
   <a href="#the-score">Hear the score</a> &nbsp; ✦ &nbsp;
-  <a href="#play-it">Play</a> &nbsp; ✦ &nbsp;
+  <a href="https://github.com/PowerBeef/hollowmere/releases/tag/v3.0.0"><b>Download 3.0</b></a> &nbsp; ✦ &nbsp;
+  <a href="#play-it">Controls</a> &nbsp; ✦ &nbsp;
   <a href="#the-engine">Engine</a>
 </p>
 
@@ -34,7 +35,7 @@ Tonight you borrow a rowboat and a flashlight. From the middle of the lake you c
 </video>
 </details>
 
-The silent loop above is a shorter cut. The full trailer contains flashing lights, sudden sounds and a brief pursuit. For the full presentation, open [**docs/v3.0.0/index.html**](docs/v3.0.0/index.html) in a browser from an extracted copy of the project. The trailer, gallery and nine music previews play offline.
+The silent loop above is a shorter cut. The full trailer contains flashing lights, sudden sounds and a brief pursuit. [Download the interactive showcase](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere-3.0-Showcase.html) and open the saved file in your browser. The trailer with optional sound captions, gallery and nine music previews play offline. From a source checkout, open [index.html](docs/v3.0.0/index.html).
 
 ## The house
 
@@ -125,7 +126,7 @@ The map fills in as you walk. Check the objective when you lose your bearings. E
 <p><b>09 &nbsp; West</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="West" src="docs/v3.0.0/media/sound/09.mp3"><a href="docs/v3.0.0/media/sound/09.mp3?raw=true">Listen to the excerpt</a></audio></p>
 </details>
 
-[How the score follows Evie](docs/v3.0.0/README.md) · [Record the full listening edition](docs/v3.0.0/README.md#listening-edition)
+[Download the full soundtrack · M4A · 8:21](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere-The-Water-Count.m4a) · [How the score follows Evie](docs/v3.0.0/README.md) · [Record the full listening edition](docs/v3.0.0/README.md#listening-edition)
 
 ### Play by ear or by sight
 
@@ -143,7 +144,7 @@ Choose **Options → Sound cues → Captions** to follow the clock, music box, t
 |:---:|:---:|
 | ![3.0 title screen with the island and the rowboat](docs/v3.0.0/media/stills/title.png) | ![3.0 options showing the Sound cues setting](docs/v3.0.0/media/stills/options.png) |
 
-1. For **3.0**, open the ROM supplied with this build or [build it from source](#building). The [latest public release](https://github.com/PowerBeef/hollowmere/releases/latest) may be an earlier version.
+1. Download [**Hollowmere.gba**](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere.gba) or extract the [3.0 ZIP](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere-v3.0.0.zip). You can also [build it from source](#building).
 2. Load the `.gba` file in [mGBA](https://mgba.io/) or another GBA emulator. Choose **New Game** to hear the crossing and begin the story.
 3. To carry on from an older build, back up your **battery save** first. Pair its name with the new ROM or import the SRAM file in your emulator, then select **Continue**. Save states can depend on the exact ROM.
 
