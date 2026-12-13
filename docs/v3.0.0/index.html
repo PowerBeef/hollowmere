@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060f14">
+<meta name="color-scheme" content="dark">
+<title>Hollowmere 3.0 · The Water Count</title>
+<style>
+:root {
+  --ink:#060f14; --light:#f4e5cb; --muted:#a4bcbc; --gold:#dfb776;
+  --rule:#977b4d73; --panel:#0c1c21; --text:#d2dcd5;
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; color:var(--text); background:radial-gradient(ellipse 90% 790px at 50% 0,#14323b,transparent),var(--ink);
+  font:18px/1.57 var(--serif); -webkit-font-smoothing:antialiased;
+}
+nav,main,footer {width:min(100% - 40px,1030px); margin:auto}
+nav,nav div,.actions,.eyebrow,.film-meta,footer {display:flex; align-items:center; justify-content:space-between; gap:20px}
+nav {min-height:72px}
+nav a,footer a {text-decoration:none; display:inline-flex; min-height:44px; align-items:center}
+.brand,.eyebrow,.tag,nav,button,.action,.time,.caps {font:600 11px/1.4 var(--sans); letter-spacing:.19em; text-transform:uppercase}
+.brand {gap:12px; letter-spacing:.24em; color:var(--light)}
+.star {display:inline-block; width:9px; height:9px; border:1px solid var(--gold); transform:rotate(45deg); box-shadow:inset 0 0 0 2px var(--ink); background:var(--gold)}
+nav div {gap:28px}
+a {color:var(--gold); text-underline-offset:4px}
+button {color:var(--gold); border:0; padding:0; background:none; cursor:pointer}
+:focus-visible {outline:3px solid #f4cb89; outline-offset:4px}
+a:hover,button:hover {color:#fff7e9}
+::selection {color:var(--ink); background:var(--gold)}
+h1,h2,h3,p,figure,blockquote,dl,dd {margin:0}
+h2,h3 {font-weight:400; color:var(--light); text-wrap:balance}
+h2 {font-size:clamp(36px,5.5vw,63px); line-height:1.08; letter-spacing:-.035em; margin:17px 0 20px}
+h3 {font-size:clamp(26px,4vw,40px); line-height:1.1; letter-spacing:-.024em}
+img,video {display:block; width:100%; height:auto}
+h1 img {aspect-ratio:16/9; box-shadow:0 20px 58px #01050870}
+blockquote {font-size:clamp(23px,3.1vw,36px); color:var(--light); font-style:italic; text-wrap:balance; line-height:1.24}
+.intro {text-align:center; padding:38px 0 0}
+.tag {display:block; color:var(--gold); margin:14px 0 22px; font-size:10px; letter-spacing:.26em}
+.actions {justify-content:center; gap:14px; margin-top:28px}
+.action {display:inline-flex; justify-content:center; align-items:center; min-height:49px; padding:13px 25px; border:1px solid var(--rule); gap:13px; text-decoration:none}
+.action svg {width:15px; height:15px; fill:currentColor}
+.action:hover {border-color:var(--gold); background:#18282a}
+.fill {background:#e8c48b; border-color:#e8c48b; color:#0a191e}
+.fill:hover {color:var(--ink); background:#fee1b1}
+section {margin-top:76px; scroll-margin-top:18px}
+.eyebrow {color:var(--gold); font-size:11px; letter-spacing:.25em; gap:17px}
+.eyebrow::after,.eyebrow::before {content:""; height:1px; flex:1; background:linear-gradient(90deg,transparent,var(--rule))}
+.eyebrow::after {transform:rotate(180deg)}
+.center {text-align:center}
+.lead {max-width:630px; margin:0 auto; color:#c2d1cd; text-align:center; text-wrap:pretty}
+.inset {max-width:840px; margin:25px auto 0}
+.film-meta {margin:12px 0; color:var(--muted); font:14px/1.55 var(--sans)}
+.film-meta .caps {color:var(--gold); letter-spacing:.12em; flex-shrink:0}
+.frame {padding:6px; border:1px solid var(--rule); background:#03080b}
+.film {position:relative; isolation:isolate}
+video {aspect-ratio:3/2; background:black}
+#watch {position:absolute; inset:0; width:100%; height:100%; display:grid; place-content:center; justify-items:center; gap:20px;
+  color:var(--light); background:linear-gradient(180deg,#04131a44,#0104063b 54%,#02070eaa); text-shadow:0 1px 9px black}
+#watch span {display:grid; place-items:center; width:78px; height:78px; border:1px solid var(--gold); border-radius:50%; color:var(--gold); background:#050f14e6}
+#watch svg {width:27px; height:27px; margin-left:4px; fill:currentColor}
+#watch:hover span {background:var(--gold); color:var(--ink)}
+.locations,.twins,.triptych {display:grid; gap:14px; margin-top:29px; grid-template-columns:repeat(4,1fr)}
+.locations button {border:1px solid var(--rule); overflow:hidden; padding:4px; background:var(--ink)}
+.locations img {opacity:.7}
+.locations button[aria-pressed=true],.locations button:hover {border-color:var(--gold); background:#b3874c28}
+.locations button[aria-pressed=true] img,.locations button:hover img {opacity:1}
+.twins {grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:17px}
+.triptych {grid-template-columns:repeat(3,minmax(0,1fr))}
+#rooms {margin-top:22px}
+#rooms .twins {margin:0; gap:5px}
+.caption {padding:23px 24px; background:linear-gradient(105deg,#102329,#0a1519); border-bottom:1px solid var(--rule); display:flex; align-items:center; gap:36px}
+.caption h3 {font-size:29px; min-width:27%; color:var(--gold)}
+.caption p {flex:1; text-wrap:pretty}
+figcaption,.help,summary {font:15px/1.55 var(--sans); color:var(--muted)}
+figcaption {margin-top:12px}
+strong {color:var(--light)}
+#motion {display:block; padding:0 18px; margin:20px auto 0; min-height:44px; border:1px solid var(--rule)}
+details {margin:24px auto 0; padding:0 0 14px; border-bottom:1px solid var(--rule)}
+summary {padding:12px 0; cursor:pointer; color:var(--gold); text-align:center}
+summary:hover {color:var(--light)}
+details .twins {margin-bottom:16px}
+.score-wrap {display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:36px; margin:28px auto 0}
+.player {background:linear-gradient(140deg,#102931,#0b1a20 69%); border:1px solid var(--rule); display:flex; flex-direction:column; padding:28px; gap:16px; justify-content:center}
+.player img {border:1px solid #91754856}
+.player .tag {margin:5px 0 0; letter-spacing:.18em}
+.player p {color:var(--muted); font-size:17px; min-height:3.14em}
+audio {width:100%; display:block; min-height:45px; accent-color:var(--gold)}
+.tracklist {list-style:none; padding:0; margin:0; border-top:1px solid var(--rule)}
+.tracklist button {display:grid; grid-template-columns:2.2em 1fr auto; align-items:center; min-height:55px; gap:10px; text-align:left; width:100%; padding:7px 13px; border-bottom:1px solid #77909938}
+.tracklist b {color:var(--text); text-transform:none; font:normal 20px/1.23 var(--serif); letter-spacing:.01em}
+.tracklist button[aria-current=true],.tracklist button:hover {background:#143037}
+.tracklist button[aria-current=true] b,.tracklist button:hover b {color:var(--gold)}
+.num,.time {font-variant-numeric:tabular-nums}
+.time {color:var(--muted); letter-spacing:.07em; font-size:11px}
+.help {max-width:740px; margin:22px auto 0; text-align:center; text-wrap:pretty}
+.score-top {margin:21px 0}
+.caps {color:var(--gold)}
+dl {display:grid; grid-template-columns:1fr 1fr; margin:25px 0; row-gap:0; column-gap:38px}
+dl div {padding:14px 0; border-top:1px solid #8fa9a93b; display:grid; grid-template-columns:90px 1fr; align-items:center; column-gap:10px}
+dt {color:var(--gold); font:600 13px var(--sans); letter-spacing:.13em}
+dd {font-size:17px}
+footer {margin:65px auto 18px; border-top:1px solid var(--rule); padding:16px 0; font:13px/1.55 var(--sans); color:var(--muted); flex-wrap:wrap}
+footer a {color:var(--gold)}
+[hidden] {display:none!important}
+@media (max-width:760px) {
+  .score-wrap {grid-template-columns:1fr; gap:17px}
+  .player {padding:20px; gap:12px}
+  .player img {max-height:185px; object-fit:cover}
+  .caption {display:block; padding:16px}
+  .caption p {margin-top:10px}
+  .triptych,dl {grid-template-columns:1fr}
+  .triptych {max-width:510px; margin:25px auto 0}
+  .film-meta {display:block; font-size:13px}
+  .film-meta .caps {display:block; margin-bottom:5px}
+  .locations {grid-template-columns:repeat(2,1fr); gap:9px}
+  nav,main,footer {width:min(100% - 32px,1030px)}
+  nav div {gap:18px}
+  .brand,nav {font-size:10px; letter-spacing:.14em}
+  section {margin-top:54px}
+  footer {justify-content:center; text-align:center; gap:14px}
+}
+@media (max-width:580px) {
+  body {font-size:17px}
+  nav {min-height:54px}
+  nav div {gap:14px}
+  .brand {font-size:0; gap:0; padding:8px}
+  .star {width:13px; height:13px}
+  h1 {margin:0 -12px}
+  .intro {padding-top:27px}
+  .action {font-size:10px; padding:10px 12px; letter-spacing:.12em; gap:8px; flex:1}
+  .actions {gap:9px}
+  .eyebrow {font-size:10px; letter-spacing:.17em}
+  .twins {grid-template-columns:1fr; gap:19px}
+  #watch span {width:58px; height:58px}
+  #watch svg {width:20px}
+  .frame {padding:4px}
+  .score-top {width:calc(100% + 24px); margin:19px -12px; overflow:hidden}
+  .score-top img {width:162%; max-width:none; margin-left:-31%}
+  .tracklist button {padding:8px; min-height:52px}
+  .tracklist b {font-size:19px}
+  .player p {min-height:auto}
+  dl div {grid-template-columns:79px 1fr}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html {scroll-behavior:smooth}
+  .action,button,.locations img {transition:color .2s, background-color .2s, opacity .2s, border-color .2s}
+}
+</style>
+</head>
+<body id="top">
+<nav aria-label="Contents">
+  <a class="brand" href="#top" aria-label="Hollowmere, back to top"><i class="star"></i> Hollowmere</a>
+  <div><a href="#trailer">Film</a><a href="#chapters">House</a><a href="#score">Score</a><a href="#play">Play</a></div>
+</nav>
+<main>
+<h1><img src="media/cover.png" alt="Hollowmere 3.0 · The Water Count. Survival horror for Game Boy Advance."></h1>
+<div class="intro">
+  <blockquote>“Evie. Don’t let them take me down to the water.”</blockquote>
+  <span class="tag">The last letter &nbsp; ◆ &nbsp; March 1958</span>
+  <p class="lead">Your brother Thomas went to Hollowmere for the water cure. In September, a solicitor wrote to say the sanatorium had closed. All the patients had been sent home. Thomas never came back.</p>
+  <div class="actions">
+    <a class="action fill" href="#trailer"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1L15 8 3 15Z"/></svg> Trailer &nbsp; 1:05</a>
+    <a class="action" href="#score"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M0 6h2v4H0zm3-3h2v10H3zm4-3h2v16H7zm4 4h2v8h-2zm3 2h2v4h-2z"/></svg> Hear the score</a>
+  </div>
+</div>
+<section id="trailer" aria-labelledby="film-title">
+  <div class="eyebrow">Autumn &nbsp; ◆ &nbsp; 1958</div>
+  <h2 class="center" id="film-title">One window still lit</h2>
+  <p class="lead">Tonight you borrow a rowboat and a flashlight. From the middle of the lake you can see a single light high under the roof.</p>
+  <div class="inset">
+    <div class="frame">
+      <div class="film">
+        <video controls playsinline preload="none" aria-label="Hollowmere 3.0 gameplay trailer" aria-describedby="warning" poster="media/stills/pursuit.png" src="media/trailer.mp4"></video>
+        <button id="watch" hidden aria-label="Play trailer with sound"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 0L15 8 2 16Z"/></svg></span>Play trailer</button>
+      </div>
+    </div>
+    <p id="warning" class="film-meta"><span class="caps">01:05 &nbsp; · &nbsp; Stereo &nbsp; · &nbsp; CC &nbsp; · &nbsp; mGBA</span>Flashing lights, sudden sounds and a brief pursuit.</p>
+    <details><summary>Follow the trailer in words</summary>
+      <p>Moonlight falls across the island. A music box plays beneath the rain. In the hall, Evie walks towards a brass clock. Two strikes. In the cellar the tune gives way to the hum of pipes and a generator. Upstairs, she passes between iron beds. A cot stands empty. The attic opens onto an aisle of red carpet and coloured glass. A figure with a lantern runs towards her. The picture cuts to the window, then to black.</p>
+    </details>
+  </div>
+</section>
+<section id="chapters" aria-labelledby="house-title">
+  <div class="eyebrow">Four chapters &nbsp; ◆ &nbsp; Two endings</div>
+  <h2 class="center" id="house-title">Inside Hollowmere</h2>
+  <p class="lead">Choose a chapter to see its rooms and hear what waits there.</p>
+  <div class="locations" role="group" aria-label="Choose a chapter">
+    <button aria-pressed="true" aria-controls="rooms"><img src="media/stills/chapter-1.png" alt="I · The House"></button>
+    <button aria-pressed="false" aria-controls="rooms"><img src="media/stills/chapter-2.png" alt="II · Beneath"></button>
+    <button aria-pressed="false" aria-controls="rooms"><img src="media/stills/chapter-3.png" alt="III · The Wards"></button>
+    <button aria-pressed="false" aria-controls="rooms"><img src="media/stills/chapter-4.png" alt="IV · The Chapel"></button>
+  </div>
+  <div id="rooms" aria-live="polite">
+    <article>
+      <div class="twins">
+        <img src="media/stills/library.png" alt="A red tablecloth in the library, pines beyond the glass">
+        <img src="media/stills/clock.png" alt="A brass clock face at ten past two">
+      </div>
+      <div class="caption">
+        <h3>I · The House</h3>
+        <p>Rain on the glass. A little tune at the foot of the stairs. The clock reads ten past two.</p>
+        <button class="action" data-track="2">▶ &nbsp; The House</button>
+      </div>
+    </article>
+    <article>
+      <div class="twins">
+        <img src="media/stills/passage.png" alt="Pale light between stone arches">
+        <img src="media/stills/spring.png" alt="A red chest in a dark chamber">
+      </div>
+      <div class="caption">
+        <h3>II · Beneath</h3>
+        <p>The music stops at the stairs. Copper pipes hold a note long after the last footstep fades.</p>
+        <button class="action" data-track="3">▶ &nbsp; Beneath</button>
+      </div>
+    </article>
+    <article>
+      <div class="twins">
+        <img src="media/stills/ward.png" alt="Iron bed frames in front of a cold window">
+        <img src="media/stills/nursery.png" alt="The empty cot in the nursery">
+      </div>
+      <div class="caption">
+        <h3>III · The Wards</h3>
+        <p>On the other side of the curtains, a piano plays backwards. The box is somewhere close.</p>
+        <button class="action" data-track="4">▶ &nbsp; The Empty Cot</button>
+      </div>
+    </article>
+    <article>
+      <div class="twins">
+        <img src="media/stills/nave.png" alt="Rows of pews along the red aisle">
+        <img src="media/stills/east.png" alt="Blue stained glass framed by stone ribs">
+      </div>
+      <div class="caption">
+        <h3>IV · The Chapel</h3>
+        <p>Under the eaves, the harmonium draws breath. Someone at the altar is counting.</p>
+        <button class="action" data-track="6">▶ &nbsp; Vespers</button>
+      </div>
+    </article>
+  </div>
+</section>
+<section aria-labelledby="sister-title">
+  <div class="eyebrow">On her rounds</div>
+  <h2 class="center" id="sister-title">The Night Sister</h2>
+  <p class="lead">Your beam reaches the end of the corridor. So does her gaze. Run and she’ll hear you. Give her a fire to tend and you might get past.</p>
+  <div class="twins">
+    <figure>
+      <img src="media/stills/door.png" data-loop="media/door.gif" alt="The Night Sister comes through a door with a lit lantern">
+      <figcaption><strong>A door buys you seconds.</strong> When she loses sight of you, she searches the last place she saw you.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/stills/hearth.png" data-loop="media/fire.gif" alt="The Sister kneels by the hearth until the fire dies">
+      <figcaption><strong>A fire buys you longer.</strong> The Sister sets down her lantern and stays until the hearth is cold.</figcaption>
+    </figure>
+  </div>
+  <button type="button" id="motion" hidden>Animate scenes</button>
+  <details>
+    <summary>See the view from a hiding place</summary>
+    <div class="twins"><img src="media/stills/hide.png" alt="A wardrobe door with a prompt to hide"><img src="media/stills/slats.png" alt="The narrow view through the wooden slats"></div>
+  </details>
+</section>
+<section id="score" aria-labelledby="score-title">
+  <div class="eyebrow">The listening room &nbsp; ◆ &nbsp; Previews</div>
+  <h2 id="score-title" class="score-top"><img src="media/score.png" alt="The Water Count · Original score · Full edition 9 tracks, 8 minutes 21 seconds"></h2>
+  <p class="lead"><em>D, F, E.</em> The last tooth of the box catches a little late. Three beats later, something answers a semitone higher.</p>
+  <div class="score-wrap">
+    <div class="player">
+      <img id="art" src="media/stills/glass.png" alt="">
+      <div aria-live="polite">
+        <span class="tag" id="counter">Track 01 of 09 &nbsp; · &nbsp; Preview</span>
+        <h3 id="now">The Water Count</h3>
+      </div>
+      <p id="note">A little metal comb against the storm.</p>
+      <audio id="audio" controls preload="none" src="media/sound/01.mp3" aria-labelledby="now"></audio>
+    </div>
+    <ol class="tracklist" aria-label="Stereo soundtrack previews">
+      <li><button data-src="media/sound/01.mp3" data-art="media/stills/glass.png"
+        data-note="A little metal comb against the storm." aria-current="true">
+        <span class="num">01</span><b>The Water Count</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/02.mp3" data-art="media/stills/gallery.png"
+        data-note="Bowed strings rising out of the lake." aria-current="false">
+        <span class="num">02</span><b>The Crossing</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/03.mp3" data-art="media/stills/dining.png"
+        data-note="A music box just to the right, with rain behind it." aria-current="false">
+        <span class="num">03</span><b>The House</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/04.mp3" data-art="media/stills/passage.png"
+        data-note="Pipework taking the place of the piano." aria-current="false">
+        <span class="num">04</span><b>Beneath</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/05.mp3" data-art="media/stills/nursery.png"
+        data-note="Piano notes swelling towards the box." aria-current="false">
+        <span class="num">05</span><b>The Empty Cot</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/06.mp3" data-art="media/stills/chase.png"
+        data-note="The pulse that follows the Sister into a chase." aria-current="false">
+        <span class="num">06</span><b>Rounds</b><span class="time">0:16</span>
+      </button></li>
+      <li><button data-src="media/sound/07.mp3" data-art="media/stills/altar.png"
+        data-note="A harmonium leaving space for the count." aria-current="false">
+        <span class="num">07</span><b>Vespers</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/08.mp3" data-art="media/stills/clock.png"
+        data-note="The three notes returning on a lone piano." aria-current="false">
+        <span class="num">08</span><b>The Little Bell</b><span class="time">0:18</span>
+      </button></li>
+      <li><button data-src="media/sound/09.mp3" data-art="media/stills/east.png"
+        data-note="The opening figure returning on piano and strings." aria-current="false">
+        <span class="num">09</span><b>West</b><span class="time">0:18</span>
+      </button></li>
+    </ol>
+  </div>
+  <p class="help">Choose any track for a short stereo excerpt. The title runs as you hear it in the game. The other pieces were recorded from the cartridge mixer in mGBA with movement and random events held back.</p>
+  <p class="help" id="error" role="alert" hidden>Playback is unavailable in this viewer. Open the saved HTML file in a browser with media support.</p>
+</section>
+<section aria-labelledby="letter-title">
+  <div class="eyebrow">Evie’s journal &nbsp; ◆ &nbsp; 01–12</div>
+  <h2 class="center" id="letter-title">What Thomas left behind</h2>
+  <p class="lead">Every room you visit fills in another piece of the map. Every scrap of paper goes into Evie’s journal. Twelve notes tell the whole story.</p>
+  <div class="triptych">
+    <figure><img src="media/stills/map.png" alt="Map of the ground floor"><figcaption>Rooms you’ve cleared</figcaption></figure>
+    <figure><img src="media/stills/journal.png" alt="Journal with three notes collected"><figcaption>Three notes found</figcaption></figure>
+    <figure><img src="media/stills/pause.png" alt="Pause page with an objective and battery level"><figcaption>Your next step</figcaption></figure>
+  </div>
+  <details>
+    <summary>Open the ledger and an unsent letter</summary>
+    <div class="twins">
+      <img src="media/stills/ledger.png" alt="The housekeeper describes how the Sister puts out a fire">
+      <img src="media/stills/letter.png" alt="Thomas writes to Evie about the night visits and the counting">
+    </div>
+  </details>
+</section>
+<section id="play" aria-labelledby="play-title">
+  <div class="eyebrow">Game Boy Advance &nbsp; ◆ &nbsp; 3.0</div>
+  <h2 class="center" id="play-title">Before you cross</h2>
+  <p class="lead">Open the 3.0 ROM in a GBA emulator and select <strong>New Game</strong>. Headphones help you place sounds. To follow them with the volume down, choose <strong>Options → Sound cues → Captions</strong>.</p>
+  <div class="triptych">
+    <figure><img src="media/stills/options.png" alt="Sound cues set to Captions"><figcaption>Keep captions on even at Mute.</figcaption></figure>
+    <figure><img src="media/stills/cue-east.png" alt="A left arrow and the words Music box"><figcaption>Locate the music box by the stairs.</figcaption></figure>
+    <figure><img src="media/stills/cue-attic.png" alt="The words One. Two. Three. with a right arrow"><figcaption>Follow the counting under the eaves.</figcaption></figure>
+  </div>
+  <dl>
+    <div><dt>D-PAD</dt><dd>Walk and turn</dd></div>
+    <div><dt>L &nbsp; / &nbsp; R</dt><dd>Step sideways</dd></div>
+    <div><dt>A</dt><dd>Open, take, read or hide</dd></div>
+    <div><dt>HOLD B</dt><dd>Run</dd></div>
+    <div><dt>SELECT</dt><dd>Flashlight · Hold for map</dd></div>
+    <div><dt>START</dt><dd>Pause, journal and options</dd></div>
+  </dl>
+  <p class="help">Back up your battery save before changing builds. The game includes flashing lights, sudden sounds and a jump scare. This version was tested in emulators. The public release may be earlier than 3.0.</p>
+  <div class="actions"><a class="action" href="https://github.com/PowerBeef/hollowmere">Project on GitHub ↗</a><a class="action" href="https://github.com/PowerBeef/hollowmere/releases/latest">Public release ↗</a></div>
+</section>
+</main>
+<footer>
+  <div>Hollowmere &nbsp; · &nbsp; Directed by PowerBeef &nbsp; · &nbsp; MIT</div>
+  <div>Staged gameplay captured in mGBA &nbsp; · &nbsp; Original game audio</div>
+  <a href="#top">Back to the lake ↑</a>
+</footer>
+<script>
+const $ = selector => document.querySelector(selector);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const video = $('video'), audio = $('#audio'), watch = $('#watch'), error = $('#error');
+const tracks = all('.tracklist button'), rooms = all('#rooms article'), cards = all('.locations button');
+const samples = all('[data-track]');
+let selected = 0;
+function start(player) {
+  error.hidden = true;
+  (player === video ? audio : video).pause();
+  player.play().catch(e => {
+    if (e.name !== 'AbortError') error.hidden = false;
+  });
+}
+function updateControls() {
+  tracks.forEach((track,i) => {
+    const active = i === selected;
+    track.setAttribute('aria-current',String(active));
+    const playing = active && !audio.paused;
+    track.querySelector('.num').textContent = playing ? 'Ⅱ' : String(i+1).padStart(2,'0');
+    track.setAttribute('aria-label',(playing ? 'Pause ' : 'Play ') + track.querySelector('b').textContent);
+  });
+  samples.forEach(button => {
+    const i = Number(button.dataset.track);
+    const playing = i === selected && !audio.paused;
+    const name = tracks[i].querySelector('b').textContent;
+    button.textContent = playing ? 'Ⅱ  Pause' : '▶  ' + name;
+    button.setAttribute('aria-label',(playing ? 'Pause ' : 'Play ') + name);
+  });
+}
+function choose(i) {
+  if (i === selected && !audio.paused) {
+    audio.pause();
+    return;
+  }
+  if (i !== selected) {
+    audio.pause();
+    selected = i;
+    const track = tracks[i];
+    audio.src = track.dataset.src;
+    $('#art').src = track.dataset.art;
+    $('#now').textContent = track.querySelector('b').textContent;
+    $('#note').textContent = track.dataset.note;
+    $('#counter').textContent = 'Track 0' + (i+1) + ' of 09  ·  Preview';
+    updateControls();
+  }
+  if (audio.ended) audio.currentTime = 0;
+  start(audio);
+}
+function chapter(i) {
+  cards.forEach((card,n) => {
+    card.setAttribute('aria-pressed',String(i === n));
+    rooms[n].hidden = i !== n;
+  });
+}
+cards.forEach((card,i) => card.addEventListener('click',() => {
+  if (card.getAttribute('aria-pressed') !== 'true') audio.pause();
+  chapter(i);
+}));
+tracks.forEach((track,i) => track.addEventListener('click',() => choose(i)));
+samples.forEach(button => button.addEventListener('click',() => choose(Number(button.dataset.track))));
+watch.hidden = false;
+watch.addEventListener('click',() => { watch.hidden = true; video.focus(); start(video); });
+video.addEventListener('play',() => { watch.hidden = true; audio.pause(); });
+video.addEventListener('ended',() => { watch.hidden = false; });
+audio.addEventListener('play',() => { video.pause(); updateControls(); });
+audio.addEventListener('pause',updateControls);
+audio.addEventListener('ended',updateControls);
+chapter(0);
+updateControls();
+
+const motion = $('#motion'), loops = all('[data-loop]');
+const stills = loops.map(img => img.src);
+const preference = matchMedia('(prefers-reduced-motion: reduce)');
+let animated = false;
+function animate(on) {
+  animated = on;
+  loops.forEach((img,i) => { img.src = on ? img.dataset.loop : stills[i]; });
+  motion.textContent = on ? 'Show still frames' : 'Animate scenes';
+}
+motion.hidden = false;
+motion.addEventListener('click',() => animate(!animated));
+animate(!preference.matches);
+preference.addEventListener('change',e => animate(!e.matches));
+// Keep captions available over file:// without a separate network request.
+if (window.VTTCue && video.addTextTrack) {
+  const en = video.addTextTrack('captions','English','en');
+  en.mode = 'hidden';
+  const cues = [
+    [0.6,4.7,'[Rain over the lake. A music box begins.]'],
+    [5.2,9.4,'[Low strings and piano beneath the tune.]'],
+    [10.7,15.5,'[Footsteps in the hall. The music box grows nearer.]'],
+    [18.0,20.1,'[The clock strikes.]'],
+    [20.5,22.6,'[A second strike rings out.]'],
+    [23.2,27.2,'[Footsteps echo under the stone arches.]'],
+    [28.4,32.6,'[A motor hums in the cellar.]'],
+    [33.3,37.1,'[A piano note swells backwards.]'],
+    [38.1,42.9,'[The music box plays by the cot.]'],
+    [44.1,48.8,'[A voice counts under the eaves.]'],
+    [49.7,54.9,'[Footsteps on the chapel floor.]'],
+    [56.6,59.1,'[Quick footsteps. The strings pulse.]'],
+    [59.8,63.1,'[The sound of the chapel fades.]']
+  ];
+  for (const cue of cues) en.addCue(new VTTCue(...cue));
+  en.mode = 'disabled';
+}
+</script>
+</body>
+</html>

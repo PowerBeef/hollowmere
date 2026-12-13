@@ -1,258 +1,240 @@
-<div align="center">
+<h1 align="center"><img src="docs/v3.0.0/media/cover.png" width="100%" alt="Hollowmere 3.0 · The Water Count — First-person survival horror for Game Boy Advance"></h1>
 
-# Hollowmere
+<p align="center">
+  <a href="#trailer"><b>Watch the trailer</b></a> &nbsp; ✦ &nbsp;
+  <a href="#the-house">Explore the house</a> &nbsp; ✦ &nbsp;
+  <a href="#the-score">Hear the score</a> &nbsp; ✦ &nbsp;
+  <a href="#play-it">Play</a> &nbsp; ✦ &nbsp;
+  <a href="#the-engine">Engine</a>
+</p>
 
-**First-person survival horror for the Game Boy Advance**
+<p align="center"><i>“Evie. Don’t let them take me down to the water.”</i><br>
+<sub>THE LAST LETTER &nbsp; ◆ &nbsp; MARCH 1958</sub></p>
 
-[**Latest public release**](https://github.com/PowerBeef/hollowmere/releases/latest) · [3.0 notes](docs/releases/v3.0.0.md) · [Controls](#play-it) · [Build your own game](#build-your-own-game)
+**Autumn, 1958.** Your brother Thomas went to Hollowmere for the water cure. In September, a solicitor wrote to say the sanatorium had closed and all the patients had been sent home. Thomas never came back.
 
-<img src="docs/v3.0.0/title.png" width="600" alt="Hollowmere, a moonlit sanatorium seen from the lake">
+Tonight you borrow a rowboat and a flashlight. From the middle of the lake you can see a single light high under the roof.
 
-*Four chapters. One flashlight. Something in the house that follows the light.*
+## Trailer
 
-</div>
+<p align="center">
+  <a href="docs/v3.0.0/media/trailer.mp4?raw=true">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.0.0/media/stills/gallery.png">
+      <img src="docs/v3.0.0/media/walk.gif" width="840" alt="A walk from the hall clock to the vaulted cellar, the wards and a pursuit in the chapel. Open the full trailer with sound.">
+    </picture>
+  </a><br>
+  <a href="docs/v3.0.0/media/trailer.mp4?raw=true"><b>▶ &nbsp; The Water Count &nbsp; · &nbsp; Full trailer</b> &nbsp; · &nbsp; 1:05 &nbsp; · &nbsp; Stereo</a>
+</p>
 
-## Hollowmere 3.0 · The Water Count
+<details>
+<summary>Watch here in viewers that support video</summary>
+<video controls playsinline preload="none" width="100%" poster="docs/v3.0.0/media/stills/pursuit.png" src="docs/v3.0.0/media/trailer.mp4">
+  <a href="docs/v3.0.0/media/trailer.mp4?raw=true">Open the MP4 trailer</a>
+</video>
+</details>
 
-*One. Two. Three.* Sister Hollis counts as the children go under. In the silence that follows, the water counts back.
+The silent loop above is a shorter cut. The full trailer contains flashing lights, sudden sounds and a brief pursuit. For the full presentation, open [**docs/v3.0.0/index.html**](docs/v3.0.0/index.html) in a browser from an extracted copy of the project. The trailer, gallery and nine music previews play offline.
 
-Listen for three notes on the title screen. You’ll hear them on the teeth of a music box, in the piano upstairs and, eventually, in the chapel. Turn in the hall and the box stays where it is. When the Sister sees you, the strings pick up her pace.
+## The house
 
-| The house | Sound cues |
+| I &nbsp; · &nbsp; The House | II &nbsp; · &nbsp; Beneath |
 |:---:|:---:|
-| ![The long ground-floor corridor](docs/v3.0.0/gallery.png) | ![The music box can be heard to the left of Evie](docs/v3.0.0/cue.png) |
+| ![The library with its red carpet and lake windows](docs/v3.0.0/media/stills/library.png) | ![A caged light in the cellar vaults](docs/v3.0.0/media/stills/passage.png) |
+| ![Brass clock face in its oak case](docs/v3.0.0/media/stills/clock.png) | ![A red chest in a stone chamber](docs/v3.0.0/media/stills/spring.png) |
+| *The clock reads ten past two. It strikes twice.* | *The music stops at the stairs. The pipes hold a note.* |
+| **III &nbsp; · &nbsp; The Wards** | **IV &nbsp; · &nbsp; The Chapel** |
+| ![Rows of iron beds in front of a cold window](docs/v3.0.0/media/stills/ward.png) | ![The red aisle under the chapel ribs](docs/v3.0.0/media/stills/nave.png) |
+| ![An empty nursery cot under a hanging light](docs/v3.0.0/media/stills/nursery.png) | ![Blue stained glass along the east wall](docs/v3.0.0/media/stills/east.png) |
+| *A piano sounds backwards. A little box plays in the nursery.* | *Someone at the far end of the aisle is counting.* |
 
-**Options → Sound cues → Captions** adds directions for the box, the phone, the hall clock, whispers, counting and wet footsteps. Play with headphones or use the captions with the volume at **Mute**. The game remembers both settings.
+<details>
+<summary>View the four illustrated chapter cards</summary>
 
-[Sound and design review](docs/v3.0.0/README.md) · [Record the nine soundtrack pieces](docs/v3.0.0/README.md#listening-edition)
-
-## Inside Hollowmere 2.1.1
-
-Follow the red carpet to the chapel window. Back downstairs, the hall clock is stuck at ten past two. Through the drawing room curtains you can see the pines across the lake.
-
-<div align="center">
-<img src="docs/v2.1.1/walk.gif" width="720" alt="Gameplay moving through the chapel, approaching the hall clock and curtains, crossing the cellar and entering the ward">
-</div>
-
-The new interiors combine textured 3D furniture, carved stonework and light from stained glass. The game adjusts detail as you move. The clip above shows the running GBA renderer in mGBA with the HUD hidden.
-
-### From the original rooms to the rebuilt house
-
-Each pair uses the same camera position and direction. Click a frame to see it on its own.
-
-| v1.3.1 | **v2.1.1** |
+| I · The House | II · Beneath |
 |:---:|:---:|
-| ![Original library with dark shelves](docs/v2.1.1/library-1.png) | ![Library with a lake view between the shelves](docs/v2.1.1/library-2.png) |
-| ![Original cellar passage](docs/v2.1.1/passage-1.png) | ![Cellar with stone vaults and caged lamps](docs/v2.1.1/passage-2.png) |
-| ![Original upstairs ward](docs/v2.1.1/ward-1.png) | ![Ward with folded curtains and cold light between the beds](docs/v2.1.1/ward-2.png) |
-| ![Original altar and chapel wall](docs/v2.1.1/altar-1.png) | ![Embroidered altar cloth under the new stained glass](docs/v2.1.1/altar-2.png) |
+| ![I — The hall clock](docs/v3.0.0/media/stills/chapter-1.png) | ![II — A red valve](docs/v3.0.0/media/stills/chapter-2.png) |
+| ![III — A brass key](docs/v3.0.0/media/stills/chapter-3.png) | ![IV — A lantern](docs/v3.0.0/media/stills/chapter-4.png) |
 
-[Explore the Blender scenes](docs/atlas/README.md#editing-the-art) · [Object checks and performance](docs/details/README.md) · [Engine architecture](docs/ENGINE.md) · [Making a game](docs/MAKING_A_GAME.md) · [Changelog](CHANGELOG.md)
-
-## The game
-
-*Autumn, 1958.* Your brother Thomas was sent to Hollowmere, a private sanatorium on an island in a cold, black lake, for "the water cure". His letters grew shorter, then stopped. One night you row across the lake alone. The house is dark — all but one window, high up under the roof.
-
-Explore the manor floor by floor and piece together what happened from the notes left behind. You have no weapon. You have a flashlight, and you are not alone.
+</details>
 
 ### The Night Sister
 
-She walks the house at night with a lantern, and she is drawn to light and noise.
-
-- **She sees.** Your flashlight shows you the way and shows her where you are.
-- **She hears.** Running is fast and loud, and she hears it from five tiles away.
-- **She remembers.** Lose her and she goes to where she last saw you, and searches the room.
-- **She opens doors.** A closed door buys you a moment. No more.
-- **She cannot leave a fire burning.** Light a hearth and she will come to it, kneel, and stay until it is cold.
+Your beam reaches the end of a corridor. So does her gaze. Run and she can follow the noise. Break her line of sight and she’ll search the last place she saw you.
 
 <table>
 <tr>
-<td><img src="docs/media/door.gif" alt="The Night Sister opens the drawing room door and comes in"></td>
-<td><img src="docs/media/fire.gif" alt="The Night Sister kneels to the drawing room fire until it is out"></td>
+<td width="50%"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.0.0/media/stills/door.png"><img src="docs/v3.0.0/media/door.gif" alt="The Night Sister opens the door and brings her lantern through"></picture></td>
+<td width="50%"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.0.0/media/stills/hearth.png"><img src="docs/v3.0.0/media/fire.gif" alt="The Sister kneels by a ward fireplace until the last flame goes out"></picture></td>
+</tr>
+<tr>
+<td><b>A door buys you seconds.</b> Slip into a wardrobe and watch through the slats.</td>
+<td><b>A fire buys you longer.</b> She’ll put down her lantern and stay until the hearth is cold.</td>
 </tr>
 </table>
 
-Hide in a wardrobe and watch her through the slats. Hold still in the dark. Keep your light low, and never let her count you.
+<p align="center"><img src="docs/v3.0.0/media/sister.png" width="100%" alt="Six moments in the Sister’s rounds, from tending a hearth to closing the distance"></p>
 
-### Exploring the house
+### What Thomas left behind
 
-The map fills in as you explore the manor, cellars, wards and attic chapel. Your journal keeps the notes you find. Spare batteries keep the flashlight alive, and a box of matches lets you draw the Sister away from your route. Checkpoints save to cartridge SRAM.
+The map fills in as you walk. Check the objective when you lose your bearings. Evie keeps the papers she finds in her journal. There are **twelve notes** and **two endings**.
 
-| Map | Journal |
+| The ground floor | Evie’s journal |
 |:---:|:---:|
-| ![The map screen](docs/media/map.png) | ![Reading a note](docs/media/note.png) |
+| ![Ground floor map with a key for items, cleared rooms and locked doors](docs/v3.0.0/media/stills/map.png) | ![Three entries in the journal, with Letter to Evie selected](docs/v3.0.0/media/stills/journal.png) |
 
-### Play it
+<details>
+<summary>Read the first pages of the ledger and an unsent letter</summary>
 
-1. Download the ROM from [the latest public release](https://github.com/PowerBeef/hollowmere/releases/latest) or use the cartridge included with your build.
-2. Open `Hollowmere.gba` in [mGBA](https://mgba.io) or another GBA emulator. Use **New Game** for the complete story.
-3. If upgrading, back up your battery save first. Keep its name paired with the ROM or import it through your emulator. Use **Continue** to load a checkpoint. Emulator save states can depend on the exact build.
+| The housekeeper | Thomas |
+|:---:|:---:|
+| ![The housekeeper describes the last boat and a fire left burning](docs/v3.0.0/media/stills/ledger.png) | ![Thomas writes that his cough is worse and the Sister counts the patients at night](docs/v3.0.0/media/stills/letter.png) |
 
-The game includes flashing lights and a jump scare. Headphones help you hear which way the Sister is walking. Physical hardware testing is still open. [Share your results](https://github.com/PowerBeef/hollowmere/issues).
+</details>
 
-| Button | Action |
+## The score
+
+<img src="docs/v3.0.0/media/score.png" width="100%" alt="The Water Count · Original score · Nine tracks · Full listening edition 8 minutes 21 seconds">
+
+*D, F, E.* The last tooth of the music box catches a little late. Three beats later, something answers a semitone higher. You’ll hear that exchange travel from the title screen to the chapel.
+
+**Select a track for a stereo excerpt.** The recordings come from the GBA mixer in mGBA. The first runs over the title screen. The others isolate the arrangements so you can hear details that footsteps or a closing door might cover.
+
+| &nbsp; | Preview | Listen for |
+|---:|:---|:---|
+| 01 | [▶ The Water Count](docs/v3.0.0/media/sound/01.mp3?raw=true) | A little metal comb against the storm. |
+| 02 | [▶ The Crossing](docs/v3.0.0/media/sound/02.mp3?raw=true) | Bowed strings rising out of the lake. |
+| 03 | [▶ The House](docs/v3.0.0/media/sound/03.mp3?raw=true) | A music box just to the right, with rain behind it. |
+| 04 | [▶ Beneath](docs/v3.0.0/media/sound/04.mp3?raw=true) | Pipework taking the place of the piano. |
+| 05 | [▶ The Empty Cot](docs/v3.0.0/media/sound/05.mp3?raw=true) | Piano notes swelling towards the box. |
+| 06 | [▶ Rounds](docs/v3.0.0/media/sound/06.mp3?raw=true) | The pulse that follows the Sister into a chase. |
+| 07 | [▶ Vespers](docs/v3.0.0/media/sound/07.mp3?raw=true) | A harmonium leaving space for the count. |
+| 08 | [▶ The Little Bell](docs/v3.0.0/media/sound/08.mp3?raw=true) | The three notes returning on a lone piano. |
+| 09 | [▶ West](docs/v3.0.0/media/sound/09.mp3?raw=true) | The opening figure returning on piano and strings. |
+
+<details>
+<summary>Stereo players and direct audio links</summary>
+<p><b>01 &nbsp; The Water Count</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="The Water Count" src="docs/v3.0.0/media/sound/01.mp3"><a href="docs/v3.0.0/media/sound/01.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>02 &nbsp; The Crossing</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="The Crossing" src="docs/v3.0.0/media/sound/02.mp3"><a href="docs/v3.0.0/media/sound/02.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>03 &nbsp; The House</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="The House" src="docs/v3.0.0/media/sound/03.mp3"><a href="docs/v3.0.0/media/sound/03.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>04 &nbsp; Beneath</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="Beneath" src="docs/v3.0.0/media/sound/04.mp3"><a href="docs/v3.0.0/media/sound/04.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>05 &nbsp; The Empty Cot</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="The Empty Cot" src="docs/v3.0.0/media/sound/05.mp3"><a href="docs/v3.0.0/media/sound/05.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>06 &nbsp; Rounds</b> &nbsp; · &nbsp; 0:16<br><audio controls preload="none" aria-label="Rounds" src="docs/v3.0.0/media/sound/06.mp3"><a href="docs/v3.0.0/media/sound/06.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>07 &nbsp; Vespers</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="Vespers" src="docs/v3.0.0/media/sound/07.mp3"><a href="docs/v3.0.0/media/sound/07.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>08 &nbsp; The Little Bell</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="The Little Bell" src="docs/v3.0.0/media/sound/08.mp3"><a href="docs/v3.0.0/media/sound/08.mp3?raw=true">Listen to the excerpt</a></audio></p>
+<p><b>09 &nbsp; West</b> &nbsp; · &nbsp; 0:18<br><audio controls preload="none" aria-label="West" src="docs/v3.0.0/media/sound/09.mp3"><a href="docs/v3.0.0/media/sound/09.mp3?raw=true">Listen to the excerpt</a></audio></p>
+</details>
+
+[How the score follows Evie](docs/v3.0.0/README.md) · [Record the full listening edition](docs/v3.0.0/README.md#listening-edition)
+
+### Play by ear or by sight
+
+Turn around in the hall. The music box stays where it is. The sound shifts from one ear to the other and the caption changes direction. Wet steps take priority when the Sister is near.
+
+| Facing the stairs | Looking back |
+|:---:|:---:|
+| ![Music box caption points left](docs/v3.0.0/media/stills/cue-east.png) | ![Music box caption points right](docs/v3.0.0/media/stills/cue-west.png) |
+
+Choose **Options → Sound cues → Captions** to follow the clock, music box, telephone, whispers, counting and wet footsteps. Captions still work with volume set to **Mute**. Both choices persist when you switch off the game.
+
+## Play it
+
+| Start on the lake | Choose how to listen |
+|:---:|:---:|
+| ![3.0 title screen with the island and the rowboat](docs/v3.0.0/media/stills/title.png) | ![3.0 options showing the Sound cues setting](docs/v3.0.0/media/stills/options.png) |
+
+1. For **3.0**, open the ROM supplied with this build or [build it from source](#building). The [latest public release](https://github.com/PowerBeef/hollowmere/releases/latest) may be an earlier version.
+2. Load the `.gba` file in [mGBA](https://mgba.io/) or another GBA emulator. Choose **New Game** to hear the crossing and begin the story.
+3. To carry on from an older build, back up your **battery save** first. Pair its name with the new ROM or import the SRAM file in your emulator, then select **Continue**. Save states can depend on the exact ROM.
+
+The game includes flashing lights, sudden sounds and a jump scare. The 3.0 build has been tested in emulators. Testing on a physical Game Boy Advance and in Delta on iOS is still open. [Report a problem](https://github.com/PowerBeef/hollowmere/issues).
+
+| Button | Default controls |
 |---|---|
-| D-pad | Walk / turn |
-| L / R | Step sideways. With alternate controls hold L and press Left or Right. R runs. |
-| A | Open, take, read, hide |
-| B (hold) | Run — she hears it |
-| SELECT | Flashlight on / off (hold: map) |
-| START | Pause, map, journal, options |
+| D-pad | Walk and turn |
+| L / R | Step sideways |
+| A | Open, take, read, light a hearth or hide |
+| Hold B | Run |
+| SELECT | Tap for the flashlight, hold for the map |
+| START | Pause, check the objective, read the journal or change options |
 
-An alternative layout (B for the light, R to run, SELECT for the map) is in the options.
-
----
+**Alternate layout** assigns the flashlight to **B**, running to **R** and the map to **SELECT**. Hold **L** and press **Left** or **Right** to step sideways.
 
 ## The engine
 
-Everything above is drawn by the Hollowmere Engine: a software renderer for the GBA's 240×160 bitmap mode, with the systems a first-person game needs around it. It is separate from the game, MIT licensed, and comes with the tools that make its content and the tests that keep it honest.
+Hollowmere draws its world in software on the Game Boy Advance. A raycaster draws the rooms at 240 columns across. Textured meshes give the furniture depth and let doors swing on their hinges. The renderer uses the rows hidden by the cinema bars for its depth buffer, lighting tables and projection work.
 
-**What you get**
+The cartridge mixes ten stereo voices. The music box, piano and harmonium can play live note sequences. Longer arrangements share a single voice, leaving room for the sounds that tell you where to go.
 
-- **Room layout.** Walls sit on the edges of a grid, so rooms share thin walls the way real ones do, with doorways, arches and windows you can see through, three deep. Rooms are two tiles tall, with textured floors and ceilings.
-- **Real 3D objects.** Furniture, props and door leaves are textured polygon meshes, depth-sorted and clipped against the walls. Doors swing on their hinges.
-- **Light as a game mechanic.** A flashlight cone, a light level per cell, and lights that flicker, pulse, burn like a fire and go out, switched by scripts or by the game's own rules.
-- **Sound in space.** Ten stereo voices share a mixer with positional sound, a live note sequencer and long chapter arrangements.
-- **Scripted events.** A small bytecode machine runs eight scripts at once: doors, lights, sounds, messages, the enemy, cutscenes.
-- **The rest of a game.** Collision, line of sight, locks and keys, triggers and pickups, a HUD, map data, and saves that survive a power cut.
-- **Adaptive detail.** The target is three LCD refreshes per frame. Dense furniture and close pursuits can exceed that budget.
+<details>
+<summary>Look inside the cartridge and see the test results</summary>
+
+| 3.0 measurement | Result |
+|---|---|
+| ROM size | 26,638,080 bytes of 32 MiB |
+| Standard benchmark | 19.8 fps average across 14 views in mGBA |
+| Close pursuit in the chapel | 13.8 fps average over 31 displayed frames |
+| Sound bank | 89 waveforms, 14 seamless loops, 8 floor materials with 3 steps each |
+| Art checks | 32 room positions, 236 prop checks, 39 door textures and 22 curtain placements |
+
+The full view sweep checks for undrawn pixels in 20,280 positions at three detail levels. The harness also runs 48 regression checks and loads 43 damaged or unusual saves. The sound tests follow the mix from the title screen through a chase, check the direction of captions and verify silence after restarting on Mute.
+
+The renderer aims for one frame every three refreshes. A dense room or a close pursuit can take longer. A checkpoint replay also reached the opening of the ending in SkyEmu and NanoBoyAdvance. The campaign harness uses developer positioning for some interactions.
+
+[Architecture](docs/ENGINE.md) · [Harness and tools](docs/TOOLS.md) · [Test methods and limits](docs/v3.0.0/README.md#test-boundaries) · [Asset workflow](docs/atlas/README.md#editing-the-art) · [Engine limits](engine/src/limits.h)
+
+</details>
+
+### Building
+
+You’ll need an ARM GCC toolchain, Python 3.13 and the [pinned dependencies](requirements.txt). The exported art is included. You can build the game without Blender.
+
+```sh
+# Debian or Ubuntu with Python 3.13, from the project root
+sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi python3-venv
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+make assets
+make
+sha256sum -c game/release.sha256
+```
+
+This produces `hollowmere.gba`. Use the [documented toolchain versions](docs/TOOLS.md) for a byte-for-byte comparison.
+
+<details>
+<summary>Run the checks or regenerate the character art</summary>
+
+Install `libmgba-dev` for the headless test harness. The quick pass samples every twelfth view. The full pass runs the complete sweep.
+
+```sh
+make test-rom harness
+python3 engine/tools/check.py --quick
+make check
+```
+
+To redraw the Night Sister, install [the optional dependencies](requirements-optional.txt) and run `python3 game/content/sister/make.py`. The character rig is posed in Python and rendered at four sizes.
+
+</details>
 
 ### Build your own game
 
-<img src="docs/media/minimal.png" width="360" align="right" alt="The example game: a door in a lit room">
+<img src="docs/v3.0.0/media/stills/minimal.png" align="right" width="32%" alt="The example game running on the 3.0 engine, with one closed door and a key to find">
 
-A game is a folder: its C code, its content as Python, and four lines of `game.mk`. It includes one header of the engine, [`engine/src/game_api.h`](engine/src/game_api.h), and defines nine hooks (how to draw a frame, what a script's "enemy" operation means, whether a save is valid...).
-
-[`examples/minimal`](examples/minimal) is the smallest complete one: a lit room, a closet behind a door, a key. One 180-line C file and nine short content modules.
+Start with [the minimal game](examples/minimal). It has a room, a door and a key. Each game owns its content and implements nine hooks through [one engine header](engine/src/game_api.h).
 
 ```sh
-make GAME=examples/minimal assets all      # -> build/minimal/minimal.gba
+make GAME=examples/minimal assets all
 ```
 
-```c
-int main(void) {
-    engine_init();
-    load_level(0);
-    for (;;) {
-        engine_frame_start();
-        for (int n = engine_ticks(); n > 0; n--) update();   // input, movement, scripts
-        engine_frame();                                      // draw, govern detail, show
-    }
-}
-```
+Open `build/minimal/minimal.gba` to try it. The [authoring guide](docs/MAKING_A_GAME.md) covers floor plans, models and scripts. The [full game](game) shows how the pieces fit together.
 
-Copy the example, change the room, and you have a game. [docs/MAKING_A_GAME.md](docs/MAKING_A_GAME.md) covers the rest: floor plans, models, every script operation, and the limits. Hollowmere itself, in [`game/`](game), is the full-size example, and it is MIT too: take whatever is useful.
+<br clear="all">
 
-### Content is code
+## Credits and license
 
-There is no editor and no binary asset to lose. A level is a floor plan typed as text, a table is a few boxes, a wallpaper is a function, a door creak is a synthesizer patch, and an event is a short script:
+Directed by [PowerBeef](https://github.com/PowerBeef). The original game and engine were designed, programmed and generated with Claude (Anthropic). The art includes a generated island illustration, Blender models and Cycles stills. The 3.0 music, sound design, game refinements and presentation were developed with OpenAI Codex. The harness uses [mGBA](https://mgba.io/) by endrift and contributors.
 
-- **`make assets` builds all of it**, and a cache rebuilds only what changed.
-- **Mistakes are caught at build time.** A 41st door, a 129th vertex, a line of text too long for the screen: the tools refuse each in one line that names the level, event or model. The limits live in one file, [`engine/src/limits.h`](engine/src/limits.h), which the C code, the tools and the linker all read.
-- **Builds are reproducible.** The same sources give the same ROM, byte for byte; each release is rebuilt from a clean checkout and compared with its recorded hash before it is published.
+The game, engine, tools, documentation and original media are available under the [MIT License](LICENSE). TeX Gyre Bonum ships under the [GUST Font License](game/assets/fonts/GUST-FONT-LICENSE.txt).
 
-<img src="docs/media/sister-v1.2.png" width="720" alt="Frames of the Night Sister searching, rising from prayer, opening a door and lunging">
-
-*Characters can be pre-rendered. The Night Sister is a 3D rig posed in Python and drawn by a small ray marcher in the repository: 424 frames at four sizes, including 16 directions during a close chase.*
-
-### How it gets 3D out of a GBA
-
-The GBA has a 16.78 MHz ARM7, no 3D hardware, no divide instruction and 32 KB of fast memory. Everything that runs per pixel is hand-written ARM code living in those 32 KB.
-
-**Walls and floors**
-- A thin-wall raycaster at full horizontal resolution: 240 columns, drawn in pairs by assembly fillers
-- Wall textures stored in seven layouts (column order, pairs, four quad alignments), so one memory read fetches two or four texels, with four mip levels each
-- An occluder pre-pass, so walls hidden behind large furniture are never drawn
-
-**Meshes**
-- Projected with reciprocal tables instead of divisions, back-face culled, sorted, and clipped against walls and lintels
-- Three fill paths: wall-like faces as perspective-correct trapezoids, general convex polygons through per-column edge buffers, wide faces as exact rows
-- Level of detail per face, and simpler models far away
-
-**Light and effects**
-- 32 light levels through colormaps: a flashlight cone, a light grid per cell, and lights that scripts switch and flicker
-- The GBA's own hardware for the rest: affine head-bob, shake, roll and zoom, per-scanline wave distortion, window vignettes and cinema bars, fades
-
-**Tricks worth stealing**
-- Renderer tables live in the video memory the letterbox hides: the off-screen rows of both frame buffers hold the depth buffer, colormaps and projection scratch, read as fast as internal RAM
-- The cartridge is spent on speed: about 10 MB of the 26.64 MB ROM is texture data arranged in advance for the fillers
-- A fixed budget of 842,688 cycles per frame, measured on every frame, interrupts included. Work that would cost several frames (light tables, text, path searches) is spread over ticks
-
-The full tour of the runtime is in [docs/ENGINE.md](docs/ENGINE.md).
-
-### It comes with its tests
-
-A headless [mGBA](https://mgba.io) harness scripts input, reads and writes memory by symbol, takes screenshots and fails on any bad memory access. On it, `make check` runs:
-
-| | |
-|---|---|
-| Playthrough | the whole game from power-on to the ending, asserting progress at every stage, also with a death in every chapter |
-| Regression tests | 48 focused checks for controls, rendering, AI, game progression and audio |
-| Soundscape | Linked PCM and loop boundaries, panning and captions, chapter changes, pursuit, the final cut and persistent mute |
-| View sweep | 20,280 fixed views at three detail levels in the full suite. See the [2.1.1 coverage](docs/details/README.md) for the sampled views and object checks |
-| Hostile saves | 43 save files (blank, random, cut off mid-write, valid checksum with nonsense inside): each must end in a running game |
-| Content limits | 48 kinds of bad content, each refused by the asset tools in one line |
-| Stack, frame rate, boot | stack headroom from a canary painted at boot, frame rate at benchmark views, the release ROM through a minute of random input |
-
-A new game gets the same harness and every check that applies to it. Details in [docs/TOOLS.md](docs/TOOLS.md).
-
-### What to know before you build on it
-
-- **Measured performance.** The 14 standard views averaged 19.8 fps in 3.0. A close pursuit in the chapel averaged 13.8 fps.
-- **Validation.** Local timings use mGBA 0.10.5. SkyEmu and NanoBoyAdvance completed a checkpoint replay. Original hardware remains untested.
-- **It has limits**: 40 doors and 160 props a level, 128 vertices a model, 8 scripts at once. They are all in [`limits.h`](engine/src/limits.h), and the tools tell you when you reach one.
-
----
-
-## Building
-
-The checked-in assets build without Blender. See the [art workflow](docs/atlas/README.md) to edit the house, fixtures or chapter illustrations.
-
-You need an ARM GCC toolchain and Python 3 with NumPy, Pillow and SciPy:
-
-```sh
-sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi     # Debian/Ubuntu
-pip install -r requirements.txt
-make assets   # generate gen/ from game/content (about two minutes the first time, cached after)
-make          # build hollowmere.gba
-```
-
-With the versions pinned in `requirements.txt` and listed in [docs/TOOLS.md](docs/TOOLS.md), a clean build gives the released ROM byte for byte: `sha256sum -c game/release.sha256` checks it.
-
-To run the tests as well, install `libmgba-dev`:
-
-```sh
-make check                                          # everything; about an hour (the full view sweep)
-make test-rom harness && python3 engine/tools/check.py --quick      # ten minutes: the sweep on every 12th view
-```
-
-Re-rendering the Night Sister (`python3 game/content/sister/make.py`) needs Numba (`requirements-optional.txt`).
-
-## Repository layout
-
-```
-engine/
-  src/        the runtime: renderer, 3D objects, lighting, audio, effects, world, scripting VM, HUD, saves,
-              the frame loop; game_api.h is its whole interface to a game, limits.h its limits
-  tools/      the toolchain: asset compiler, level/mesh/script compilers, checks, benchmarks
-  harness/    headless mGBA test runner
-game/         Hollowmere
-  src/        its code: play loop, game rules, the player, the Night Sister, the map screen, menus
-  content/    its content as code: levels, models, textures, sprites, sounds, music, story
-  assets/     Night Sister frames, title art, chapter paintings, exported meshes and fonts
-  tests/      the playthrough, regression tests, hostile saves, benchmark views
-examples/
-  minimal/    the smallest game the engine builds: one C file, a room, a door, a key
-docs/         architecture, content and tooling guides
-CHANGELOG.md  what changed between releases
-```
-
-## License
-
-Everything in this repository is released under the [MIT License](LICENSE): the engine, the toolchain, the documentation, and the game itself — Hollowmere's code, levels, story, models, textures, sounds, music and characters, and the screenshots in `docs/media/`. Use the engine for your own GBA games, and take whatever is useful from the game.
-
-The title screen is set in TeX Gyre Bonum, which ships in `game/assets/fonts` under the GUST Font License.
-
-## Credits
-
-The original Hollowmere and the Hollowmere Engine were directed by [PowerBeef](https://github.com/PowerBeef) and designed, programmed and generated by Claude (Anthropic). The 2.1 art pass includes a generated title illustration, Blender models and Cycles stills. The 3.0 score, sound design and game refinements were developed with OpenAI Codex. The test harness uses [mGBA](https://mgba.io) by endrift and contributors.
+<p align="center"><a href="docs/v3.0.0/MEDIA.md">Capture notes</a> &nbsp; ◆ &nbsp; <a href="docs/releases/v3.0.0.md">3.0 notes</a> &nbsp; ◆ &nbsp; <a href="CHANGELOG.md">Changelog</a></p>
