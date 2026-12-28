@@ -113,7 +113,7 @@ static void play(void) {
         int steps = now - last;
         last = now;
         if (steps < 1) steps = 1;
-        if (steps > 4) steps = 4;
+        if (steps > MAX_TICKS) steps = MAX_TICKS;
         for (int i = 0; i < steps; i++) {
             game_update(i == steps - 1);
             if (g_gameSignal || g_noteRequest >= 0) break;

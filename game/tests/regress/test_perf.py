@@ -92,3 +92,17 @@ def test_benchmark_repeats(t):
         for i, column in enumerate(('3d', 'render')):
             seen = [r[n][i] for r in runs]
             t.check(max(seen) - min(seen) <= 500, f"{n}: the {column} column reads {seen} at three moments of the same picture")
+
+
+def test_slow_frames_keep_the_clock(t):
+    """A frame of more than four refreshes stopped the game's clock for the
+    rest: the world ran in slow motion. Every refresh counts now, up to eight
+    (game_api.h, MAX_TICKS)."""
+    L = hm.boot() + hm.dismiss() + ["run 300"]
+    for held in (3, 5, 8):              # vblanks a frame stays up at least
+        L += [f"poke8 {{g_minFrames}} {held}", "run 60", f"echo {held}", "peek32 {g_vblanks}", "peek32 {g_frame}", "peek32 {g_renderCount}",
+              "run 240", "peek32 {g_vblanks}", "peek32 {g_frame}", "peek32 {g_renderCount}"]
+    for held, (v0, f0, r0, v1, f1, r1) in t.run(L).sections():
+        frames, ticks, refreshes = r1 - r0, f1 - f0, v1 - v0
+        t.check(abs(frames * int(held) - refreshes) <= int(held), f"{frames} frames in {refreshes} refreshes: they did not take {held} each")
+        t.check(abs(ticks - refreshes) <= int(held), f"{held} refreshes a frame: {ticks} ticks of the game in {refreshes} refreshes")

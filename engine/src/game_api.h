@@ -79,7 +79,8 @@ extern int g_numThings;
 // (engine_ticks() says how many 1/60 s steps are due), engine_frame().
 void engine_init(void);
 void engine_frame_start(void);  // starts the frame's clock: before the updates that lead to the frame
-int  engine_ticks(void);        // logic steps due since the last call, 1 to 4
+#define MAX_TICKS 8             // a frame that took longer than this many refreshes loses the rest: the game runs slow for once instead of jumping
+int  engine_ticks(void);        // logic steps due since the last call, 1 to MAX_TICKS
 void engine_frame(void);        // game_render(), the detail governor, then waits until the frame is on screen
 void engine_frame_reset(void);  // a new scene (level loaded, checkpoint restored): detail starts from full again
 void engine_present(void);      // shows a frame the game rendered itself, and waits for it

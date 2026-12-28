@@ -125,7 +125,7 @@ int engine_ticks(void) {
     u32 now = g_vblanks;
     int steps = now - last;
     last = now;
-    return steps < 1 ? 1 : steps > 4 ? 4 : steps;
+    return steps < 1 ? 1 : steps > MAX_TICKS ? MAX_TICKS : steps;
 }
 
 void engine_present(void) {
