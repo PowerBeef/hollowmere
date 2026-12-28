@@ -186,3 +186,6 @@ def dismiss(settle=8):
 
 FULL_DETAIL = ["poke32 {g_govOff} 1", "poke32 {g_lodScale} 256", "poke32 {g_floorSplit} 0", "poke32 {g_wallHalfLh} 0",
                "poke32 {g_halfDist} 147456", "poke32 {g_fullC0} 0", "poke32 {g_fullC1} 240", "poke32 {g_vhalf} 0"]
+# the governor's lowest level (its table is in runtime.c)
+LOWEST_DETAIL = ["poke32 {g_govOff} 1", "poke32 {g_lodScale} 768", "poke32 {g_floorSplit} 35", "poke32 {g_wallHalfLh} 400",
+                 "poke32 {g_halfDist} 0", "poke32 {g_fullC0} 120", "poke32 {g_fullC1} 120", "poke32 {g_vhalf} 1"]

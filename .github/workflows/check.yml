@@ -60,7 +60,7 @@ jobs:
       - name: Build the test ROM and both harnesses, run every check
         run: |
           make test-rom harness harness-nba
-          gates=limits,cache,audit,text,lz77,host,selftest,boot,playthrough,regress,fps,stack,saves
+          gates=limits,cache,audit,text,lz77,host,selftest,boot,playthrough,regress,fps,budget,stack,saves
           if [[ "${{ inputs.full }}" == true ]]; then
             python3 engine/tools/check.py --only "$gates"
           else

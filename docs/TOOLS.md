@@ -97,8 +97,11 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | regress | `regress.py OUT [name ...]` | the game's `tests/regress/test_*.py`: one test per bug fixed or behaviour added |
 | sweep | `sweep.py OUT [--every N] [--level L]` | no pixel of the 3D view is left undrawn, from every place the player can stand: 20,280 views at three detail levels (`--quick`: every 12th) |
 | fps | `fps.py OUT [--turn] [--min FPS]` | the game's benchmark views (`tests/views.py`) hold its `MIN_FPS` in both emulators |
+| budget | `bench.py OUT --budget` | no benchmark view costs over 1% more cycles than the game's `tests/budget.json` allows, at full or at the lowest detail, in either emulator |
 | stack | `stackcheck.py OUT [--min BYTES]` | at least 256 bytes of the main stack are never touched (a canary painted at boot) |
 | saves | `tests/savecheck.py OUT` | Hollowmere boots a running game from 43 save files: blank, random, cut off mid-write, checksum-valid but out of range, and a real v1.0 save |
+
+The frame rate alone cannot catch a slowdown: the detail governor pays for extra work with detail, and the frames stay on time. The budget can. When a change makes the drawing cheaper, `python3 engine/tools/bench.py build/bench --record` lowers it, in the same commit as the gain. It is raised the same way, on purpose, when a better picture is worth the cycles. The counts hold for the compiler and the emulators named in the table above.
 
 `sweep.py OUT --fps [--min FPS]` measures the frame rate at the same places instead (two seconds a view, governor on). It is not part of `check.py`: Hollowmere does not hold 20 fps everywhere (see [ENGINE.md](ENGINE.md#the-frame)).
 
@@ -112,7 +115,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | `limits.py` | the limits of `engine/src/limits.h` for the tools, and `check()`, the one way they refuse content |
 | `palette.py`, `lighttables.py`, `font.py`, `noise.py`, `synth.py`, `lz77.py` | palette and colormaps, flashlight tables, the pixel font, procedural noise, sound synthesis, BIOS-compatible LZ77 |
 | `fixheader.py ROM TITLE CODE MAKER` | writes the cartridge header (with the boot logo a console requires) |
-| `bench.py OUT [--lod N] [--only a,b]` | cycles per render stage at the benchmark views, with a contact sheet |
+| `bench.py OUT [--lod N] [--only a,b]` | cycles per render stage at the benchmark views, with a contact sheet; `--budget` and `--record` compare them with the budget and set it |
 | `pcprof.py OUT LEVEL X Y DEG` | a sampling profiler: where the frame's time goes, by function |
 | `abshot.py ROM ELF OUT` | deterministic screenshots for A/B comparisons (`ABVIEWS="lv,name,x,y,deg;..."`) |
 | `shot.py OUT LEVEL:X:Y:DEG[:name] ...`, `shots.py OUT name x y deg ...` | screenshots from chosen spots; with profile counters |
