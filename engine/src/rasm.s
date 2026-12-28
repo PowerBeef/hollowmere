@@ -39,12 +39,28 @@
 .endm
 
 
+@ Where the code that follows goes: into fast RAM for good, or into the block
+@ of it that only the upper detail levels' room code uses (gba.ld).
+.macro FAST_RAM
+    .pool
+    .section .iwram, "ax", %progbits
+    .arm
+    .align 2
+.endm
+.macro OVERLAY_A
+    .pool
+    .section .ovA, "ax", %progbits
+    .arm
+    .align 2
+.endm
+
     .equ LIGHTGRID, 0x02000000
     .equ WT_CM0, 0
     .equ WT_CM1, 8192
     .equ WT_CM2, 10240
     .equ WT_CM3, 10752
 
+    OVERLAY_A
 @ ---------------------------------------------------------------------------
 @ void flat_column(u16 *pf, u16 *pc, const u32 *tbl, const FlatCtx *ctx,
 @                  s32 rdx, s32 rdy)
@@ -224,6 +240,7 @@ flat_floor:
     ldmfd   sp!, {r4-r11, lr}
     bx      lr
 
+    FAST_RAM
 @ four-column versions (one sample per 4x2 pixels, for the far floor):
 @ 32-bit stores, the destinations must be 4-byte aligned
     .global flat_column2
@@ -739,6 +756,7 @@ col_pair:
     bne     2b
     bx      lr
 
+    OVERLAY_A
 @ ---------------------------------------------------------------------------
 @ void wall_pair(u8 *fb, int col, const ColHit *ha, const ColHit *hb)
 @   the walls of the column pair col, col + 1 (col even):
@@ -1625,6 +1643,7 @@ wall_quad:
     strh    r9, [r0], #240
 .endm
 
+    FAST_RAM
     .global col_pair_uv
     .type col_pair_uv, %function
 col_pair_uv:

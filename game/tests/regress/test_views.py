@@ -84,6 +84,37 @@ def test_no_undrawn_pixels(t):
             t.check(c[0] == 0, f"level {level} view {name}: {c[0]} pixels not drawn (box {c[1:]})")
 
 
+def test_detail_switch(t):
+    """The lowest detail level has drawing code of its own, copied into fast
+    RAM over that of the others when the level crosses the border. Cross it at
+    every moment of a frame, many times: no crash, and both pictures come back."""
+    knobs = {'full': harness.FULL_DETAIL, 'lowest': harness.LOWEST_DETAIL}
+
+    def settle(tag, level):
+        # (the drawer can undo a poke in the middle of a frame: send them over several)
+        return (knobs[level] + ["run 1"]) * 8 + ["run 16", f"dump 0x06000000 38400 {{out}}/{tag}.p0", f"dump 0x0600A000 38400 {{out}}/{tag}.p1",
+                                                 f"dump {{g_dispPage}} 1 {{out}}/{tag}.shown", f"expect8 {{g_lowest}} == {int(level == 'lowest')}"]
+
+    def page(tag):
+        shown = open(f"{t.out}/{tag}.shown", 'rb').read()[0]
+        return open(f"{t.out}/{tag}.p{shown}", 'rb').read()[14 * 240:136 * 240]
+
+    views = [(0, 6.3, 10.2, 285), (3, 10.95, 6.1, 268)]             # the hall; pews and a lintel
+    for level, *view in views:
+        L = hm.boot() + hm.dismiss() + (hm.load_level(level) + hm.dismiss() if level else []) + FREEZE + hm.teleport(*view, settle=24)
+        L += settle('full', 'full') + settle('lowest', 'lowest')
+        for i in range(90):
+            L += knobs[('full', 'lowest')[i & 1]] + [f"run {1 + i % 7}"]
+        L += ["echo ticks", "peek32 {g_renderCount}", "run 60", "peek32 {g_renderCount}"] + settle('full2', 'full') + settle('lowest2', 'lowest')
+        r = t.run(L, name=f"level{level}")
+        a, b = dict(r.sections())['ticks'][:2]
+        t.check(b > a, f"level {level}: no frame was drawn after the switching")
+        t.check(page('full') != page('lowest'), f"level {level}: both levels draw the same picture: the test measured nothing")
+        for tag in ('full', 'lowest'):
+            n = sum(p != q for p, q in zip(page(tag), page(tag + '2')))
+            t.check(n == 0, f"level {level}: {n} pixels of the {tag} picture changed after switching back and forth")
+
+
 def test_things_on_tables(t):
     """The ledger on the library table and the battery on the kitchen table
     are visible from every side one can stand on."""

@@ -101,6 +101,17 @@ SECTIONS
         __iwram_end = .;
     } > iwram
 
+    /* One block of fast RAM for two sets of drawing code: the room code of
+       the upper detail levels (.ovA) and the lowest level's (.ovB). A frame
+       needs one of them; overlay_use() (overlay.c) copies it in. The BIOS
+       copies whole blocks of 32 bytes: both sets start and end on one. */
+    __ov_lma = __iwram_lma + SIZEOF(.iwram);
+    OVERLAY ALIGN(32) : NOCROSSREFS AT(__ov_lma) {
+        .ovA { __ov_vma = .; *(.ovA) . = ALIGN(32); }
+        .ovB { *(.ovB) . = ALIGN(32); }
+    } > iwram
+    ASSERT(__ov_vma % 32 == 0 && SIZEOF(.ovA) % 32 == 0 && SIZEOF(.ovB) % 32 == 0, "gba.ld: the overlay is copied in blocks of 32 bytes")
+
     /* Fast RAM is for code, the renderer's and mixer's own variables and the
        stack: only the .bss of the *.iwram.c files stays here. Everything
        else (the game's and the Thumb code's variables) goes to EWRAM below;
@@ -114,7 +125,7 @@ SECTIONS
     } > iwram
     ASSERT(__bss_end + STACK_MIN <= __stack_top, "fast RAM is full: under STACK_MIN bytes are left for the stack (move code or data out of the *.iwram.c files)")
 
-    __ewram_lma = __iwram_lma + SIZEOF(.iwram);
+    __ewram_lma = __ov_lma + SIZEOF(.ovA) + SIZEOF(.ovB);
     .ewram : AT(__ewram_lma) {
         __ewram_start = .;
         *(.ewram .ewram.*)
