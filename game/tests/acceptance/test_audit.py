@@ -33,9 +33,10 @@ class Hollowmere(unittest.TestCase):
             self.assertEqual(d['cold'][:3],[3,3,205])
             self.assertEqual(d['pos'],[58880,353792,hm.CR_PRAY])
     def test_02_retail_early_press(self):
+        turns=retail.aim(self.s)
         for t in (360,364,367):
             with self.subTest(vblanks=t):
-                d,headers=retail.replay(self.s,t)
+                d,headers=retail.replay(self.s,t,turns)
                 self.assertEqual(d['far'][3], 2)
                 self.assertTrue(4.1 < d['far'][1] / 65536 < 4.9)
                 self.assertLess(d['far'][0], 1.4 * 65536)

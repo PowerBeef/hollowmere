@@ -6,6 +6,7 @@ import hm
 from views import VIEWS
 
 FRAME = 842688                      # three vblanks: the budget of a frame at 20 fps
+LATE = 101024                       # ... and as much longer it may take: the vblank and the top bar's first lines (runtime.c, late_flip)
 WORK = ["peek32 {g_renderCount}", "peek32 {g_profUpdate}", "peek32 {g_profRaw}"]
 
 
@@ -34,7 +35,13 @@ def test_flashlight_switch_fits_a_frame(t):
         parts = {k: frames_of(v) for k, v in t.run(L).sections()}
         for k in ('off', 'on'):
             worst = max(u + r for u, r in parts[k].values())
-            t.check(worst <= FRAME, f"switching the flashlight {k}, {wait} ticks in: a frame of {worst:,} cycles (the budget is {FRAME:,})")
+            t.check(worst <= FRAME + LATE, f"switching the flashlight {k}, {wait} ticks in: a frame of {worst:,} cycles (the budget is {FRAME:,} and {LATE:,})")
+        # what the player would see of it: a frame that stays up for a fourth vblank
+        L = hm.boot() + hm.dismiss() + [f"run {wait}"] + ["tap SELECT 3", "echo flips"] + ["run 1", "peek32 {g_lastFlip}"] * 40
+        L += ["run 61", "tap SELECT 3"] + ["run 1", "peek32 {g_lastFlip}"] * 40
+        flips = dict(t.run(L).sections())['flips']
+        up = [b - a for part in (flips[:40], flips[40:]) for a, b in zip(sorted(set(part)), sorted(set(part))[1:])]
+        t.check(max(up) <= 3, f"switching the flashlight, {wait} ticks in: a frame stayed up for {max(up)} vblanks")
     L = hm.boot() + hm.dismiss() + ["run 600", f"poke32 {{g_state+{hm.BATTERY}}} 50000", "echo low"] + watch(1200)
     low = [u + r for u, r in frames_of(dict(t.run(L).sections())['low']).values()]
     slow = sum(1 for w in low if w > 900000)
