@@ -32,7 +32,7 @@ Not every view holds 20 fps. Over the 3,381 places and headings the frame-rate s
 
 ## Display
 
-The view uses **mode 4**: 240×160, 8 bits per pixel with a 256-colour palette, two pages flipped in VBlank. The 3D view occupies rows 10–137 of each page; window registers draw cinema bars over the margins (head bob and shake move the image inside them), and the rows the bars hide are reused as fast memory (below).
+The view uses **mode 4**: 240×160, 8 bits per pixel with a 256-colour palette, two pages flipped in VBlank. The 3D view occupies rows 14–135 of each page (`viewrows.h`); window registers draw cinema bars over the margins (head bob and shake move the image inside them), and the rows the bars hide are reused as fast memory (below).
 
 `fx.c` / `fxprep.c` drive the hardware effects every frame from one description (`g_fx`): BG2's affine matrix for head bob, shake, roll and zoom; an HDMA table for wave distortion; window 0 as an elliptical vignette or the slats of a wardrobe door when hiding; window 1 for the cinema bars; brightness fades to black or white; mosaic.
 

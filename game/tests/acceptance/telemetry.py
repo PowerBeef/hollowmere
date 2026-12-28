@@ -40,7 +40,7 @@ for n,x,y,d,button,count in [('aisle',10.98,8.35,270,'UP',206),('side',10.98,4.4
         for row in range(18,134):
             y0=struct.unpack_from('<i',band,(c*161+row)*8+4)[0] if band else base+pd*row
             for col in (0,239):
-                assert 10<=((y0+pc*col)>>8)<138,(tag,row,col,y0,pc)
+                assert 14<=((y0+pc*col)>>8)<136,(tag,row,col,y0,pc)
         state=hashlib.sha256(read('g_state')+read('g_player')).hexdigest()[:16]
         buf=read('g_history')
         for i in range(prev,seq):

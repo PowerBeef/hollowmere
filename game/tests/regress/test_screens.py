@@ -133,7 +133,7 @@ def test_jumpscare_has_no_miscoloured_frame(t):
 def test_shake_and_roll_stay_inside_the_view(t):
     """A strong shake, the walking bob and the roll of the death scene never
     bring the rows beyond the 3D view (the renderer's tables) on screen."""
-    ROW0, ROW1, VIS0, VIS1 = 10, 138, 18, 134               # engine.h
+    ROW0, ROW1, VIS0, VIS1 = 14, 136, 18, 134               # viewrows.h, engine.h
     probe = ["peek8 {s_fx3d}", "peek8 {s_fx3d+1}"] + [f"peeks32 {{s_refY+{4 * n}}}" for n in (0, 1)] + \
             [f"peek16 {{s_m+{8 * n + 2 * k}}}" for n in (0, 1) for k in (2, 3)]
     L = hm.boot() + hm.dismiss() + ["run 300", "poke32 {g_shakeAmt} 5", "poke32 {g_shakeT} 100000", "hold UP"]

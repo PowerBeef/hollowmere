@@ -313,4 +313,4 @@ def test_cellar_lintel_clipping(t):
     for label in labels:
         t.check((out / f"pal-{label}").read_bytes() == palette, f"{label}: palette changed")
         top = unpack("<240h", (out / f"top-{label}").read_bytes())
-        t.check(min(top) >= 10, f"{label}: clip row {min(top)} above ROW0")
+        t.check(min(top) >= 14, f"{label}: clip row {min(top)} above ROW0")

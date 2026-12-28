@@ -4,24 +4,24 @@
 #define ENGINE_H
 #include "gba.h"
 #include "limits.h"         // VIEW_W, MAP_W, MAX_DOORS... (shared with the tools and the linker script)
+#include "viewrows.h"       // ROW0, ROW1, HORIZON (shared with the assembly files)
 
 #define VIEW_CX  120          // screen centre column
-// The 3D view is letterboxed: rows VIS0..VIS1-1 are shown, ROW0..ROW1-1 are
-// rendered (a margin for head bob and shake). The eye line sits a little
-// above the middle of the view, like looking slightly down.
-#define ROW0      10
-#define ROW1      138
+// The 3D view is letterboxed: rows VIS0..VIS1-1 are shown, ROW0..ROW1-1
+// (viewrows.h) are rendered.
 #define VIS0      18          // (a top bar tall enough to hold the objective)
 #define VIS1      134
-#define HORIZON   68
 #define VIEW_H    160
 #define FOCAL     160         // px per tile at distance 1
 #define COLK      160         // columns per tile at distance 1 (square pixels)
 #define PLANE_Q14 12288       // camera plane half width 0.75 -> 74 deg FOV
 #define WALL_H    2           // room height in tiles; the eye is at mid height
 #define EYE_256   256         // eye height in 1/256 tile
-#define NPAIR_C   29          // ceiling row pairs  (rows HORIZON-1 .. ROW0)
-#define NPAIR_F   35          // floor row pairs    (rows HORIZON .. ROW1-1)
+#define NPAIR_C   27          // ceiling row pairs  (rows HORIZON-1 .. ROW0)
+#define NPAIR_F   34          // floor row pairs    (rows HORIZON .. ROW1-1)
+#define NPAIR_BEAM 35         // row pairs in the flashlight's tables (NPAIR_F in lighttables.py)
+_Static_assert(HORIZON - 2 * NPAIR_C == ROW0 && HORIZON + 2 * NPAIR_F == ROW1 && NPAIR_F <= NPAIR_BEAM, "the row pairs must fill ROW0..ROW1");
+_Static_assert(ROW0 < VIS0 && ROW1 > VIS1, "the view needs a margin above and below what is shown (fxprep.c keeps the picture inside it)");
 #define MAP_SHIFT 5
 _Static_assert(MAP_W == 1 << MAP_SHIFT && MAP_H == MAP_W && MAP_W * MAP_H <= 1024, "the cell grid is 32 by 32 throughout (cell = y << 5 | x)");
 #define FIX      16

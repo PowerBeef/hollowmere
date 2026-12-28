@@ -136,7 +136,7 @@ $(OBJ)/%.o: %.c $(BUILDDEPS) | $(GENFILES)
 	$(CC) $(CTHUMB) $(DEPFLAGS) -c $< -o $@
 
 $(OBJ)/%.o: %.s $(BUILDDEPS)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(DEPFLAGS) -c $< -o $@
 
 $(OBJ)/data.o: $(GEN)/data.s $(wildcard $(GEN)/bin/*.bin)
 
