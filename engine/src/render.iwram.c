@@ -323,7 +323,6 @@ extern int wall_quad(u8 *fb, int col, const ColHit *h);
 // ------------------------------------------------------------- the frame
 #ifdef DEV
 EWRAM_BSS u32 g_profStage[4];          // cycles: ray casting, floors + walls, occluder pass, objects
-u32 g_profNoIrq;             // bench: render with interrupts off
 volatile u32 g_noObjects;    // bench: skip the objects
 #endif
 
@@ -458,10 +457,6 @@ __attribute__((noinline)) IWRAM_CODE static u32 draw_room(u8 *fb) {
 }
 
 IWRAM_CODE void render_view(u8 *fb) {
-#ifdef DEV
-    u16 ime = REG_IME;
-    if (g_profNoIrq) REG_IME = 0;
-#endif
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) pc[i] = 0; }
     for (int i = 0; i < 4; i++) g_castStat[i] = 0;
@@ -486,6 +481,5 @@ IWRAM_CODE void render_view(u8 *fb) {
 #endif
 #ifdef DEV
     g_profStage[0] = tc; g_profStage[1] = t2 - t1 - tc; g_profStage[2] = t1 - t0; g_profStage[3] = t3 - t2;
-    REG_IME = ime;
 #endif
 }
