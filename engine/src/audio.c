@@ -255,3 +255,9 @@ void music_tick(void) {
         else s_seq = 0;
     }
 }
+
+// every accumulator to the middle of its range, both halves (see mix_out in mix.s)
+void mix_clear(u32 *acc, int n) {
+    static const u32 mid = 0x80008000;
+    bios_cpufastset(&mid, acc, n | 1 << 24);
+}

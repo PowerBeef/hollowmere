@@ -7,8 +7,8 @@ Output of each step goes to OUTDIR (default build/check)/<step>.log.
 
 Steps that need no emulator: limits (the asset tools refuse content over the
 engine's limits: contentcheck.py, run with assertions off), cache (the asset
-cache survives a broken entry), the level audit, text, the LZ77 packer, and host (the engine's pure functions, compiled for
-this machine).
+cache survives a broken entry), the level audit, text, the LZ77 packer, host (the engine's pure functions, compiled for
+this machine) and asm (its assembly routines, in a CPU emulator).
 Steps in the emulator: selftest (the tools themselves), boot (the release
 ROM), playthrough, regress, sweep (undrawn pixels over the levels; --quick
 samples every 12th view), fps, budget (the cycles each benchmark view costs),
@@ -44,6 +44,10 @@ def main():
 
     def has(path):
         return lambda: None if os.path.exists(path) else f"this game has no {os.path.relpath(path, paths.ROOT)}"
+
+    def unicorn():
+        import importlib.util
+        return None if importlib.util.find_spec('unicorn') else "it needs a CPU emulator (pip install -r requirements-optional.txt)"
     # (name, command, what the step needs of the game: functions returning None or why it cannot run)
     steps = [
         ('limits', [py, '-O', f"{T}/contentcheck.py"], []),
@@ -52,6 +56,7 @@ def main():
         ('text', [py, f"{T}/textcheck.py"], []),
         ('lz77', [py, f"{T}/lz77.py"], []),
         ('host', [py, f"{T}/hostcheck.py", f"{out}/host"], []),
+        ('asm', [py, f"{T}/asmtest.py"], [unicorn]),
         ('selftest', [py, f"{T}/selftest.py", f"{out}/selftest"], []),
         ('boot', [py, f"{T}/bootcheck.py", f"{out}/boot"], []),
         ('playthrough', [py, f"{G}/playtest.py", f"{out}/playthrough"], [has(f"{G}/playtest.py")]),
