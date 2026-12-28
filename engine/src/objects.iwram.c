@@ -261,8 +261,8 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     s32 yt = yta + mul16(t, dyt) + 0x7FFF, yb = yba + mul16(t, dyb) + 0x7FFF;
     s32 w = wa + mul16(t, dw), uw = uwa + mul16(t, duw);
     s32 wnear = wa > wb ? wa : wb;
-    if (g_lowest || (c1 - c0 >= 3 && (s32)rcp16((u32)wnear) >= g_halfDist)) {
-        // far, or the lowest detail: one sample per column pair, at the pair's centre
+    if (g_halfWidth || (c1 - c0 >= 3 && (s32)rcp16((u32)wnear) >= g_halfDist)) {
+        // far, or a half-width view: one sample per column pair, at the pair's centre
         vf.yt = yt + (dyt >> 1); vf.yb = yb + (dyb >> 1); vf.w = w + (dw >> 1); vf.uw = uw + (duw >> 1);
         vf.dyt = dyt * 2; vf.dyb = dyb * 2; vf.dw = dw * 2; vf.duw = duw * 2;
         if (!NOFILL) vface_half(&vf);

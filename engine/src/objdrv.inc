@@ -2,7 +2,7 @@
 // The object driver, draw_objects(): culls props and sprites, sorts them far
 // to near and hands each one to the renderer in fast RAM. Compiled twice: as
 // Thumb code in the cartridge (objects.c) and as ARM code in fast RAM for the
-// lowest detail level (objlo.iwram.c).
+// half-width detail levels (objlo.iwram.c).
 #define NEAR     OBJ_NEAR
 #define FARCULL  OBJ_FARCULL
 

@@ -93,7 +93,7 @@ def test_detail_switch(t):
     def settle(tag, level):
         # (the drawer can undo a poke in the middle of a frame: send them over several)
         return (knobs[level] + ["run 1"]) * 8 + ["run 16", f"dump 0x06000000 38400 {{out}}/{tag}.p0", f"dump 0x0600A000 38400 {{out}}/{tag}.p1",
-                                                 f"dump {{g_dispPage}} 1 {{out}}/{tag}.shown", f"expect8 {{g_lowest}} == {int(level == 'lowest')}"]
+                                                 f"dump {{g_dispPage}} 1 {{out}}/{tag}.shown", f"expect8 {{g_halfWidth}} == {int(level == 'lowest')}"]
 
     def page(tag):
         shown = open(f"{t.out}/{tag}.shown", 'rb').read()[0]

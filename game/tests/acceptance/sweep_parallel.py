@@ -9,7 +9,7 @@ def shard(item):
     path=f'{target}/L{lv}-{sub:02d}'
     bad=sweep.sweep(lv,views,path)
     counts=sum(line.startswith("CMP ") for line in open(f"{path}/L{lv}.out"))
-    assert counts == len(views)*3,(counts,len(views))
+    assert counts == len(views)*len(sweep.DETAIL),(counts,len(views))
     print(lv,sub,len(views),counts,'holes',len(bad),'sec',round(time.monotonic()-start,2),flush=True)
     json.dump(bad,open(path+'/result.json','w'))
     return counts,len(bad)

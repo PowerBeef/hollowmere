@@ -101,7 +101,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | regress | `regress.py OUT [name ...]` | the game's `tests/regress/test_*.py`: one test per bug fixed or behaviour added |
 | sweep | `sweep.py OUT [--every N] [--level L]` | no pixel of the 3D view is left undrawn, from every place the player can stand: 20,280 views at three detail levels (`--quick`: every 12th) |
 | fps | `fps.py OUT [--turn] [--min FPS]` | the game's benchmark views (`tests/views.py`) hold its `MIN_FPS` in both emulators |
-| budget | `bench.py OUT --budget` | no benchmark view costs over 1% more cycles than the game's `tests/budget.json` allows, at full or at the lowest detail, in either emulator |
+| budget | `bench.py OUT --budget` | no benchmark view costs over 1% more cycles than the game's `tests/budget.json` allows, at full detail, at half width or at the lowest detail, in either emulator |
 | stack | `stackcheck.py OUT [--min BYTES]` | at least 256 bytes of the main stack are never touched (a canary painted at boot) |
 | saves | `tests/savecheck.py OUT` | Hollowmere boots a running game from 43 save files: blank, random, cut off mid-write, checksum-valid but out of range, and a real v1.0 save |
 

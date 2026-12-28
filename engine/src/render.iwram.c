@@ -44,7 +44,8 @@ extern u32 g_flatTbl[NCONE][NPAIR_C + 1];
 extern u32 g_flatTblF[NCONE][NPAIR_F - NPAIR_C + 1];
 FlatCtx g_flatCtx;
 s32 g_floorSplit = 0;
-u8 g_lowest;                    // this frame is drawn at the lowest detail level
+u8 g_halfWidth;                    // this frame is drawn at half width (the last two detail levels)
+extern u32 g_vhalf;              // one sample per two rows (propasm.s)
 s32 g_wallHalfLh = 0;
 // g_fullC0, g_fullC1: the full-resolution band of columns (the rest: one
 // sample per pair); defined next to each other in propasm.s (read as a pair)
@@ -464,11 +465,11 @@ OVERLAY_A static u32 draw_room(u8 *fb) {
 #endif
 }
 
-// ---- the lowest detail level: a pair of columns is one sample, from the ray
+// ---- the half-width levels: a pair of columns is one sample, from the ray
 // to the store. (draw_room works out both columns of a pair, then finds them
 // the same.) The tables the objects are tested against still have both.
 
-// a pair's wall: a texel per two rows
+// a pair's wall: a texel per row, or per two when g_vhalf is set or the wall is so near that two rows share one
 OVERLAY_B static void wall_half(u8 *fb, int col, const ColHit *h) {
     static const u16 mips[4] = { 0, 8192, 10240, 10752 };       // (where each half-size copy of a texture starts: rasm.s, WT_CM)
     WallSpan w;
@@ -483,8 +484,9 @@ OVERLAY_B static void wall_half(u8 *fb, int col, const ColHit *h) {
         if (T >= B) T = B = ROW1;
     }
     int y0 = w.y0, e = w.y1 < T ? w.y1 : T;
+    void (*fill)(u8 *, const u8 *, const u8 *, u32, u32, int) = g_vhalf || h->lh >= 256 ? wall_column2 : wall_column;
     for (;;) {                          // above them, then below
-        if (e > y0) wall_column2(fb + y0 * 240 + col, t, cm, ((u32)(y0 - w.top) * w.step) >> m, w.step >> m, e - y0);
+        if (e > y0) fill(fb + y0 * 240 + col, t, cm, ((u32)(y0 - w.top) * w.step) >> m, w.step >> m, e - y0);
         if (B >= ROW1) break;
         if (y0 < B) y0 = B;
         e = w.y1; B = ROW1;
@@ -561,9 +563,9 @@ IWRAM_CODE void render_view(u8 *fb) {
     DEV_ONLY(u32 t0 = PROF_T();)
     occluders_prepass();
     DEV_ONLY(u32 t1 = PROF_T();)
-    g_lowest = g_fullC0 >= g_fullC1 && g_wallHalfLh > 320 && g_floorSplit >= NPAIR_F;
-    overlay_use(g_lowest);
-    DEV_ONLY(u32 tc =) (g_lowest ? draw_room_half : draw_room)(fb);
+    g_halfWidth = g_fullC0 >= g_fullC1 && g_wallHalfLh > 320 && g_floorSplit >= NPAIR_F;
+    overlay_use(g_halfWidth);
+    DEV_ONLY(u32 tc =) (g_halfWidth ? draw_room_half : draw_room)(fb);
     DEV_ONLY(u32 t2 = PROF_T();)
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) pc[64 + i] = pc[i]; }
@@ -572,7 +574,7 @@ IWRAM_CODE void render_view(u8 *fb) {
 #ifdef DEV
     if (!g_noObjects)
 #endif
-    (g_lowest ? draw_objects_lo : draw_objects)(fb);
+    (g_halfWidth ? draw_objects_lo : draw_objects)(fb);
     DEV_ONLY(u32 t3 = PROF_T();)
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) { pc[32 + i] = pc[i]; pc[96 + i] = pc[64 + i]; }

@@ -7,7 +7,7 @@ With --fps [--min FPS] it measures the frame rate at those places instead
 a view is under FPS (default 19.5).
 
 In every free quarter of every cell of every level (centre and four corners),
-8 to 16 headings each, at three detail levels with the frame-rate governor
+8 to 16 headings each, at four detail levels with the frame-rate governor
 held: the 3D view is flooded with one colour, a frame is rendered, flooded
 with another, rendered again. A pixel that differs between the two frames was
 written by neither. --every N takes one view in N (the quick check); --level
@@ -35,7 +35,8 @@ R = 0.22            # the player's collision radius, with a little room
 DETAIL = {  # governor level: full band half-width, floor split, vertical halving, wall half height, half distance, LOD scale
     0: (120, 0, 0, 0, 0x2400, 256),
     4: (120, 35, 1, 192, 0x1400, 384),
-    7: (0, 35, 1, 400, 0, 768),
+    5: (0, 35, 0, 400, 0, 512),
+    6: (0, 35, 1, 400, 0, 768),
 }
 P0, P1, LEN = 0x06000000 + 2400, 0x0600A000 + 2400, 128 * 240      # the view's rows of both pages
 

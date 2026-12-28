@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The effect tables of the next frame, as the function FX_PREPARE. Compiled
 // twice: as Thumb code in the cartridge (fxprep.c) and as ARM code in fast RAM
-// for the lowest detail level (objlo.iwram.c).
+// for the half-width detail levels (objlo.iwram.c).
 // sqrt(1 - t^2) * 256 for t = i/64
 static const u8 s_circ[65] = {
     255,255,255,255,254,254,253,252,251,250,249,247,246,244,242,240,

@@ -103,7 +103,7 @@ SECTIONS
     } > iwram
 
     /* One block of fast RAM for two sets of drawing code: the room code of
-       the upper detail levels (.ovA) and the lowest level's (.ovB). A frame
+       the upper detail levels (.ovA) and the half-width levels' (.ovB). A frame
        needs one of them; overlay_use() (overlay.c) copies it in. The BIOS
        copies whole blocks of 32 bytes: both sets start and end on one. */
     __ov_lma = __iwram_lma + SIZEOF(.iwram);

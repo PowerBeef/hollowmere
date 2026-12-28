@@ -2,7 +2,7 @@
 """Run the headless test harness from Python.
 
     import harness
-    r = harness.run(["run 100", "peek32 {g_vblanks}", "expect8 {g_quality} <= 7"], out)
+    r = harness.run(["run 100", "peek32 {g_vblanks}", "expect8 {g_quality} <= 6"], out)
     r.values()      # the numbers printed by the peeks, in order
 
 Scripts may name symbols as {symbol} or {symbol+offset}; they are looked up in
@@ -186,6 +186,8 @@ def dismiss(settle=8):
 
 FULL_DETAIL = ["poke32 {g_govOff} 1", "poke32 {g_lodScale} 256", "poke32 {g_floorSplit} 0", "poke32 {g_wallHalfLh} 0",
                "poke32 {g_halfDist} 147456", "poke32 {g_fullC0} 0", "poke32 {g_fullC1} 240", "poke32 {g_vhalf} 0"]
-# the governor's lowest level (its table is in runtime.c)
+# the governor's last two levels, the whole view at half width: on every row, and on every second (its table is in runtime.c)
+HALF_DETAIL = ["poke32 {g_govOff} 1", "poke32 {g_lodScale} 512", "poke32 {g_floorSplit} 35", "poke32 {g_wallHalfLh} 400",
+               "poke32 {g_halfDist} 0", "poke32 {g_fullC0} 120", "poke32 {g_fullC1} 120", "poke32 {g_vhalf} 0"]
 LOWEST_DETAIL = ["poke32 {g_govOff} 1", "poke32 {g_lodScale} 768", "poke32 {g_floorSplit} 35", "poke32 {g_wallHalfLh} 400",
                  "poke32 {g_halfDist} 0", "poke32 {g_fullC0} 120", "poke32 {g_fullC1} 120", "poke32 {g_vhalf} 1"]

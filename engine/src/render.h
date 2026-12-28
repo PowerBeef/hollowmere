@@ -64,7 +64,7 @@ extern u8 g_multiAny;                    // ... anywhere in this frame
 void clip_for_depth(int c0, int c1, s32 depth) __attribute__((long_call));
 
 void draw_objects(u8 *fb);
-extern void draw_objects_lo(u8 *fb) __attribute__((long_call));      // the same in fast RAM, for the lowest detail level (objlo.iwram.c)
+extern void draw_objects_lo(u8 *fb) __attribute__((long_call));      // the same in fast RAM, for the half-width detail levels (objlo.iwram.c)
 void occluders_prepass(void);
 
 struct PropInst_;
