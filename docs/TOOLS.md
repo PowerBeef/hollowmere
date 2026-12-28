@@ -77,7 +77,7 @@ Scripts may use symbols: `{g_state+12}` is replaced with the address from the te
 | `g_dbgFreeze` | stop the world, so that a frame is repeatable |
 | `g_govOff`, `g_lodScale`, `g_floorSplit`... | hold the detail level and set its knobs (the engine's, in any test ROM) |
 
-One command is taken per logic update: leave eight frames between two. `sweep.py`, `fps.py`, `bench.py` and the shot tools need commands 2 and 4 and `g_dbgFreeze`; a game without them (like `examples/minimal`) still gets every other check. `tests/boot.txt` is the harness input from power-on to standing in the first level.
+One command is taken per logic update: leave eight frames between two. `sweep.py`, `fps.py`, `pace.py`, `bench.py` and the shot tools need commands 2 and 4 and `g_dbgFreeze`; a game without them (like `examples/minimal`) still gets every other check. `tests/boot.txt` is the harness input from power-on to standing in the first level.
 
 ## The checks
 
@@ -116,6 +116,7 @@ The frame rate alone cannot catch a slowdown: the detail governor pays for extra
 | `palette.py`, `lighttables.py`, `font.py`, `noise.py`, `synth.py`, `lz77.py` | palette and colormaps, flashlight tables, the pixel font, procedural noise, sound synthesis, BIOS-compatible LZ77 |
 | `fixheader.py ROM TITLE CODE MAKER` | writes the cartridge header (with the boot logo a console requires) |
 | `bench.py OUT [--lod N] [--only a,b]` | cycles per render stage at the benchmark views, with a contact sheet; `--budget` and `--record` compare them with the budget and set it |
+| `pace.py OUT [--only a,b]` | frames per second, share of frames on time and mean detail level at 35 scenes: the benchmark views, the slowest places of the sweep, walks, turns and the two pursuits (`SLOW` and `MOVING` in `tests/views.py`) |
 | `pcprof.py OUT LEVEL X Y DEG` | a sampling profiler: where the frame's time goes, by function |
 | `abshot.py ROM ELF OUT` | deterministic screenshots for A/B comparisons (`ABVIEWS="lv,name,x,y,deg;..."`) |
 | `shot.py OUT LEVEL:X:Y:DEG[:name] ...`, `shots.py OUT name x y deg ...` | screenshots from chosen spots; with profile counters |
