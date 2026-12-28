@@ -92,6 +92,8 @@ A software mixer on both Direct Sound channels (left and right) at 13,379 Hz, mi
 
 Hollowmere uses one voice for a whole chapter arrangement. The other nine are available to the sequencer, 3D sources and effects. The game publishes its last simulated listener pose once per rendered frame. Every fourth logic tick, `game/src/soundscape.c` adjusts the room level, the motor and the pursuit. The ambience handle also marks the scripted cut in the finale. At that point the game leaves the mixer alone until the next scene.
 
+Mixing is the largest part of the VBlank interrupt, so little is done per sample. The master volume goes into each voice's volume once. A voice at its recorded pitch (about half of those in a pursuit) reads sixteen samples from ROM in one burst (`mix_unity`); the others step through theirs (`mix_packed`). `mix_out` turns the sums into bytes for both channels four samples at a time and clips only the groups that need it. The buffer is mixed in two halves, so that its accumulators take half the fast RAM. `engine/tools/asmtest.py` checks the three routines against a plain model.
+
 The position field uses unsigned 20.12 fixed point. The asset builder rejects empty samples, unrepresentable end positions and invalid loop offsets. Ordinary mixer blocks advance without a software division. The block crossing the end of a sample calculates the exact number of remaining samples.
 
 See the [sound design and checks](v3.0.0/README.md) for the cue sheet, authoring tools and measured limits.

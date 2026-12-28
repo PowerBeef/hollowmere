@@ -32,7 +32,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi libmgba-dev
-          python3 -m pip install -r requirements.txt
+          python3 -m pip install -r requirements.txt unicorn==2.1.4      # (unicorn: requirements-optional.txt, for asmtest.py)
 
       - name: Checks that need no emulator and no build
         run: python3 engine/tools/check.py build/check-static --only limits,cache,audit,text,lz77
@@ -60,7 +60,7 @@ jobs:
       - name: Build the test ROM and both harnesses, run every check
         run: |
           make test-rom harness harness-nba
-          gates=limits,cache,audit,text,lz77,host,selftest,boot,playthrough,regress,fps,budget,stack,saves
+          gates=limits,cache,audit,text,lz77,host,asm,selftest,boot,playthrough,regress,fps,budget,stack,saves
           if [[ "${{ inputs.full }}" == true ]]; then
             python3 engine/tools/check.py --only "$gates"
           else

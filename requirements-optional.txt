@@ -1,3 +1,6 @@
 # Only for re-rendering the Night Sister's sprite sheets
 # (game/content/sister/make.py); the build uses the baked game/assets/*.npz.
 numba==0.68.0
+# Only for engine/tools/asmtest.py, which runs the engine's assembly routines
+# without a Game Boy Advance around them.
+unicorn==2.1.4

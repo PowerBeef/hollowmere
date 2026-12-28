@@ -10,6 +10,7 @@ Everything in `engine/tools` is Python 3 and runs from any directory. The tools 
 | Python 3 with NumPy, Pillow and SciPy | the asset build | 3.13, NumPy 2.5.3, Pillow 12.3.0, SciPy 1.18.1 |
 | `libmgba` (headers + library) | `make harness`, every test in the emulator | mGBA 0.10.2 |
 | CMake, a C++20 compiler, git | `make harness-nba`, every timing in a second, cycle-accurate emulator | CMake 3.28, GCC 13.3, NanoBoyAdvance `55b5cf0a` |
+| Unicorn | `asmtest.py`, the assembly routines on their own | 2.1.4 |
 | Numba | only to re-render the Night Sister (`game/content/sister/make.py`) | 0.68.0 |
 
 On Ubuntu 24.04:
@@ -17,7 +18,7 @@ On Ubuntu 24.04:
 ```sh
 sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi libmgba-dev cmake g++ git
 pip install -r requirements.txt           # NumPy, Pillow, SciPy at the pinned versions
-pip install -r requirements-optional.txt  # Numba, only to regenerate game/assets/sister*.npz
+pip install -r requirements-optional.txt  # Unicorn (asmtest.py); Numba, only to regenerate game/assets/sister*.npz
 ```
 
 **Reproducing the release.** With exactly these versions a clean build gives the release ROM byte for byte: its SHA-256 is in `game/release.sha256` and in the release's notes. Other compiler or library versions build a ROM that plays the same but may differ in bytes (a texture or a sound rounded differently). The GitHub workflow (`.github/workflows/check.yml`) builds from a clean checkout twice and compares the two ROMs, compares a tagged release with the recorded hash, runs the checks below and builds and boots `examples/minimal`.
@@ -93,6 +94,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | text | `textcheck.py` | every script message and sign fits the HUD as `hud.c` draws it; then the game's `tests/textrules.py` (Hollowmere: notes, intro pages, chapter cards, the map heading) |
 | lz77 | `lz77.py` | the packer's output unpacks to its input |
 | host | `hostcheck.py` | the engine's pure functions (sort keys, the path queue, fixed-point helpers), compiled for the build machine |
+| asm | `asmtest.py [ELF]` | the mixer's assembly routines give what a plain Python model gives, on random input (needs Unicorn) |
 | selftest | `selftest.py OUT` | each harness fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |
 | boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol |
 | playthrough | `tests/playtest.py OUT [--deaths]` | Hollowmere from power-on to the ending, asserting level, keys and fuses at every stage of the critical path; `--deaths` dies once in every chapter |
