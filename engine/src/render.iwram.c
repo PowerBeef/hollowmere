@@ -572,7 +572,7 @@ IWRAM_CODE void render_view(u8 *fb) {
 #ifdef DEV
     if (!g_noObjects)
 #endif
-    draw_objects(fb);
+    (g_lowest ? draw_objects_lo : draw_objects)(fb);
     DEV_ONLY(u32 t3 = PROF_T();)
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) { pc[32 + i] = pc[i]; pc[96 + i] = pc[64 + i]; }

@@ -14,6 +14,7 @@ u8 s_ready;                 // next set prepared
 s16 s_m[2][4];
 s32 s_refX[2], s_refY[2];
 u8 s_hdma[2];
+u32 s_winKey[2] = { 0xFFFFFFFF, 0xFFFFFFFF };
 u8 s_fxVig[2], s_fxDark[2], s_fxFade[2], s_fxWhite[2], s_fxMosaic[2], s_fx3d[2], s_fxSlits[2], s_fxLb[2];
 
 void fx_reset(void) {
