@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""The engine's mixer (mix.s) against a plain Python model, on random input:
-asmtest.py [ELF]
+"""The engine's integer division (div.s) and mixer (mix.s) against plain
+Python models, on random input: asmtest.py [ELF]
 Runs the routines of a built ROM in the Unicorn CPU emulator
 (pip install unicorn), without the rest of the machine. Exits 1 at the first
 wrong result."""
@@ -55,6 +55,30 @@ def call(fn, args, stack=()):
     return mu.reg_read(ARGS[0]), mu.reg_read(ARGS[1])
 
 
+def s32(x):
+    return x - (1 << 32) if x & 0x80000000 else x
+
+
+def division(cases=60000):
+    n = 0
+    for _ in range(cases):
+        a = rnd.getrandbits(rnd.choice((4, 8, 16, 24, 31, 32)))
+        b = rnd.getrandbits(rnd.choice((1, 4, 8, 16, 24, 31, 32))) or 1
+        assert call('__aeabi_uidivmod', (a, b)) == (a // b, a % b), (a, b)
+        sa = s32(a) if rnd.random() < .5 else -min(a, 0x7fffffff)
+        sb = (s32(b) if rnd.random() < .5 else -min(b, 0x7fffffff)) or 1
+        if (sa, sb) != (-2**31, -1):
+            q = abs(sa) // abs(sb) * (-1 if (sa < 0) != (sb < 0) else 1)
+            got = call('__aeabi_idivmod', (sa, sb))
+            assert (s32(got[0]), s32(got[1])) == (q, sa - q * sb), (sa, sb)
+        n += 2
+    for a in (0, 1, 5, -1, -7, 2**31 - 1, -2**31):      # by zero: what libgcc's routines return
+        assert call('__aeabi_idivmod', (a, 0)) == (0 if a == 0 else 0x7fffffff if a > 0 else 0x80000000, 0), a
+        assert call('__aeabi_uidivmod', (a, 0)) == (0xffffffff if a else 0, 0), a
+        n += 2
+    return n
+
+
 def mixer(rounds=1500, part=112):
     acc, left, right, rom = 0x03009000, 0x02000000, 0x02001000, 0x08000100
     n = clipped = 0
@@ -89,4 +113,4 @@ def mixer(rounds=1500, part=112):
     return n, clipped
 
 
-print("asmtest: %d stereo samples right (%d of them clipped)" % mixer())
+print(f"asmtest: {division()} divisions right, " + "%d stereo samples right (%d of them clipped)" % mixer())

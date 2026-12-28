@@ -94,7 +94,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | text | `textcheck.py` | every script message and sign fits the HUD as `hud.c` draws it; then the game's `tests/textrules.py` (Hollowmere: notes, intro pages, chapter cards, the map heading) |
 | lz77 | `lz77.py` | the packer's output unpacks to its input |
 | host | `hostcheck.py` | the engine's pure functions (sort keys, the path queue, fixed-point helpers), compiled for the build machine |
-| asm | `asmtest.py [ELF]` | the mixer's assembly routines give what a plain Python model gives, on random input (needs Unicorn) |
+| asm | `asmtest.py [ELF]` | the assembly routines for division and mixing give what a plain Python model gives, on random input (needs Unicorn) |
 | selftest | `selftest.py OUT` | each harness fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |
 | boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol |
 | playthrough | `tests/playtest.py OUT [--deaths]` | Hollowmere from power-on to the ending, asserting level, keys and fuses at every stage of the critical path; `--deaths` dies once in every chapter |

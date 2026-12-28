@@ -77,7 +77,7 @@ Every column is tested against the wall depth and the lintel clip rows, so furni
 
 | Where | What |
 |---|---|
-| IWRAM (32 KB) | every per-pixel routine (ARM code), the mixer, their variables, the stack. Only the `.bss` of `*.iwram.c` files is placed here; everything else's variables go to EWRAM. The linker script asserts that 1,280 bytes are left for the stack (deepest use measured: about 1,000) |
+| IWRAM (32 KB) | every per-pixel routine (ARM code), the mixer, integer division (`div.s`; the compiler library's runs from the cartridge and takes some 600 cycles), their variables, the stack. Only the `.bss` of `*.iwram.c` files is placed here; everything else's variables go to EWRAM. The linker script asserts that 1,280 bytes are left for the stack (deepest use measured: about 1,000) |
 | VRAM, hidden rows | the depth buffer, colormaps, lintel clips, per-column tables, projected vertices — the bars hide rows of both pages, so the renderer keeps its tables there and reads them as fast as IWRAM (see `gba.ld`) |
 | EWRAM (256 KB) | level state, props, sprites, light grids, script threads, the 2D canvas |
 | ROM | textures in their seven layouts, models, sprites, sounds, levels, text |
