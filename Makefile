@@ -73,8 +73,9 @@ LDFLAGS := $(ARCH) -mthumb -nostartfiles -T $(OBJ)/gba.ld -Wl,-Map,$(ELF:.elf=.m
 DEPFLAGS = -MMD -MP -MF $(@:.o=.d)
 
 # Sources by file name, sorted (the link order: Thumb C, generated C, ARM
-# IWRAM C, then assembly), found in either tree through vpath
-CSRC    := $(filter-out %.iwram.c,$(foreach d,$(SRCDIRS),$(wildcard $(d)/*.c)))
+# IWRAM C, then assembly), found in either tree through vpath. A file named
+# *.dev.c is only in the test ROM.
+CSRC    := $(filter-out %.iwram.c $(if $(filter release,$(VARIANT)),%.dev.c),$(foreach d,$(SRCDIRS),$(wildcard $(d)/*.c)))
 ISRC    := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.iwram.c))
 SSRC    := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.s))
 ALLSRC  := $(CSRC) $(ISRC) $(SSRC)

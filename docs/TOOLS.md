@@ -77,6 +77,8 @@ Scripts may use symbols: `{g_state+12}` is replaced with the address from the te
 | `g_dbgFreeze` | stop the world, so that a frame is repeatable |
 | `g_govOff`, `g_lodScale`, `g_floorSplit`... | hold the detail level and set its knobs (the engine's, in any test ROM) |
 
+Hollowmere's test ROM also times itself, without a harness: L and R held while it starts bring up a table for a real console (`game/src/timing.dev.c`, [ENGINE.md](ENGINE.md#on-a-console)). A source file named `*.dev.c` is built into the test ROM only.
+
 One command is taken per logic update: leave eight frames between two. `sweep.py`, `fps.py`, `pace.py`, `bench.py` and the shot tools need commands 2 and 4 and `g_dbgFreeze`; a game without them (like `examples/minimal`) still gets every other check. `tests/boot.txt` is the harness input from power-on to standing in the first level.
 
 ## The checks
