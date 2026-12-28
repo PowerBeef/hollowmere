@@ -6,7 +6,7 @@
     .global g_fullC0, g_fullC1, g_vhalf
 g_fullC0:   .word 0         @ full-resolution band of columns [g_fullC0, g_fullC1)
 g_fullC1:   .word 240
-g_vhalf:    .word 0         @ the lowest detail: far things one sample per two rows too
+g_vhalf:    .word 0         @ what is drawn in column pairs takes one sample per two rows too
 
     .section .iwram, "ax", %progbits
     .arm
@@ -749,7 +749,7 @@ vface_pair:
     .pool
 
 @ ---------------------------------------------------------------------------
-@ void vface_half(VFace *s)   far faces, and every face at the lowest detail:
+@ void vface_half(VFace *s)   far faces, and every face in a half-width view:
 @   a pair of columns is one sample wide throughout, its edges too. The
 @   interpolants are at the centre of the first pair (c0 & ~1) and step per
 @   pair. One light and one texel column a pair; a texel per row, or per two

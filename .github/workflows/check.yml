@@ -86,13 +86,13 @@ jobs:
           python3 game/tests/acceptance/budgets.py
           python3 game/tests/acceptance/telemetry.py build/check/trace
 
-      - name: Check every camera at three detail levels
+      - name: Check every camera at four detail levels
         if: inputs.full
         shell: bash
         run: |
           set -eo pipefail
           WORKERS=4 python3 -u game/tests/acceptance/sweep_parallel.py | tee build/check/sweep.log
-          grep -Fx 'comparisons 60840 bad views 0' build/check/sweep.log
+          grep -Fx 'comparisons 81120 bad views 0' build/check/sweep.log
 
       - name: Build and boot the example game
         run: |

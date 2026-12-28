@@ -11,6 +11,6 @@ static void fx_prepare_rom(void);
 extern void fx_prepare_lo(void) __attribute__((long_call));     // the same in fast RAM (objlo.iwram.c)
 
 void fx_prepare(void) {
-    // (g_lowest: the last 3D frame was drawn at the lowest level, so its set of code is the one in fast RAM)
-    if (g_lowest) fx_prepare_lo(); else fx_prepare_rom();
+    // (g_halfWidth: the last 3D frame was drawn at half width, so that set of code is the one in fast RAM)
+    if (g_halfWidth) fx_prepare_lo(); else fx_prepare_rom();
 }

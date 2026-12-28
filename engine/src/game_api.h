@@ -84,7 +84,7 @@ void engine_frame(void);        // game_render(), the detail governor, then wait
 void engine_frame_reset(void);  // a new scene (level loaded, checkpoint restored): detail starts from full again
 void engine_present(void);      // shows a frame the game rendered itself, and waits for it
 u16  engine_keys_pressed(void); // keys that went down since the last call (caught in the vblank interrupt)
-extern u8 g_quality;            // the detail level the governor chose (0 = full, 7 = least)
+extern u8 g_quality;            // the detail level the governor chose (0 = full, 6 = least)
 
 // ---- level scripts (script.c)
 int  script_pending(void);

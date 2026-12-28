@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// The object driver and the effect tables once more, as ARM code in the lowest
-// detail level's set (.ovB in gba.ld): the frames drawn at that level are the
-// ones with no time to spare. The cartridge has its own copies of both
+// The object driver and the effect tables once more, as ARM code in the
+// half-width detail levels' set (.ovB in gba.ld): the frames drawn at those
+// levels are the ones with no time to spare. The cartridge has its own copies of both
 // (objects.c, fxprep.c). For size: the set must not outgrow the other one.
 #pragma GCC optimize ("Os")
 #include "engine.h"

@@ -173,7 +173,7 @@ def test_effect_tables_at_every_detail(t):
             for i, fx in enumerate(settings):
                 L += [f"poke16 {{g_fx+{2 * k}}} {v & 0xFFFF}" for k, v in enumerate(fx)] + [f"poke8 {{g_fx+22}} {slits}", "run 16"]
                 L += [f"dump {{{n}}} {size} {{out}}/{level}{slits}{i}.{n}" for n, size in tables]
-        L += [f"expect8 {{g_lowest}} == {int(level == 'lowest')}"]
+        L += [f"expect8 {{g_halfWidth}} == {int(level == 'lowest')}"]
     t.run(L)
     seen = set()
     for slits in (0, 1):

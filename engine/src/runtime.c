@@ -148,7 +148,7 @@ void engine_frame_reset(void) { s_q = 0; s_hold = 0; s_since = 255; s_wait = 8; 
 // frame) to the time of the render: every caller starts the clock before
 // its update, or just before the call when it renders without one.
 void engine_frame(void) {
-    DEV_ONLY(u32 last = g_lastFlip; u8 drawn = s_wallProfile ? 8 : g_quality; u8 hud = g_hudDrew;)
+    DEV_ONLY(u32 last = g_lastFlip; u8 drawn = s_wallProfile ? 7 : g_quality; u8 hud = g_hudDrew;)
     g_profUpdate = prof_read();
     s32 s_late0 = s_late;       // the frame before went up this late: this one started late
     engine_frame_start();
@@ -173,16 +173,18 @@ void engine_frame(void) {
         // furniture at one sample per column pair (hd, 1/4096 tile), far
         // walls at one sample per pair (whalf: walls shorter than this) and
         // everything at one sample per pair also one sample per two rows
-        // (vh), small far faces dropped sooner (lod), then the sides of the
-        // view outside a central band of full resolution
+        // (vh), small far faces dropped sooner (lod); then the whole view at
+        // one sample per pair, on every row and at last on every second:
+        // those two have drawing code of their own, a good deal cheaper
+        // (overlay.c). (band: this far either side of the middle every
+        // column has a sample of its own)
         static const struct { u8 band, split, vh, pad; u16 whalf, hd, lod; } q[] = {
             { 120,  0, 0, 0,   0, 0x2400, 256 },
             { 120, 20, 0, 0,   0, 0x2000, 256 },
             { 120, 26, 1, 0,  96, 0x1C00, 288 },
             { 120, 30, 1, 0, 128, 0x1800, 320 },
             { 120, 35, 1, 0, 192, 0x1400, 384 },
-            {  90, 35, 1, 0, 256, 0x1000, 448 },
-            {  60, 35, 1, 0, 320, 0x0C00, 512 },
+            {   0, 35, 0, 0, 400, 0x0000, 512 },
             {   0, 35, 1, 0, 400, 0x0000, 768 },
             { 120, 35, 0, 0,   0, 0x1000, 512 },   // library
         };
@@ -205,7 +207,7 @@ void engine_frame(void) {
         if (s_since < 255) s_since++;
         s32 fin = s_late0 + (s32)work - FRAME_CYCLES;       // past its vblank by this much
         if (fin > 60000) {
-            if (s_q < 7) {
+            if (s_q < 6) {
                 s_q++;
                 if (s_since <= 2) {                 // the try failed
                     s_wait = s_wait < 240 ? s_wait * 2 : 240;
@@ -230,9 +232,9 @@ void engine_frame(void) {
         extern u32 g_vhalf;
         // Forecast expensive views, then let the feedback controller
         // recover with its normal hysteresis as the player turns away.
-        if (g_detailHint == 2 && s_q < 6 && work > 790000) s_q = 6;
-        int profile = (g_detailHint == 1 && s_q == 2) ? 8 : s_q;
-        DEV_ONLY(s_wallProfile = profile == 8;)
+        if (g_detailHint == 2 && s_q < 5 && work > 790000) s_q = 5;
+        int profile = (g_detailHint == 1 && s_q == 2) ? 7 : s_q;
+        DEV_ONLY(s_wallProfile = profile == 7;)
         g_vhalf = q[profile].vh;
         g_floorSplit = q[profile].split;
         g_wallHalfLh = q[profile].whalf;
@@ -260,7 +262,7 @@ void engine_frame(void) {
     u32 stamp = g_cam.x ^ (g_cam.y * 2654435761u) ^ g_cam.angle;
     g_history[g_historySeq & 63] = (FrameSample){
         g_lastFlip, g_profUpdate, g_profRaw, g_profIrq, g_cam.angle,
-        g_lastFlip-last, drawn, s_wallProfile ? 8 : g_quality, hud, g_detailHint, stamp };
+        g_lastFlip-last, drawn, s_wallProfile ? 7 : g_quality, hud, g_detailHint, stamp };
     g_historySeq++;
 #endif
 }

@@ -21,7 +21,7 @@ if lv:
 L += harness.teleport(x, y, d, settle=0) + [
       "poke32 {g_govOff} 1", "poke32 {g_profNoIrq} 0", f"poke32 {{g_floorSplit}} {SPLIT}", f"poke32 {{g_wallHalfLh}} {WHALF}",
       f"poke32 {{g_halfDist}} {HD}", f"poke32 {{g_fullC0}} {120-BAND}", f"poke32 {{g_fullC1}} {120+BAND}", f"poke32 {{g_lodScale}} {LOD}", "run 20",
-      "poke32 {g_debugCmd} 8", f"run {frames}", "poke32 {g_debugCmd} 9", "run 8", f"dump {{g_lowest}} 1 {out}/lowest.bin",
+      "poke32 {g_debugCmd} 8", f"run {frames}", "poke32 {g_debugCmd} 9", "run 8", f"dump {{g_halfWidth}} 1 {out}/half.bin",
       f"dump {{g_pcSamples}} 16388 {out}/pc.bin", f"shot {out}/view.ppm"]
 try:
     harness.run(L, out, 'pcprof', timeout=600)
@@ -32,7 +32,7 @@ n = struct.unpack('<I', raw[:4])[0]
 pcs = [struct.unpack('<I', raw[4 + 4 * i:8 + 4 * i])[0] - 4 for i in range(min(n, 4096))]
 syms = []
 # two sets of drawing code take turns at the same addresses (overlay.c): only the one these frames used counts
-absent = '.ovA' if open(f"{out}/lowest.bin", 'rb').read()[0] else '.ovB'
+absent = '.ovA' if open(f"{out}/half.bin", 'rb').read()[0] else '.ovB'
 for line in subprocess.check_output(['arm-none-eabi-nm', '-f', 'sysv', paths.ELF]).decode().splitlines():
     p = [v.strip() for v in line.split('|')]            # name, value, class, type, size, line, section
     if len(p) == 7 and p[2] in list('tTwW') and p[6] != absent:

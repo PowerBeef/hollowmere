@@ -1040,7 +1040,7 @@ wall_pair:
     sub     sp, sp, #8
     str     r12, [sp]
     str     r9, [sp, #4]
-    @ the lowest detail, or magnified near walls at level 0: one sample per
+    @ g_vhalf, or magnified near walls: one sample per
     @ two rows
     ldr     r12, =g_vhalf
     ldr     r12, [r12]

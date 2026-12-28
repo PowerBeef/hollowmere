@@ -7,7 +7,7 @@ each render stage takes with the world frozen and interrupts off, and writes
 OUTDIR/bench.png. 20 fps is 3 vblanks: 842,688 cycles a frame, less the
 interrupts and the game's update.
 
---budget draws every view at full and at the lowest detail in each emulator
+--budget draws every view at full detail, at half width and at the lowest detail in each emulator
 that is built and compares the cycles with the game's tests/budget.json. It
 exits 1 when a view costs over 1% more. (The frame rate cannot show that: the
 detail governor pays for extra work with detail, and the frames stay on time.)
@@ -26,6 +26,7 @@ except ModuleNotFoundError:
 
 BUDGET = os.path.join(paths.TESTS, 'budget.json')
 SLACK = 0.01
+LEVELS = [('full detail', []), ('half width', harness.HALF_DETAIL), ('lowest', harness.LOWEST_DETAIL)]        # (the governor's levels 0, 5 and 6)
 RUNF = int(os.environ.get("RUNF", "30"))       # vblanks from the teleport to the reading (any other gives the same numbers)
 # From here on each view is a function of the level's start state, the camera
 # and the knobs alone: the lamps' flicker and the flashlight's sway would
@@ -55,14 +56,14 @@ def script(views, lod=256, knobs=(), noirq=1, wait=RUNF):
 
 
 def costs(out, emu, path):
-    """{view: [cycles to draw it at full detail, at the lowest]} in one emulator."""
+    """{view: [cycles to draw it at each of LEVELS]} in one emulator."""
     got = {}
-    for i, knobs in enumerate(((), harness.LOWEST_DETAIL)):
+    for i, (_, knobs) in enumerate(LEVELS):
         L = [l for l in script(VIEWS, knobs=knobs) if not l.startswith('shot')]
         r = harness.run(L, out, f"budget_{emu}{i}", timeout=600, harness=path)
         for n, v in r.sections():
             if len(v) >= 11: got.setdefault(n, []).append(v[4])
-    if sorted(got) != sorted(v[1] for v in VIEWS) or any(len(v) != 2 for v in got.values()):
+    if sorted(got) != sorted(v[1] for v in VIEWS) or any(len(v) != len(LEVELS) for v in got.values()):
         raise harness.HarnessError(f"not every view gave its numbers in {emu}")
     return got
 
@@ -86,16 +87,16 @@ def budget(out, record):
         if e not in want:
             print(f"{e}: no budget was recorded in this version (recorded: {', '.join(want)})")
             continue
-        print(f"{e}\n{'view':>10} {'full detail':>18} {'lowest':>18}      (cycles, against the budget)")
+        print(f"{e}\n{'view':>10} " + ' '.join(f"{name:>18}" for name, _ in LEVELS) + "      (cycles, against the budget)")
         for n, v in d.items():
-            if n not in want[e]:
+            if len(want[e].get(n, [])) != len(LEVELS):
                 over.append((100, f"{n} is not in the budget"))
                 continue
             change = [100 * (a / b - 1) for a, b in zip(v, want[e][n])]
-            compared += 2
+            compared += len(LEVELS)
             print(f"{n:>10} " + ' '.join(f"{a:10,d} {c:+6.2f}%" for a, c in zip(v, change)))
-            over += [(c, f"{n} at {('full', 'the lowest')[i]} detail {c:+.1f}% in {e}") for i, c in enumerate(change) if c > 100 * SLACK]
-        if not over and min(sum(v[i] for v in d.values()) / sum(want[e][n][i] for n in d) for i in (0, 1)) < 1 - SLACK:
+            over += [(c, f"{n}, {LEVELS[i][0]}, {c:+.1f}% in {e}") for i, c in enumerate(change) if c > 100 * SLACK]
+        if not over and min(sum(v[i] for v in d.values()) / sum(want[e][n][i] for n in d) for i in range(len(LEVELS))) < 1 - SLACK:
             print("cheaper than its budget: keep the gain with bench.py OUT --record")
     if not compared:
         print("bench.py: nothing to compare with", file=sys.stderr)
