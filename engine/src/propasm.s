@@ -1,5 +1,6 @@
 @ SPDX-License-Identifier: MIT
 @ Hollowmere prop and sprite fills (ARM, IWRAM), full resolution mode 4.
+#include "viewrows.h"
     .data
     .align 2
     .global g_fullC0, g_fullC1, g_vhalf
@@ -38,8 +39,6 @@ g_vhalf:    .word 0         @ the lowest detail: far things one sample per two r
 .endm
 
 
-    .equ ROW0, 10
-    .equ ROW1, 138
 
 @ out = 2^32 / in (both 16.16), in < 2^28 (RCPMAX clamps a length that could
 @ be more); clobbers tmp and the flags

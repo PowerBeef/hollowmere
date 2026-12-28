@@ -101,7 +101,7 @@ static void flash_cone(FlashSet *t, int c, s32 p, s32 floor) {
         if (floor > l) l = floor;
         dw[d] = l > 31 ? 31 : l;
     }
-    const u8 *bf = beam_floor + c * NPAIR_F, *bc = beam_ceil + c * NPAIR_F;
+    const u8 *bf = beam_floor + c * NPAIR_BEAM, *bc = beam_ceil + c * NPAIR_BEAM;
     for (int j = 0; j < NPAIR_F; j++) {
         s32 lf = (bf[j] * p) >> 11, lc = (bc[j] * p) >> 11;
         s32 nv = nv_floor[j];

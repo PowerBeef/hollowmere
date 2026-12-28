@@ -7,6 +7,7 @@
 @ sampled once per 2x2 pixels; walls and props at full resolution, the two
 @ columns of a pair drawn together with their own texture coordinates, and
 @ rows that only one of them covers merged with the pixel already there.
+#include "viewrows.h"
     .section .iwram, "ax", %progbits
     .arm
     .align 2
@@ -39,9 +40,6 @@
 
 
     .equ LIGHTGRID, 0x02000000
-    .equ ROW0, 10
-    .equ ROW1, 138
-    .equ HORIZON, 68
     .equ WT_CM0, 0
     .equ WT_CM1, 8192
     .equ WT_CM2, 10240

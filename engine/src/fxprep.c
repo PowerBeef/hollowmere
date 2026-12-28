@@ -24,7 +24,7 @@ void fx_prepare(void) {
     u16 roll = g_fx.roll;
     if (d3) {
         s16 r = (s16)roll;
-        if (r > 330) r = 330; else if (r < -330) r = -330;      // 3.8 rows at the screen's edges
+        if (r > 215) r = 215; else if (r < -215) r = -215;      // 2.5 rows at the screen's edges
         roll = (u16)r;
         if (z < 256) z = 256;
     }
