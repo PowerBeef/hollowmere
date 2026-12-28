@@ -183,6 +183,7 @@ int ui_title(void) {
             g_oam[i].attr1 = (d->x & 511) | ATTR1_SIZE_8;
             g_oam[i].attr2 = OBJ_TILE_FREE | ATTR2_PAL(1) | ATTR2_PRIO(0);
         }
+        oam_changed();
         // the window light flickers (palette index 247 is its glow)
         MEM_PAL[247] = pal_bright(((t >> 3) % 23 == 0 || (t % 97) < 3) ? RGB15(8, 6, 2) : pal_title[247]);
         REG_BLDALPHA = 6 | (16 << 8);
@@ -204,6 +205,7 @@ int ui_title(void) {
             snd_play(SND_UI_SELECT, 110, 0, 0, 200);
             if (sel == 2) {
                 for (int i = 0; i < 40; i++) g_oam[i].attr0 = ATTR0_HIDE;       // no rain over the options box
+                oam_changed();
                 ui_options(0);
                 pal_bg(pal_title, 248);
                 continue;
@@ -213,6 +215,7 @@ int ui_title(void) {
         }
     }
     for (int i = 0; i < 40; i++) g_oam[i].attr0 = ATTR0_HIDE;
+    oam_changed();
     g_fx.white = 0;
     ui_fade_out(2);
     music_stop();
