@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Regression tests: work that used to arrive in one frame and cost it
 several (measured in CPU cycles by the test ROM's own timers)."""
+import bench
 import hm
+from views import VIEWS
 
 FRAME = 842688                      # three vblanks: the budget of a frame at 20 fps
 WORK = ["peek32 {g_renderCount}", "peek32 {g_profUpdate}", "peek32 {g_profRaw}"]
@@ -67,3 +69,19 @@ def test_chase_updates_stay_small(t):
     worst = max(u for u, _ in fr.values())
     t.check(state == hm.CR_CHASE, f"the Sister is no longer chasing (state {state}): the test measured nothing")
     t.check(worst < 100000, f"the updates of one frame cost {worst:,} cycles during a chase")
+
+
+def test_benchmark_repeats(t):
+    """bench.py said the world was frozen and it was not: the lamps, the
+    flashlight's sway and the sound of a vblank inside the frame moved its
+    render column by up to 15,600 cycles with the refresh it was read at."""
+    views = [v for v in VIEWS if v[0] == 0]
+    runs = []
+    for wait in (30, 31, 45):
+        L = [l for l in bench.script(views, wait=wait) if not l.startswith('shot')]
+        runs.append({n: (sum(v[:4]), v[4]) for n, v in t.run(L).sections() if len(v) >= 11})
+    t.check(len(runs[0]) == len(views), f"{len(runs[0])} of {len(views)} views gave numbers")
+    for n in runs[0]:
+        for i, column in enumerate(('3d', 'render')):
+            seen = [r[n][i] for r in runs]
+            t.check(max(seen) - min(seen) <= 500, f"{n}: the {column} column reads {seen} at three moments of the same picture")

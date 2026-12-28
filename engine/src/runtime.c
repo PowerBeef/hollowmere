@@ -36,6 +36,7 @@ EWRAM_BSS volatile FrameSample g_history[64];
 EWRAM_BSS volatile u32 g_historySeq;
 EWRAM_BSS u32 g_irqParts[5];
 volatile u32 g_govOff;      // test harness: hold the detail level fixed
+volatile u32 g_profNoIrq;   // bench: draw with interrupts off
 EWRAM_BSS u32 g_pcSamples[4097];   // the sampling profiler's buffer (crt0.s)
 #endif
 
@@ -131,9 +132,14 @@ void engine_frame(void) {
     DEV_ONLY(u32 last = g_lastFlip; u8 drawn = s_wallProfile ? 8 : g_quality; u8 hud = g_hudDrew;)
     g_profUpdate = prof_read();
     engine_frame_start();
+    // (all of the drawing, not just the 3D view: a vblank inside it would
+    // add the sound of that moment to the measured frame. The first frame
+    // after a screen without a 3D view waits for a vblank itself.)
+    DEV_ONLY(u16 ime = REG_IME; if (g_profNoIrq && g_vram3d) REG_IME = 0;)
     game_render();
     g_renderCount++;
     g_profRaw = prof_read();
+    DEV_ONLY(REG_IME = ime;)
     DEV_ONLY(g_profFrame = (g_profFrame * 7 + g_profRaw) >> 3;)
     // detail governor for the 20 fps frame (3 vblanks = 842k cycles): when
     // a frame comes close to the deadline the far floor gets coarser, far

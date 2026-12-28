@@ -15,22 +15,26 @@ try:
 except ModuleNotFoundError:
     VIEWS = []
 
-RUNF = int(os.environ.get("RUNF", "30"))
+RUNF = int(os.environ.get("RUNF", "30"))       # vblanks from the teleport to the reading (any other gives the same numbers)
+# From here on each view is a function of the level's start state, the camera
+# and the knobs alone: the lamps' flicker and the flashlight's sway would
+# otherwise move the render column with the vblank it is read at.
+FREEZE = ["poke32 {g_dbgFreeze} 4000", "run 4"]
 
 
-def script(views, lod=256, knobs=(), noirq=1):
+def script(views, lod=256, knobs=(), noirq=1, wait=RUNF):
     """The harness script visiting the views; echoes each view's name before its counters."""
-    L = harness.boot() + harness.dismiss()
+    L = harness.boot() + harness.dismiss() + FREEZE
     level = 0
     for lv, n, x, y, d in views:
         if lv != level:
-            L += harness.load_level(lv) + harness.dismiss()
+            L += ["poke32 {g_dbgFreeze} 0", "run 4"] + harness.load_level(lv) + harness.dismiss() + FREEZE
             level = lv
         L += harness.teleport(x, y, d, settle=0)
         L += ["poke32 {g_govOff} 1", f"poke32 {{g_lodScale}} {lod}", f"poke32 {{g_profNoIrq}} {noirq}",
               "poke32 {g_floorSplit} 0", "poke32 {g_wallHalfLh} 0", f"poke32 {{g_halfDist}} {0x24000}",
               "poke32 {g_fullC0} 0", "poke32 {g_fullC1} 240", "poke32 {g_vhalf} 0"] + list(knobs)
-        L += [f"run {RUNF}", f"shot {{out}}/{n}.ppm", f"echo {n}",
+        L += [f"run {wait}", f"shot {{out}}/{n}.ppm", f"echo {n}",
               "peek32 {g_profStage}", "peek32 {g_profStage+4}", "peek32 {g_profStage+8}", "peek32 {g_profStage+12}",
               "peek32 {g_profRaw}", "peek32 {g_profUpdate}", "peek32 {g_profIrq}",
               "peek32 {g_objPub+4}", "peek32 {g_objPub+8}", "peek32 {g_objPub+12}", "peek32 {g_lodScale}"]
