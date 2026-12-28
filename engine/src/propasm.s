@@ -749,215 +749,132 @@ vface_pair:
     .pool
 
 @ ---------------------------------------------------------------------------
-@ void vface_half(VFace *s)   far faces: one texel per column pair. The
+@ void vface_half(VFace *s)   far faces, and every face at the lowest detail:
+@   a pair of columns is one sample wide throughout, its edges too. The
 @   interpolants are at the centre of the first pair (c0 & ~1) and step per
-@   pair; the texture column, scale and depth come from the pair's centre,
-@   but each column keeps its own rows (the silhouette stays exact). Rows
-@   both columns cover are written whole (one lookup for both when they share
-@   a light), rows only one covers are merged with the pixel already there.
+@   pair. One light and one texel column a pair; a texel per row, or per two
+@   rows when g_vhalf is set. Where a wall hides one column of a pair, the
+@   other is drawn alone.
 @ ---------------------------------------------------------------------------
-    .equ VH_YA0, 0              @ rows [y0, y1) of columns A and B (y0 = 255: none)
-    .equ VH_YA1, 4
-    .equ VH_YB0, 8
-    .equ VH_YB1, 12
-    .equ VH_DYTC, 16            @ top and bottom edge steps per column
-    .equ VH_DYBC, 20
-    .equ VH_CMA, 24             @ colour maps of A and B
-    .equ VH_CMB, 28
-    .equ VH_RET, 32             @ the row loops' return address
-    .equ VH_R4, 36
-    .equ VH_SIZE, 40
-
     .global vface_half
     .type vface_half, %function
 vface_half:
     stmfd   sp!, {r4-r11, lr}
-    sub     sp, sp, #VH_SIZE
     mov     r11, r0
     ldr     r4, [r11, #VF_C0]
     bic     r4, r4, #1              @ r4 = the pair's even column
     add     r0, r11, #12
-    ldmia   r0, {r5-r8}             @ yt yb w uw at the first pair's centre
-    ldr     r0, [r11, #28]
-    ldr     r1, [r11, #32]
-    mov     r2, r0, asr #1
-    mov     r3, r1, asr #1
-    str     r2, [sp, #VH_DYTC]
-    str     r3, [sp, #VH_DYBC]
-    sub     r5, r5, r0, asr #2      @ r5, r6: column A's edges, half a
-    sub     r6, r6, r1, asr #2      @ column before the centre
-.Lvh_pair:
-    ldr     r12, =rcp_tab
-    RCP     r9, r7, r1, r12         @ r9 = the pair's depth
-    mov     r0, r5, asr #16         @ rows: A r0..r1, B r2..r3
-    mov     r1, r6, asr #16
-    ldr     r12, [sp, #VH_DYTC]
-    add     r2, r5, r12
-    mov     r2, r2, asr #16
-    ldr     r12, [sp, #VH_DYBC]
-    add     r3, r6, r12
-    mov     r3, r3, asr #16
-    ldr     r12, [r11, #VF_C0]
-    cmp     r4, r12
-    movlt   r1, #0                  @ A left of the face
-    ldr     r12, [r11, #VF_C1]
-    cmp     r4, r12
-    movge   r3, #0                  @ B right of it
+    ldmia   r0, {r5-r8}             @ yt yb w uw at the pair's centre
+1:  ldr     r12, =rcp_tab
+    RCP     r9, r7, r1, r12         @ r9 = its depth
+    mov     r0, r5, asr #16         @ rows r0 .. r2
+    mov     r2, r6, asr #16
     ldr     r10, [r11, #VF_FLAGS]
     tst     r10, #4
-    bne     1f
-    ldr     r12, =g_zbuf            @ behind the walls
+    bne     2f
+    ldr     r12, =g_zbuf            @ behind the wall of a column: not in it
     add     r12, r12, r4, lsl #2
     ldmia   r12, {r12, lr}
     cmp     r9, r12
-    movge   r1, #0
+    orrge   r10, r10, #0x100
     cmp     r9, lr
-    movge   r3, #0
-1:  tst     r10, #2
-    bne     2f
-    ldr     r12, =g_clipDepth       @ behind an opening: not above its lintel
-    add     r12, r12, r4, lsl #2
-    ldmia   r12, {r12, lr}
+    orrge   r10, r10, #0x200
+    and     r12, r10, #0x300
+    cmp     r12, #0x300
+    beq     9f
+2:  tst     r10, #2                 @ behind an opening: not above its lintel
+    bne     3f
+    mov     r1, r4                  @ (the opening of a column that is drawn:
+    tst     r10, #0x100             @ at a door frame the two differ)
+    addne   r1, r1, #1
+    ldr     r12, =g_clipDepth
+    ldr     r12, [r12, r1, lsl #2]
     cmp     r9, r12
     ble     3f
     ldr     r12, =g_clipTop
-    add     r12, r12, r4, lsl #1
+    add     r12, r12, r1, lsl #1
     ldrsh   r12, [r12]
     cmp     r0, r12
     movlt   r0, r12
-3:  cmp     r9, lr
-    ble     2f
-    ldr     r12, =g_clipTop
-    add     r12, r12, r4, lsl #1
-    ldrsh   r12, [r12, #2]
-    cmp     r2, r12
-    movlt   r2, r12
-2:  cmp     r0, #ROW0
+3:  cmp     r0, #ROW0
     movlt   r0, #ROW0
-    cmp     r2, #ROW0
-    movlt   r2, #ROW0
-    cmp     r1, #ROW1
-    movgt   r1, #ROW1
-    cmp     r3, #ROW1
-    movgt   r3, #ROW1
-    cmp     r0, r1
-    movge   r0, #255                @ A: nothing
-    cmp     r2, r3
-    movge   r2, #255                @ B: nothing
-    and     r12, r0, r2
-    cmp     r12, #255
-    beq     .Lvh_next
-    stmia   sp, {r0-r3}
-    @ the texel column at the pair's centre: the high word of uw * depth
-    smull   r12, lr, r8, r9
+    cmp     r2, #ROW1
+    movgt   r2, #ROW1
+    subs    r2, r2, r0
+    ble     9f
+    smull   r12, lr, r8, r9         @ texel column
     ldr     r12, [r11, #VF_MASK]
     and     lr, lr, r12
     ldr     r12, [r11, #VF_CSHIFT]
     ldr     r1, [r11, #VF_TEX]
-    add     r1, r1, lr, lsl r12     @ r1 = the texel column (kept)
-    @ texel rows per screen row: kstep * depth, or vr / height (trapezoid)
+    add     r1, r1, lr, lsl r12
     tst     r10, #8
-    bne     4f
+    bne     8f
     ldr     r12, [r11, #VF_KSTEP]
-    smull   r0, lr, r12, r9
-    mov     r0, r0, lsr #16
-    orr     r9, r0, lr, lsl #16     @ r9 = step (kept)
-    b       5f
-4:  ldr     r12, [sp, #VH_DYBC]
-    ldr     r0, [sp, #VH_DYTC]
-    sub     r12, r12, r0
-    sub     r0, r6, r5
-    add     r0, r0, r12, asr #1     @ the height at the centre
-    cmp     r0, #0x1000
-    movlt   r0, #0x1000
-    ldr     r12, =rcp_tab
-    RCPMAX  r0
-    RCP     r2, r0, r3, r12
-    ldr     r12, [r11, #VF_VR]
-    smull   r0, lr, r12, r2
-    mov     r0, r0, lsr #16
-    orr     r9, r0, lr, lsl #16
-5:  tst     r10, #1                 @ light
-    ldrne   r2, [r11, #VF_CM0]
-    movne   r3, r2
-    bne     6f
+    smull   r3, lr, r12, r9
+4:  mov     r9, r3, lsr #16
+    orr     r9, r9, lr, lsl #16     @ texel rows per row
+    rsb     r12, r5, r0, lsl #16
+    add     r12, r12, #0xFF00
+    add     r12, r12, #0xFF
+    smull   r3, lr, r12, r9
+    mov     r3, r3, lsr #16
+    orr     r3, r3, lr, lsl #16
+    ldr     r12, [r11, #VF_VT]
+    adds    r3, r3, r12
+    movmi   r3, #0
+    and     lr, r10, #0x300         @ (0x100: not column A, 0x200: not B)
+    tst     r10, #1
+    ldrne   r10, [r11, #VF_CM0]
+    bne     5f
     ldr     r12, =g_coneOf
+    ldrb    r12, [r12, r4]
+    add     r12, r12, r11
+    ldrb    r12, [r12, #VF_LT]
+    ldr     r10, =g_colormap
+    add     r10, r10, r12, lsl #8
+5:  ldr     r12, [r11]
     add     r12, r12, r4
-    ldrb    r2, [r12]
-    ldrb    r3, [r12, #1]
-    add     r2, r2, r11
-    ldrb    r2, [r2, #VF_LT]
-    add     r3, r3, r11
-    ldrb    r3, [r3, #VF_LT]
-    ldr     r12, =g_colormap
-    add     r2, r12, r2, lsl #8
-    add     r3, r12, r3, lsl #8
-6:  str     r2, [sp, #VH_CMA]
-    str     r3, [sp, #VH_CMB]
-    ldmia   sp, {r0, r2, r3, r10}   @ yA0 yA1 yB0 yB1
-    cmp     r0, #255
-    beq     .Lvh_bonly
-    cmp     r3, #255
-    beq     .Lvh_aonly
-    cmp     r0, r3
-    movge   r12, r0                 @ max(y0)
-    movlt   r12, r3
-    cmp     r2, r10
-    movle   lr, r2                  @ min(y1)
-    movgt   lr, r10
-    cmp     r12, lr
-    bge     .Lvh_apart
-    @ from the higher top: that column alone, then both, then the column
-    @ that goes on lower alone
-    cmp     r0, r3
-    movgt   r0, r3
-    bl      .Lvh_at
-    ldr     r2, [sp, #VH_YA0]
-    ldr     r12, [sp, #VH_YB0]
-    subs    r10, r12, r2
-    bgt     10f
-    rsbs    r10, r10, #0
-    blgt    .Lvh_rb
-    b       11f
-10: bl      .Lvh_ra
-11: ldmia   sp, {r2, r10, r12, lr}  @ yA0 yA1 yB0 yB1
-    cmp     r2, r12
-    movlt   r2, r12
-    cmp     r10, lr
-    movgt   r10, lr
-    sub     r10, r10, r2
-    bl      .Lvh_rab
-    ldr     r2, [sp, #VH_YA1]
-    ldr     r12, [sp, #VH_YB1]
-    subs    r10, r2, r12
-    bgt     12f
-    rsbs    r10, r10, #0
-    blgt    .Lvh_rb
-    b       .Lvh_next
-12: bl      .Lvh_ra
-    b       .Lvh_next
-.Lvh_aonly:                         @ r0 = yA0, r2 = yA1
-    sub     r10, r2, r0
-    bl      .Lvh_at
-    bl      .Lvh_ra
-    b       .Lvh_next
-.Lvh_bonly:                         @ r3 = yB0, r10 = yB1
-    sub     r10, r10, r3
-    mov     r0, r3
-    bl      .Lvh_at
-    bl      .Lvh_rb
-    b       .Lvh_next
-.Lvh_apart:                         @ no rows in common: A, then B
-    sub     r10, r2, r0
-    bl      .Lvh_at
-    bl      .Lvh_ra
-    ldr     r0, [sp, #VH_YB0]
-    ldr     r10, [sp, #VH_YB1]
-    sub     r10, r10, r0
-    bl      .Lvh_at
-    bl      .Lvh_rb
-.Lvh_next:
-    add     r0, r11, #28            @ interpolants to the next pair
+    rsb     r0, r0, r0, lsl #4
+    add     r0, r12, r0, lsl #4
+    cmp     lr, #0
+    bne     10f
+    ldr     r12, =g_vhalf
+    ldr     r12, [r12]
+    cmp     r12, #0
+    beq     7f
+    add     lr, r9, r9              @ a texel per two rows
+6:  ldrb    r12, [r1, r3, lsr #16]
+    add     r3, r3, lr
+    ldrb    r12, [r10, r12]
+    orr     r12, r12, r12, lsl #8
+    strh    r12, [r0], #240
+    subs    r2, r2, #2
+    strgeh  r12, [r0], #240
+    bgt     6b
+    b       9f
+7:  tst     r2, #1                  @ every row its own sample
+    beq     77f
+    ldrb    r12, [r1, r3, lsr #16]
+    add     r3, r3, r9
+    ldrb    r12, [r10, r12]
+    orr     r12, r12, r12, lsl #8
+    strh    r12, [r0], #240
+    subs    r2, r2, #1
+    beq     9f
+77: ldrb    r12, [r1, r3, lsr #16]
+    add     r3, r3, r9
+    ldrb    lr, [r1, r3, lsr #16]
+    add     r3, r3, r9
+    ldrb    r12, [r10, r12]
+    ldrb    lr, [r10, lr]
+    orr     r12, r12, r12, lsl #8
+    orr     lr, lr, lr, lsl #8
+    strh    r12, [r0], #240
+    strh    lr, [r0], #240
+    subs    r2, r2, #2
+    bne     77b
+9:  add     r0, r11, #28
     ldmia   r0, {r0-r3}
     add     r5, r5, r0
     add     r6, r6, r1
@@ -966,123 +883,38 @@ vface_half:
     add     r4, r4, #2
     ldr     r0, [r11, #VF_C1]
     cmp     r4, r0
-    ble     .Lvh_pair
-    add     sp, sp, #VH_SIZE
+    ble     1b
     ldmfd   sp!, {r4-r11, lr}
     bx      lr
-
-@ r0 = a row -> r0 = the pair's address in it, r3 = the texel position there
-@ (from the pair centre's top edge); clobbers r2, r12
-.Lvh_at:
-    ldr     r12, [sp, #VH_DYTC]
-    add     r12, r5, r12, asr #1    @ the pair's top edge (+ 0x7FFF)
-    rsb     r12, r12, r0, lsl #16
-    add     r12, r12, #0xFF00
-    add     r12, r12, #0xFF         @ row centre - top edge
-    smull   r2, r3, r12, r9
-    mov     r2, r2, lsr #16
-    orr     r3, r2, r3, lsl #16
-    ldr     r2, [r11, #VF_VT]
-    adds    r3, r3, r2
-    movmi   r3, #0
-    ldr     r2, [r11]
-    add     r2, r2, r4
-    rsb     r0, r0, r0, lsl #4
-    add     r0, r2, r0, lsl #4      @ fb + column + row * 240
-    bx      lr
-
-@ r10 >= 1 rows from r0 (texel position r3, step r9, texel column r1):
-@ column A alone (low byte, B's pixel kept), B alone, or both
-.Lvh_ra:
-    str     lr, [sp, #VH_RET]
-#ifdef PIXCNT
-    PCNT    12, r10
-#endif
-    ldr     r2, [sp, #VH_CMA]
-1:  ldrb    r12, [r1, r3, lsr #16]
+10: tst     lr, #0x100              @ one column of the two, merged with its neighbour
+    bne     12f
+11: ldrb    r12, [r1, r3, lsr #16]
     add     r3, r3, r9
-    ldrb    r12, [r2, r12]
+    ldrb    r12, [r10, r12]
     ldrb    lr, [r0, #1]
     orr     r12, r12, lr, lsl #8
     strh    r12, [r0], #240
-    subs    r10, r10, #1
-    bne     1b
-    ldr     pc, [sp, #VH_RET]
-.Lvh_rb:
-    str     lr, [sp, #VH_RET]
-#ifdef PIXCNT
-    PCNT    12, r10
-#endif
-    ldr     r2, [sp, #VH_CMB]
-1:  ldrb    r12, [r1, r3, lsr #16]
+    subs    r2, r2, #1
+    bne     11b
+    b       9b
+12: ldrb    r12, [r1, r3, lsr #16]
     add     r3, r3, r9
-    ldrb    r12, [r2, r12]
+    ldrb    r12, [r10, r12]
     ldrb    lr, [r0]
     orr     r12, lr, r12, lsl #8
     strh    r12, [r0], #240
-    subs    r10, r10, #1
-    bne     1b
-    ldr     pc, [sp, #VH_RET]
-.Lvh_rab:
-    str     lr, [sp, #VH_RET]
-#ifdef PIXCNT
-    mov     r2, r10, lsl #1
-    PCNT    12, r2
-#endif
-    ldr     r2, [sp, #VH_CMA]
-    ldr     lr, [sp, #VH_CMB]
-    cmp     r2, lr
-    bne     3f
-    ldr     r12, =g_vhalf
-    ldr     r12, [r12]
-    cmp     r12, #0
-    bne     20f
-    tst     r10, #1                 @ one light: one lookup for both
-    beq     2f
-    ldrb    r12, [r1, r3, lsr #16]
-    add     r3, r3, r9
-    ldrb    r12, [r2, r12]
-    orr     r12, r12, r12, lsl #8
-    strh    r12, [r0], #240
-    subs    r10, r10, #1
-    beq     9f
-2:  ldrb    r12, [r1, r3, lsr #16]
-    add     r3, r3, r9
-    ldrb    lr, [r1, r3, lsr #16]
-    add     r3, r3, r9
-    ldrb    r12, [r2, r12]
-    ldrb    lr, [r2, lr]
-    orr     r12, r12, r12, lsl #8
-    orr     lr, lr, lr, lsl #8
-    strh    r12, [r0], #240
-    strh    lr, [r0], #240
-    subs    r10, r10, #2
-    bne     2b
-9:  ldr     pc, [sp, #VH_RET]
-20: add     lr, r9, r9              @ the lowest detail: one sample per two rows
-21: ldrb    r12, [r1, r3, lsr #16]
-    add     r3, r3, lr
-    ldrb    r12, [r2, r12]
-    orr     r12, r12, r12, lsl #8
-    strh    r12, [r0], #240
-    subs    r10, r10, #1
-    subeq   r3, r3, r9              @ (an odd count: one row less)
-    beq     9b
-    strh    r12, [r0], #240
-    subs    r10, r10, #1
-    bne     21b
-    ldr     pc, [sp, #VH_RET]
-3:  str     r4, [sp, #VH_R4]        @ two lights (r4 borrowed)
-4:  ldrb    r12, [r1, r3, lsr #16]
-    add     r3, r3, r9
-    ldrb    r4, [lr, r12]
-    ldrb    r12, [r2, r12]
-    orr     r12, r12, r4, lsl #8
-    strh    r12, [r0], #240
-    subs    r10, r10, #1
-    bne     4b
-    ldr     r4, [sp, #VH_R4]
-    ldr     pc, [sp, #VH_RET]
+    subs    r2, r2, #1
+    bne     12b
+    b       9b
+8:  sub     r3, r6, r5              @ a trapezoid: from the height here
+    cmp     r3, #0x1000
+    movlt   r3, #0x1000
+    ldr     r12, =rcp_tab
+    RCPMAX  r3
+    RCP     r9, r3, lr, r12
+    ldr     r12, [r11, #VF_VR]
+    smull   r3, lr, r12, r9
+    b       4b
     .pool
 
 @ ---------------------------------------------------------------------------
