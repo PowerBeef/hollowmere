@@ -354,10 +354,6 @@ void game_load_level(int level, int fromCheckpoint) {
     }
     g_cam.x = g_player.x; g_cam.y = g_player.y; g_cam.angle = g_player.angle;
     camera_update(&g_cam);
-    extern u8 g_detailHint;
-    int zone = g_cam.angle >> 13;
-    g_detailHint = (g_state.level == 0 && g_cam.x < 6*ONE && g_cam.y < 5*ONE && (zone==4 || zone==5)) ? 1 :
-                   (g_state.level == 3 && g_cam.x >= 9*ONE && (zone==5 || zone==6 || g_cam.y < 3*ONE)) ? 2 : 0;
     soundscape_start(L);
     g_gameSignal = GS_PLAY;
     if (!fromCheckpoint) {
@@ -564,10 +560,6 @@ void game_render(void) {
 #endif
     g_cam.x = g_player.x; g_cam.y = g_player.y; g_cam.angle = g_player.angle;
     camera_update(&g_cam);
-    extern u8 g_detailHint;
-    int zone = g_cam.angle >> 13;
-    g_detailHint = (g_state.level == 0 && g_cam.x < 6*ONE && g_cam.y < 5*ONE && (zone==4 || zone==5)) ? 1 :
-                   (g_state.level == 3 && g_cam.x >= 9*ONE && (zone==5 || zone==6 || g_cam.y < 3*ONE)) ? 2 : 0;
     // The frame in which the flashlight goes on or off carries its light
     // tables and the vignette's, and the one after it is drawn before the
     // governor has answered the lit view: the lamps' flicker step (20,000

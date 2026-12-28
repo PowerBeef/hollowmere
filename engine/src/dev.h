@@ -16,7 +16,7 @@
 typedef struct {
     u32 flip, update, draw, irq;
     u16 heading, interval;
-    u8 drawn, next, hud, hint;          // drawn: the detail level it was drawn at; next: the one chosen after it
+    u8 drawn, next, hud, pad;           // drawn: the detail level it was drawn at; next: the one chosen after it
     u32 state;
 } FrameSample;
 extern volatile FrameSample g_history[64];

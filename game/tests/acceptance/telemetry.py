@@ -45,7 +45,7 @@ for n,x,y,d,button,count in [('aisle',10.98,8.35,270,'UP',206),('side',10.98,4.4
         buf=read('g_history')
         for i in range(prev,seq):
             sample=record.unpack_from(buf,(i%limit)*record.size)
-            assert sample[5]>=3 and 0<=sample[6]<=8 and 0<=sample[7]<=8
+            assert sample[5]>=3 and 0<=sample[6]<=6 and 0<=sample[7]<=6
             frames.append((n,i,*sample,tick,actor,sprite,state))
         prev=seq
     all_frames+=frames
@@ -53,5 +53,5 @@ for n,x,y,d,button,count in [('aisle',10.98,8.35,270,'UP',206),('side',10.98,4.4
           len(set(f[-2] for f in frames if f[-2]>=360)),'distinct intermediate sprites')
 with open(root/'trace.csv','w',newline='') as f:
     w=csv.writer(f)
-    w.writerow('scene sequence flip update draw irq_ema heading interval drawn next hud hint pose_hash sample_tick sample_actor sample_sprite sample_hash'.split())
+    w.writerow('scene sequence flip update draw irq_ema heading interval drawn next hud pad pose_hash sample_tick sample_actor sample_sprite sample_hash'.split())
     w.writerows(all_frames)
