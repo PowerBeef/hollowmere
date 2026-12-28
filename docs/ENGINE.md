@@ -21,7 +21,11 @@ A frame has a budget of **842,688 cycles** (3 vblanks). `engine_frame()` measure
 
 Work that would cost a frame several is spread out: the flashlight's light tables are kept per power step and only copied when the light is switched, a line of HUD text is drawn one line per logic tick, and games are expected to do the same with their own heavy steps (Hollowmere builds its enemy's path field 32 cells a tick, `engine/src/flow.h`).
 
-Not every view holds 20 fps. Over the 3,381 places and headings the frame-rate sweep samples in Hollowmere (`sweep.py --fps --every 6`), 70 are below 19.5 fps and 18 of those stay at 15 fps at the lowest detail level: close views of the hall staircase and of the chapel's pews, where the furniture covers the screen several times over. Three quarters of the views run at full detail. And every figure in this repository was timed in the mGBA emulator: **nothing has been run on a console**, which may read video memory more slowly than mGBA models it.
+Not every view holds 20 fps. Over the 3,381 places and headings the frame-rate sweep samples in Hollowmere (`sweep.py --fps --every 6`), 70 are below 19.5 fps and 18 of those stay at 15 fps at the lowest detail level: close views of the hall staircase and of the chapel's pews, where the furniture covers the screen several times over. Three quarters of the views run at full detail. These figures were timed in the mGBA emulator, which leaves out some of the waiting on video memory. A cycle-accurate emulator (see [TOOLS.md](TOOLS.md#the-test-harness)) puts every frame 1 to 2% higher.
+
+### On a console
+
+**Nothing has been run on a console yet.** The test ROM can time itself on one: put `build/dev/hollowmere-dev.gba` on a flash cartridge, hold L and R while it starts and wait a minute and a half. A table comes up with, for eight of the benchmark views, the cycles of drawing them at full detail with the world frozen (the figure of `game/tests/budget.json`), the mean cycles of a frame in play, the share of frames on time and the mean detail level. It does not touch the cartridge's save. Compare the first column with the budget of the same commit: the ratio says which emulator to believe, and by how much. (On its own screen mGBA reads 0.3% under the budget: it stops the sound's transfers while the sound is off.) Until somebody has done that, every speed in this repository is an emulator's.
 
 ## Display
 

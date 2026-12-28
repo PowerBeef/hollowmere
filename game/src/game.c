@@ -11,6 +11,7 @@
 #include "objects.h"
 #include "ui.h"
 #include "dev.h"
+#include "timing.h"
 #include <string.h>
 
 EWRAM_BSS SaveState g_checkpoint;
@@ -375,6 +376,7 @@ void game_load_level(int level, int fromCheckpoint) {
 }
 
 void game_checkpoint(void) {
+    DEV_ONLY(if (g_timingState) return;)        // (the timing screen leaves the cartridge's save alone)
     if (script_pending()) { s_savePending = 1; return; }
     s_savePending = 0;
     g_state.px = g_player.x; g_state.py = g_player.y; g_state.pangle = g_player.angle;

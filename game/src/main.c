@@ -11,6 +11,7 @@
 #include "game.h"
 #include "ui.h"
 #include "dev.h"
+#include "timing.h"
 
 extern volatile u16 g_keyPressAcc;      // key presses caught by the vblank interrupt (engine_keys_pressed takes them)
 
@@ -185,6 +186,7 @@ int main(void) {
     render_flash_warm(256); render_flash_warm(0); render_flash_warm(256 / 5);
 
     splash();
+    DEV_ONLY(if ((~REG_KEYINPUT & (KEY_L | KEY_R)) == (KEY_L | KEY_R)) timing_screen();)
     while (1) {
         int choice = ui_title();
         int saved = choice == TITLE_CONTINUE ? save_read(&g_checkpoint) : SAVE_NONE;

@@ -26,12 +26,6 @@ u32 g_profRaw;              // cycles the last render took
 u32 g_renderCount, g_profUpdate;
 #ifdef DEV
 u32 g_profFrame, g_profIrq;
-typedef struct {
-    u32 flip, update, draw, irq;
-    u16 heading, interval;
-    u8 drawn, next, hud, hint;
-    u32 state;
-} FrameSample;
 EWRAM_BSS volatile FrameSample g_history[64];
 EWRAM_BSS volatile u32 g_historySeq;
 EWRAM_BSS u32 g_irqParts[5];
