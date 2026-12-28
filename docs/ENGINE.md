@@ -71,6 +71,8 @@ Three fill paths share the wall fillers' column-pair machinery:
 | any other convex polygon | upper and lower outlines walked into per-column edge buffers, then each column interpolated; perspective-correct edges when the depth range is large |
 | wide faces clear of the walls | rows, with exact u,v along each row |
 
+Far wall-like faces, and all of them at the lowest detail level, are drawn a pair of columns at a time: one depth, one texture column and one light for both, outlines included (`vface_half`). Where a wall hides one column of a pair, the other is drawn alone. The occluder pass promises only the rows that such a pair covers for certain.
+
 Every column is tested against the wall depth and the lintel clip rows, so furniture disappears correctly behind door frames and through arches. Faces that span a wall in depth (a staircase seen end-on) are culled column by column.
 
 **Sprites** (items, decor and an enemy) are depth-sorted together with the props; one that stands on a prop (a note on a table) is drawn after it. The Sister is pre-rendered offline from a 3D rig: 8 viewing angles, walk and chase cycles of 8 phases, loops for standing, searching and kneeling, short sequences for getting up, pushing a door and the lunge (360 frames, 4.2 MB), each at four sizes so her texels stay about one per pixel.

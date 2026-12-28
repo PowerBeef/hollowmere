@@ -212,8 +212,9 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     s32 dyt = MULR28(ytb - yta, inv), dyb = MULR28(ybb - yba, inv);
     s32 dw = MULR28(wb - wa, inv), duw = MULR28(uwb - uwa, inv);
     // light: one colormap for the whole face if every cone it spans agrees
-    face_lights(vf.lt, c0, c1, fm, fl, shade);
-    int k0 = g_coneOf[c0], k1 = g_coneOf[c1];
+    int p0 = c0 & ~1, p1 = c1 | 1;      // (vface_half draws whole pairs of columns)
+    face_lights(vf.lt, p0, p1, fm, fl, shade);
+    int k0 = g_coneOf[p0], k1 = g_coneOf[p1];
     if (k0 > k1) { int t = k0; k0 = k1; k1 = t; }
     if (c0 <= VIEW_W / 2 && c1 >= VIEW_W / 2 - 1) k0 = 0;
     u32 flags = VF_ONELIGHT;
@@ -228,7 +229,7 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     }
     if (noz) flags |= VF_NOZ;
     if (noclip) flags |= VF_NOCLIP;
-    else if (g_multiAny) clip_for_depth(c0, c1, (s32)fm);
+    else if (g_multiAny) clip_for_depth(p0, p1, (s32)fm);
     if (trap) flags |= VF_TRAP;
     vf.flags = flags;
     DEV_ONLY(g_objStats[2] += c1 - c0 + 1;)
@@ -260,8 +261,8 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     s32 yt = yta + mul16(t, dyt) + 0x7FFF, yb = yba + mul16(t, dyb) + 0x7FFF;
     s32 w = wa + mul16(t, dw), uw = uwa + mul16(t, duw);
     s32 wnear = wa > wb ? wa : wb;
-    if (c1 - c0 >= 3 && (s32)rcp16((u32)wnear) >= g_halfDist) {
-        // far: one sample per column pair, at the pair's centre
+    if (g_lowest || (c1 - c0 >= 3 && (s32)rcp16((u32)wnear) >= g_halfDist)) {
+        // far, or the lowest detail: one sample per column pair, at the pair's centre
         vf.yt = yt + (dyt >> 1); vf.yb = yb + (dyb >> 1); vf.w = w + (dw >> 1); vf.uw = uw + (duw >> 1);
         vf.dyt = dyt * 2; vf.dyb = dyb * 2; vf.dw = dw * 2; vf.duw = duw * 2;
         if (!NOFILL) vface_half(&vf);
@@ -718,6 +719,9 @@ __attribute__((optimize("Os"))) OCC_CODE void occ_face(const PropInst *pi, const
     s32 dyt = mul16(ytb - yta, inv), dyb = mul16(ybb - yba, inv), dw = mul16(wb - wa, inv);
     s32 t = (c0 << 16) + 0x8000 - xa;
     s32 yt = yta + mul16(t, dyt), yb = yba + mul16(t, dyb), w = wa + mul16(t, dw);
+    // (vface_half draws both columns of a pair with the rows at its centre,
+    // half a column's slope away: promise that much less)
+    yt += (dyt < 0 ? -dyt : dyt) >> 1; yb -= (dyb < 0 ? -dyb : dyb) >> 1;
     for (int c = c0; c <= c1; c++, yt += dyt, yb += dyb, w += dw) {
         int y0 = ((yt + 0x7FFF) >> 16) + 1, y1 = ((yb + 0x7FFF) >> 16) - 1;
         if (y1 - y0 < 2) continue;
