@@ -21,7 +21,7 @@ pip install -r requirements.txt           # NumPy, Pillow, SciPy at the pinned v
 pip install -r requirements-optional.txt  # Unicorn (asmtest.py); Numba, only to regenerate game/assets/sister*.npz
 ```
 
-**Reproducing the release.** With exactly these versions a clean build gives the release ROM byte for byte: its SHA-256 is in `game/release.sha256` and in the release's notes. Other compiler or library versions build a ROM that plays the same but may differ in bytes (a texture or a sound rounded differently). The GitHub workflow (`.github/workflows/check.yml`) builds from a clean checkout twice and compares the two ROMs, compares a tagged release with the recorded hash, runs the checks below and builds and boots `examples/minimal`.
+**Reproducing a release.** With exactly these versions a clean build of its tag gives the release ROM byte for byte: its SHA-256 is in `game/release.sha256` and in the release's notes. Other compiler or library versions build a ROM that plays the same but may differ in bytes (a texture or a sound rounded differently). The GitHub workflow (`.github/workflows/check.yml`) builds from a clean checkout twice and compares the two ROMs, compares a tagged release with the recorded hash, runs the checks below and builds and boots `examples/minimal`.
 
 **Cutting a release.** Set `GAME_VERSION` in `game/src/game.h`, record the ROM's hash in `game/release.sha256`, write `docs/releases/<version>.md` and push to `main`. `.github/workflows/release.yml` then builds the ROM from a clean checkout, stops unless it is byte for byte the recorded one, and publishes the release with the ROM attached.
 
@@ -99,7 +99,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol |
 | playthrough | `tests/playtest.py OUT [--deaths]` | Hollowmere from power-on to the ending, asserting level, keys and fuses at every stage of the critical path; `--deaths` dies once in every chapter |
 | regress | `regress.py OUT [name ...]` | the game's `tests/regress/test_*.py`: one test per bug fixed or behaviour added |
-| sweep | `sweep.py OUT [--every N] [--level L]` | no pixel of the 3D view is left undrawn, from every place the player can stand: 20,280 views at three detail levels (`--quick`: every 12th) |
+| sweep | `sweep.py OUT [--every N] [--level L]` | no pixel of the 3D view is left undrawn, from every place the player can stand: 20,280 views at four detail levels (`--quick`: every 12th) |
 | fps | `fps.py OUT [--turn] [--min FPS]` | the game's benchmark views (`tests/views.py`) hold its `MIN_FPS` in both emulators |
 | budget | `bench.py OUT --budget` | no benchmark view costs over 1% more cycles than the game's `tests/budget.json` allows, at full detail, at half width or at the lowest detail, in either emulator |
 | stack | `stackcheck.py OUT [--min BYTES]` | at least 256 bytes of the main stack are never touched (a canary painted at boot) |
