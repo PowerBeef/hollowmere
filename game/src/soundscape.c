@@ -129,8 +129,8 @@ int soundscape_step(s32 x, s32 y, int step) {
 }
 
 
-// A render can batch four simulation ticks. Publish only the last pose:
-// no mixer interrupt can hear all four intermediate positions.
+// A frame can batch several simulation ticks. Publish only the last pose:
+// the mixer cannot hear the positions in between.
 void soundscape_listen(void) {
     if (g_ambience < 0) return;
     // A one-shot can steal this voice. Recover it while she is present.

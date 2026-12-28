@@ -10,7 +10,7 @@ The game logic runs at a fixed 60 Hz and the 3D view renders at 20 fps:
 VBlank IRQ (60 Hz)        mix audio, page flip (when a frame is ready and 3 vblanks have passed),
                           display effects, sprite attributes, key edge capture
 main loop (the game's)    engine_frame_start()
-                          the game's update, once per elapsed vblank (at most 4 per frame)
+                          the game's update, once per elapsed vblank (at most MAX_TICKS, 8, per frame)
                           engine_frame(): game_render() into the back page, the detail governor,
                           then the flip: at once if the beam is still outside the picture,
                           else in the next vblank
@@ -26,7 +26,7 @@ The two half-width levels have drawing code of their own: a pair of columns is o
 
 Work that would cost a frame several is spread out: the flashlight's light tables are kept per power step and only copied when the light is switched, a line of HUD text is drawn one line per logic tick, and games are expected to do the same with their own heavy steps (Hollowmere builds its enemy's path field 32 cells a tick, `engine/src/flow.h`).
 
-Over the 3,381 places and headings the frame-rate sweep samples in Hollowmere (`sweep.py --fps --every 6`), none is slower than 19.4 fps: 28 of them show one frame late in two seconds, the others none (v3.0.0: 72 below 19.5 fps, 35 of those at 15). 79% of the views run at full detail (v3.0.0: 66%). The heaviest are close views of the hall staircase and of the chapel's pews, where the furniture covers the screen several times over: they run at one of the half-width levels. A pursuit in the chapel, which draws the Sister on top, holds 19 fps, 18.5 in the accurate emulator (v3.0.0: 13 to 14, and in slow motion). These figures were timed in the mGBA emulator, which leaves out some of the waiting on video memory. A cycle-accurate emulator (see [TOOLS.md](TOOLS.md#the-test-harness)) puts every frame 1 to 2% higher.
+Over the 3,381 places and headings the frame-rate sweep samples in Hollowmere (`sweep.py --fps --every 6`), none is slower than 19.4 fps: 22 of them show one frame late in two seconds, the others none (v3.0.0: 72 below 19.5 fps, 35 of those at 15). 79% of the views run at full detail (v3.0.0: 66%), 95 settle at level 5 and 8 at level 6. The heaviest are close views of the hall staircase and of the chapel's pews, where the furniture covers the screen several times over: they run at one of the half-width levels. A pursuit in the chapel, which draws the Sister on top, holds 19 fps, 18.5 in the accurate emulator (v3.0.0: 13 to 14, and in slow motion). These figures were timed in the mGBA emulator, which leaves out some of the waiting on video memory. A cycle-accurate emulator (see [TOOLS.md](TOOLS.md#the-test-harness)) puts every frame 1 to 2% higher.
 
 ### On a console
 
