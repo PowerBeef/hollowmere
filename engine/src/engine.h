@@ -137,6 +137,15 @@ extern s16 g_minLight;         // night-vision floor
 
 // renderer API (IWRAM)
 IWRAM_CODE void render_view(u8 *fb);
+// The lowest detail level draws with code of its own, which takes turns in
+// one block of fast RAM with the room code of the other levels (gba.ld).
+// render_view() decides once per frame, in g_lowest, which set the frame
+// needs, and has overlay_use() copy it in; everything after it in the frame
+// asks g_lowest, never the detail settings again.
+#define OVERLAY_A __attribute__((section(".ovA"), long_call, target("arm"), noinline))      // the upper levels
+#define OVERLAY_B __attribute__((section(".ovB"), long_call, target("arm"), noinline))      // the lowest
+extern u8 g_lowest;
+void overlay_use(int lowest) __attribute__((long_call));
 void render_enter_3d(void);
 void render_init(void);
 void render_build_flash_tables(void);

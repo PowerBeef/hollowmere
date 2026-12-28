@@ -44,6 +44,7 @@ extern u32 g_flatTbl[NCONE][NPAIR_C + 1];
 extern u32 g_flatTblF[NCONE][NPAIR_F - NPAIR_C + 1];
 FlatCtx g_flatCtx;
 s32 g_floorSplit = 0;
+u8 g_lowest;                    // this frame is drawn at the lowest detail level
 s32 g_wallHalfLh = 0;
 // g_fullC0, g_fullC1: the full-resolution band of columns (the rest: one
 // sample per pair); defined next to each other in propasm.s (read as a pair)
@@ -82,7 +83,7 @@ typedef struct {
 } CastCtx;
 
 // cast the ray of one column through the thin-wall map
-IWRAM_CODE static void cast_column(const CastCtx *k, int col, ColHit *h) {
+__attribute__((noinline)) IWRAM_CODE static void cast_column(const CastCtx *k, int col, ColHit *h) {
     u32 ai = ((u16)(k->camA + ray_angle[col])) >> 4;        // 0..4095 (both are whole steps)
     s32 rc = sin4096[(ai + 1024) & 4095];                   // cos, Q14
     s32 rs = sin4096[ai];                                   // sin, Q14
@@ -197,7 +198,7 @@ IWRAM_CODE static void cast_column(const CastCtx *k, int col, ColHit *h) {
 // The column between two columns that hit the same plain wall hits it too:
 // on a plane 1/z and u/z are linear across the screen, so its distance and
 // texture coordinate follow from the neighbours' without a ray.
-IWRAM_CODE static void lerp_column(int col, const ColHit *a, const ColHit *c, ColHit *h) {
+__attribute__((noinline)) IWRAM_CODE static void lerp_column(int col, const ColHit *a, const ColHit *c, ColHit *h) {
 #ifdef PIXCNT
     g_castStat[1]++;
 #endif
@@ -326,25 +327,42 @@ EWRAM_BSS u32 g_profStage[4];          // cycles: ray casting, floors + walls, o
 volatile u32 g_noObjects;    // bench: skip the objects
 #endif
 
+// what both ways to draw the room start with
+static inline __attribute__((always_inline)) void room_start(CastCtx *k) {
+    k->px = g_cam.x; k->py = g_cam.y;
+    k->dirX = g_cam.dirX; k->dirY = g_cam.dirY;
+    k->plX = g_cam.planeX; k->plY = g_cam.planeY;
+    k->edges = g_edges;
+    k->types = g_edgeTypes;
+    k->fracX = k->px & 0xFFFF; k->fracY = k->py & 0xFFFF;
+    k->camA = ANGLE4(g_cam.angle);
+    k->start = k->edges + ((((k->py >> 16) << MAP_SHIFT) | (k->px >> 16)) << 1);
+    g_flatCtx.px64 = k->px << 6;
+    g_flatCtx.py64 = k->py << 6;
+    if (g_multiAny) { g_multiAny = 0; for (int i = 0; i < (VIEW_W / 8 + 2) / 4; i++) g_multi8w[i] = 0; }
+}
+
+// the farthest and nearest wall and the nearest lintel in each block of 8
+// columns (prop culling, depth tests skipped), from a group of four
+static inline __attribute__((always_inline)) void block_depths(int col, s32 mx, s32 mn, s32 cd) {
+    int b = col >> 3;
+    if (col & 4) {
+        if (g_zmax8[b] > mx) mx = g_zmax8[b];
+        if (g_zmin8[b] < mn) mn = g_zmin8[b];
+        if (g_cdmin8[b] < cd) cd = g_cdmin8[b];
+    }
+    g_zmax8[b] = mx; g_zmin8[b] = mn; g_cdmin8[b] = cd;
+}
+
 // Walls, floors and ceilings. A function of its own so that its frame (the
 // ring of column hits is most of 600 bytes) is off the stack again before
 // the objects are drawn: that is where the stack is deepest. Returns the
 // time spent casting (test ROM).
-__attribute__((noinline)) IWRAM_CODE static u32 draw_room(u8 *fb) {
+OVERLAY_A static u32 draw_room(u8 *fb) {
     CastCtx k;
-    k.px = g_cam.x; k.py = g_cam.y;
-    k.dirX = g_cam.dirX; k.dirY = g_cam.dirY;
-    k.plX = g_cam.planeX; k.plY = g_cam.planeY;
-    k.edges = g_edges;
-    k.types = g_edgeTypes;
-    k.fracX = k.px & 0xFFFF; k.fracY = k.py & 0xFFFF;
-    k.camA = ANGLE4(g_cam.angle);
-    k.start = k.edges + ((((k.py >> 16) << MAP_SHIFT) | (k.px >> 16)) << 1);
-    g_flatCtx.px64 = k.px << 6;
-    g_flatCtx.py64 = k.py << 6;
+    room_start(&k);
     int js = g_floorSplit;
     DEV_ONLY(u32 tc = 0;)
-    if (g_multiAny) { g_multiAny = 0; for (int i = 0; i < (VIEW_W / 8 + 2) / 4; i++) g_multi8w[i] = 0; }
     // The view in groups of four columns, left to right. Rays: every even
     // column, the odd ones in between mostly interpolated on plain walls
     // (a ring of the last few hits, in IWRAM).
@@ -362,10 +380,7 @@ __attribute__((noinline)) IWRAM_CODE static u32 draw_room(u8 *fb) {
             if (H(col)->key && H(col)->key == H(col + 4)->key) lerp_column(col + 2, H(col), H(col + 4), H(col + 2));
             else cast_column(&k, col + 2, H(col + 2));
         } else cast_column(&k, col + 2, H(col + 2));
-        if (g_fullC0 >= g_fullC1 && g_wallHalfLh > 320) {
-            // everything at half resolution: the odd columns repeat the even ones
-            for (int o = col + 1; o < col + 4; o += 2) { *H(o) = *H(o - 1); s_ov3[o & 7] = s_ov3[(o - 1) & 7]; g_zbuf[o] = g_zbuf[o - 1]; }
-        } else for (int o = col + 1; o < col + 4; o += 2) {
+        for (int o = col + 1; o < col + 4; o += 2) {
             ColHit *a = H(o - 1), *c = H(o + 1);
             if (o + 1 < VIEW_W && a->key && a->key == c->key) lerp_column(o, a, c, H(o));
             else cast_column(&k, o, H(o));
@@ -374,8 +389,7 @@ __attribute__((noinline)) IWRAM_CODE static u32 draw_room(u8 *fb) {
             if (H(c)->nov) lintel_clip(c, H(c));
             else { g_clipDepth[c] = 0x7FFFFFFF; g_clipTop[c] = ROW0; }
         }
-        {   // the farthest and nearest wall and the nearest lintel in each
-            // block of 8 columns (prop culling, depth tests skipped)
+        {
             s32 mx = g_zbuf[col], mn = mx, cd = g_clipDepth[col];
             for (int c = col + 1; c < col + 4; c++) {
                 s32 z = g_zbuf[c];
@@ -383,13 +397,7 @@ __attribute__((noinline)) IWRAM_CODE static u32 draw_room(u8 *fb) {
                 if (z < mn) mn = z;
                 if (g_clipDepth[c] < cd) cd = g_clipDepth[c];
             }
-            int b = col >> 3;
-            if (col & 4) {
-                if (g_zmax8[b] > mx) mx = g_zmax8[b];
-                if (g_zmin8[b] < mn) mn = g_zmin8[b];
-                if (g_cdmin8[b] < cd) cd = g_cdmin8[b];
-            }
-            g_zmax8[b] = mx; g_zmin8[b] = mn; g_cdmin8[b] = cd;
+            block_depths(col, mx, mn, cd);
         }
         DEV_ONLY(tc += PROF_T() - tq;)
         // floors and ceilings: one sample per 2x2 pixels near the viewer, per
@@ -456,6 +464,95 @@ __attribute__((noinline)) IWRAM_CODE static u32 draw_room(u8 *fb) {
 #endif
 }
 
+// ---- the lowest detail level: a pair of columns is one sample, from the ray
+// to the store. (draw_room works out both columns of a pair, then finds them
+// the same.) The tables the objects are tested against still have both.
+
+// a pair's wall: a texel per two rows
+OVERLAY_B static void wall_half(u8 *fb, int col, const ColHit *h) {
+    static const u16 mips[4] = { 0, 8192, 10240, 10752 };       // (where each half-size copy of a texture starts: rasm.s, WT_CM)
+    WallSpan w;
+    wall_span(h, &w);
+    int m = w.step < 0x16A0A ? 0 : w.step < 0x2D414 ? 1 : w.step < 0x5A828 ? 2 : 3;
+    const u8 *t = h->tex + mips[m] + (((u32)(h->tcol - h->tex) >> 7 >> m) << (7 - m));
+    const u8 *cm = g_colormap + (h->light << 8);
+    s32 T = ROW1, B = ROW1;             // the rows a big prop face in front will cover in both columns
+    if (g_covF[col] < h->dist && g_covF[col + 1] < h->dist) {
+        T = g_covT[col] > g_covT[col + 1] ? g_covT[col] : g_covT[col + 1];
+        B = g_covB[col] < g_covB[col + 1] ? g_covB[col] : g_covB[col + 1];
+        if (T >= B) T = B = ROW1;
+    }
+    int y0 = w.y0, e = w.y1 < T ? w.y1 : T;
+    for (;;) {                          // above them, then below
+        if (e > y0) wall_column2(fb + y0 * 240 + col, t, cm, ((u32)(y0 - w.top) * w.step) >> m, w.step >> m, e - y0);
+        if (B >= ROW1) break;
+        if (y0 < B) y0 = B;
+        e = w.y1; B = ROW1;
+    }
+}
+
+// what a pair's openings hide of the objects behind them
+OVERLAY_B static void clips_half(int c, const ColHit *h) {
+    if (h->nov) {
+        lintel_clip(c, h);
+        g_clipDepth[c + 1] = g_clipDepth[c]; g_clipTop[c + 1] = g_clipTop[c]; g_clipMore[c + 1] = g_clipMore[c];
+    } else {
+        g_clipDepth[c] = g_clipDepth[c + 1] = 0x7FFFFFFF;
+        *(u32 *)&g_clipTop[c] = ROW0 | ROW0 << 16;
+    }
+}
+
+static inline void lintels_half(u8 *fb, int c, const ColHit *h) {
+    if (!h->nov) return;
+    if (h->nov > 2) s_ov3[(c + 1) & 7] = s_ov3[c & 7];
+    draw_lintels(fb, c, h);
+    draw_lintels(fb, c + 1, h);
+}
+
+OVERLAY_B static u32 draw_room_half(u8 *fb) {
+    CastCtx k;
+    room_start(&k);
+    DEV_ONLY(u32 tc = 0, tq = PROF_T();)
+    ColHit hit[3], *a = &hit[0], *b = &hit[1], *c = &hit[2];
+    cast_column(&k, 0, a);
+    DEV_ONLY(tc += PROF_T() - tq;)
+    for (int col = 0; col < VIEW_W; col += 4) {
+        DEV_ONLY(tq = PROF_T();)
+        int more = col + 4 < VIEW_W;
+        if (more) cast_column(&k, col + 4, c);
+        if (more && a->key && a->key == c->key) lerp_column(col + 2, a, c, b);
+        else cast_column(&k, col + 2, b);
+        s32 za = a->dist, zb = b->dist;
+        g_zbuf[col + 1] = za; g_zbuf[col + 3] = zb;
+        clips_half(col, a);
+        clips_half(col + 2, b);
+        block_depths(col, za > zb ? za : zb, za < zb ? za : zb,
+                     g_clipDepth[col] < g_clipDepth[col + 2] ? g_clipDepth[col] : g_clipDepth[col + 2]);
+        DEV_ONLY(tc += PROF_T() - tq;)
+        // floors and ceilings: one sample per 4x2 pixels
+        int j = (int)((a->lh < b->lh ? a->lh : b->lh) >> 2), cone = g_coneOf[col + 1];
+        if (j < NPAIR_F) {
+            s32 cx = (g_camX[col + 1] + g_camX[col + 2]) >> 1;
+            s32 rdx = k.dirX + ((k.plX * cx) >> 14), rdy = k.dirY + ((k.plY * cx) >> 14);
+            if (j < NPAIR_C) {
+                flat_column2(fb + (HORIZON + 2 * j) * 240 + col, fb + (HORIZON - 1 - 2 * j) * 240 + col, &g_flatTbl[cone][j], &g_flatCtx, rdx, rdy);
+                j = NPAIR_C;
+            }
+            flat_floor2(fb + (HORIZON + 2 * j) * 240 + col, &g_flatTblF[cone][j - NPAIR_C], &g_flatCtx, rdx, rdy);
+        }
+        wall_half(fb, col, a);
+        wall_half(fb, col + 2, b);
+        lintels_half(fb, col, a);
+        lintels_half(fb, col + 2, b);
+        ColHit *t = a; a = c; c = t;
+    }
+#ifdef DEV
+    return tc;
+#else
+    return 0;
+#endif
+}
+
 IWRAM_CODE void render_view(u8 *fb) {
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) pc[i] = 0; }
@@ -464,7 +561,9 @@ IWRAM_CODE void render_view(u8 *fb) {
     DEV_ONLY(u32 t0 = PROF_T();)
     occluders_prepass();
     DEV_ONLY(u32 t1 = PROF_T();)
-    DEV_ONLY(u32 tc =) draw_room(fb);
+    g_lowest = g_fullC0 >= g_fullC1 && g_wallHalfLh > 320 && g_floorSplit >= NPAIR_F;
+    overlay_use(g_lowest);
+    DEV_ONLY(u32 tc =) (g_lowest ? draw_room_half : draw_room)(fb);
     DEV_ONLY(u32 t2 = PROF_T();)
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) pc[64 + i] = pc[i]; }
