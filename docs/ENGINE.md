@@ -24,7 +24,7 @@ A frame has a budget of **842,688 cycles** (3 vblanks). One that takes a little 
 
 Work that would cost a frame several is spread out: the flashlight's light tables are kept per power step and only copied when the light is switched, a line of HUD text is drawn one line per logic tick, and games are expected to do the same with their own heavy steps (Hollowmere builds its enemy's path field 32 cells a tick, `engine/src/flow.h`).
 
-Not every view holds 20 fps. Over the 3,381 places and headings the frame-rate sweep samples in Hollowmere (`sweep.py --fps --every 6`), 70 are below 19.5 fps and 18 of those stay at 15 fps at the lowest detail level: close views of the hall staircase and of the chapel's pews, where the furniture covers the screen several times over. Three quarters of the views run at full detail. These figures were timed in the mGBA emulator, which leaves out some of the waiting on video memory. A cycle-accurate emulator (see [TOOLS.md](TOOLS.md#the-test-harness)) puts every frame 1 to 2% higher.
+Not every view holds 20 fps. Over the 3,381 places and headings the frame-rate sweep samples in Hollowmere (`sweep.py --fps --every 6`), 53 are below 19.5 fps and one of those stays at 15 fps at the lowest detail level (v3.0.0: 72 and 35). They are close views of the hall staircase and of the chapel's pews, where the furniture covers the screen several times over. 78% of the views run at full detail (v3.0.0: 66%). A pursuit in the chapel holds 15 fps (v3.0.0: 13 to 14, and in slow motion). These figures were timed in the mGBA emulator, which leaves out some of the waiting on video memory. A cycle-accurate emulator (see [TOOLS.md](TOOLS.md#the-test-harness)) puts every frame 1 to 2% higher.
 
 ### On a console
 

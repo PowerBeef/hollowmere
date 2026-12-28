@@ -51,8 +51,10 @@ void fx_prepare(void) {
     u16 ph = g_fx.wavePhase;
     s_hdma[n] = amp != 0;
     if (amp) {
-        u32 *t = s_line[n];
-        for (int y = 0; y < FX_LINES; y++) {
+        int bars = (g_fx.letterbox && d3) || g_fx.bars;           // lines behind the bars show nothing
+        int ya = bars ? VIS0 - 1 : 0, ye = bars ? VIS1 : FX_LINES;
+        u32 *t = s_line[n] + 2 * ya;
+        for (int y = ya; y < ye; y++) {
             s32 w = (lu_sin((u16)(ph + y * 900)) * amp) >> 10;                 // 1/256 px
             w += (lu_sin((u16)(ph * 3 + y * 2300)) * amp) >> 12;
             t[0] = rx0 + pb * y + ((w * pa) >> 8);
@@ -75,15 +77,19 @@ void fx_prepare(void) {
         s32 rx = 70 + (g_fx.vignette * 110 >> 8);   // half width at centre
         s32 ry = 50 + (g_fx.vignette * 70 >> 8);
         s32 inv = (64 << 16) / ry;
-        for (int y = 0; y < 160; y++) {
-            if (lb && (y < VIS0 || y >= VIS1)) { win[y] = 0; continue; }
-            s32 dy = y - 80; if (dy < 0) dy = -dy;
+        int ya = lb ? VIS0 : 0, ye = lb ? VIS1 : 160;
+        for (int y = 0; y < ya; y++) win[y] = 0;
+        for (int y = ye; y < 160; y++) win[y] = 0;
+        for (int y = ya; y <= 80; y++) {                          // the lower half mirrors the upper
+            s32 dy = 80 - y;
             s32 t = (dy * inv) >> 16;
             s32 hw = t >= 64 ? 0 : (rx * s_circ[t]) >> 8;
             s32 x1 = 120 - hw, x2 = 120 + hw;
             if (x1 < 0) x1 = 0;
             if (x2 > 240) x2 = 240;
-            win[y] = hw ? (u16)((x1 << 8) | x2) : 0;
+            u16 w = hw ? (u16)((x1 << 8) | x2) : 0;
+            win[y] = w;
+            if (80 + dy < ye) win[80 + dy] = w;
         }
     } else {
         for (int y = 0; y < 160; y++) win[y] = (lb && (y < VIS0 || y >= VIS1)) ? 0 : 240;
