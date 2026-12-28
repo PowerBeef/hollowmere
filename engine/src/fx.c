@@ -47,26 +47,34 @@ void fx_init(void) {
     for (int i = 0; i < 2; i++) { s_m[i][0] = 256; s_m[i][3] = 256; s_m[i][1] = 0; s_m[i][2] = 0; }
 }
 
-void fx_vblank(int flipped) {
-    if (s_ready && (flipped || !s_fx3d[s_cur ^ 1])) { s_cur ^= 1; s_ready = 0; }
-    int c = s_cur;
-    int d3 = s_fx3d[c];
+// `mid`: not in the vertical blank but behind the top cinema bar, with the
+// beam in the first lines of the screen (the runtime's late flip). The page
+// and BG2's reference point then have to change in the horizontal blank of a
+// line, for the lines after it: a reference point is taken up at the start of
+// the next line, and only there does every emulator agree with the hardware.
+// The old tables' transfers stop here, inside the blank and after this line's
+// have run: stopping one in the cycles before it starts can stall it.
+static void fx_tables(int c, int line) {
     REG_DMA0CNT = 0;
     REG_DMA3CNT = 0;
-    REG_BG2PA = s_m[c][0]; REG_BG2PB = s_m[c][1]; REG_BG2PC = s_m[c][2]; REG_BG2PD = s_m[c][3];
-    REG_BG2X = s_refX[c]; REG_BG2Y = s_refY[c];
     if (s_hdma[c]) {
         // per-line reference points (wave distortion)
-        REG_DMA3SAD = (u32)&s_line[c][2];
+        REG_DMA3SAD = (u32)&s_line[c][2 * line + 2];
         REG_DMA3DAD = (u32)&REG_BG2X;
         REG_DMA3CNT = 2 | DMA_32 | DMA_AT_HBLANK | DMA_REPEAT | DMA_DST_RELOAD | DMA_ENABLE;
     }
-    REG_WIN0H = s_win[c][0];
-    REG_WIN0V = 160;          // y1 = 0, y2 = 160
-    REG_DMA0SAD = (u32)&s_win[c][1];
+    REG_WIN0H = s_win[c][line];
+    REG_DMA0SAD = (u32)&s_win[c][line + 1];
     REG_DMA0DAD = (u32)&REG_WIN0H;
     REG_DMA0CNT = 1 | DMA_16 | DMA_AT_HBLANK | DMA_REPEAT | DMA_DST_RELOAD | DMA_ENABLE;
-
+}
+void fx_vblank_at(int flipped, int mid) {
+    if (s_ready && (flipped || !s_fx3d[s_cur ^ 1])) { s_cur ^= 1; s_ready = 0; }
+    int c = s_cur;
+    int d3 = s_fx3d[c];
+    REG_BG2PA = s_m[c][0]; REG_BG2PB = s_m[c][1]; REG_BG2PC = s_m[c][2]; REG_BG2PD = s_m[c][3];
+    REG_WIN0V = 160;          // y1 = 0, y2 = 160
+    if (!mid) { REG_BG2X = s_refX[c]; REG_BG2Y = s_refY[c]; fx_tables(c, 0); }
     (void)d3;
     u16 bgm = 0x04;                               // BG2 bit in window and blend masks
     u16 dc = DCNT_MODE4 | (g_dispPage ? DCNT_PAGE : 0) | DCNT_OBJ | DCNT_OBJ_1D;
@@ -104,8 +112,20 @@ void fx_vblank(int flipped) {
         REG_WININ = 0x3F; REG_WINOUT = 0x10;
         dc |= DCNT_WIN0;
     }
-    REG_DISPCNT = dc;
     int m = s_fxMosaic[c];
     REG_MOSAIC = m | (m << 4);
     REG_BG2CNT = m ? 0x0040 : 0;
+    if (mid) {
+        while (REG_DISPSTAT & 2) { }
+        int line = REG_VCOUNT + 1;
+        s32 x = s_refX[c] + line * s_m[c][1], y = s_refY[c] + line * s_m[c][3];
+        if (s_hdma[c]) { x = s_line[c][2 * line]; y = s_line[c][2 * line + 1]; }
+        while (!(REG_DISPSTAT & 2)) { }
+        REG_DISPCNT = dc; REG_BG2X = x; REG_BG2Y = y;
+        fx_tables(c, line);
+        return;
+    }
+    REG_DISPCNT = dc;
 }
+
+void fx_vblank(int flipped) { fx_vblank_at(flipped, 0); }

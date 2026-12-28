@@ -12,12 +12,15 @@ VBlank IRQ (60 Hz)        mix audio, page flip (when a frame is ready and 3 vbla
 main loop (the game's)    engine_frame_start()
                           the game's update, once per elapsed vblank (at most 4 per frame)
                           engine_frame(): game_render() into the back page, the detail governor,
-                          then wait for the flip
+                          then the flip: at once if the beam is still outside the picture,
+                          else in the next vblank
 ```
 
 The interrupt handler, the frame's clock and the governor are the engine's (`runtime.c`); the loop itself and what an update does are the game's (see [The game interface](#the-game-interface)).
 
-A frame has a budget of **842,688 cycles** (3 vblanks). `engine_frame()` measures every frame with two cascaded timers, from `engine_frame_start()` to the end of the render, interrupts included, and the **detail governor** steps through eight detail levels: first the far floor gets coarser, then far furniture and far walls drop to one sample per column pair, small far faces drop out sooner, and finally the sides of the view outside a central band go to half resolution. It falls one level the moment a frame comes close to the deadline and climbs back after a run of comfortable frames, waiting longer each time a climb fails, and not at all while the camera stands where the last climb failed. A frame whose update drew a line of HUD text is not counted; a new scene (`engine_frame_reset()`) starts from full detail. Near things always keep full detail.
+A frame has a budget of **842,688 cycles** (3 vblanks). One that takes a little longer does not wait for a fourth: the top cinema bar hides 18 lines, and together with the vblank that leaves some 100,000 cycles in which the page can still change unseen. `late_flip()` (`runtime.c`) then swaps the page, the background's reference point and the per-line effect tables in the horizontal blank of a line behind the bar. The next frame starts that much later, so this evens out a single long frame; it does not make room for a scene that is always too slow.
+
+`engine_frame()` measures every frame with two cascaded timers, from `engine_frame_start()` to the end of the render, interrupts included, and the **detail governor** steps through eight detail levels: first the far floor gets coarser, then far furniture and far walls drop to one sample per column pair, small far faces drop out sooner, and finally the sides of the view outside a central band go to half resolution. It judges when a frame ends, counting how late it started. It falls one level the moment a frame ends more than 60,000 cycles after its third vblank and climbs back after a run of comfortable frames, waiting longer each time a climb fails, and not at all while the camera stands where the last climb failed. A frame whose update drew a line of HUD text is not counted; a new scene (`engine_frame_reset()`) starts from full detail. Near things always keep full detail.
 
 Work that would cost a frame several is spread out: the flashlight's light tables are kept per power step and only copied when the light is switched, a line of HUD text is drawn one line per logic tick, and games are expected to do the same with their own heavy steps (Hollowmere builds its enemy's path field 32 cells a tick, `engine/src/flow.h`).
 

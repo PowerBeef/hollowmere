@@ -31,5 +31,6 @@ void fx_reset(void);
 void fx_prepare(void);   // build tables for the next presented frame (main loop)
 void fx_fade_view(int to); // fade the 3D frame on screen to `to` (0..16) without drawing a new one
 void fx_vblank(int flipped); // in VBlank IRQ
+void fx_vblank_at(int flipped, int mid);  // mid: behind the top cinema bar instead (runtime.c, late_flip)
 
 #endif

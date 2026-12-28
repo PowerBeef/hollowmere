@@ -31,6 +31,7 @@ EWRAM_BSS volatile u32 g_historySeq;
 EWRAM_BSS u32 g_irqParts[5];
 volatile u32 g_govOff;      // test harness: hold the detail level fixed
 volatile u32 g_profNoIrq;   // bench: draw with interrupts off
+volatile u32 g_dbgPhase;    // test harness: hold each finished frame until this display line (bits 16 up) and so many loops into it
 EWRAM_BSS u32 g_pcSamples[4097];   // the sampling profiler's buffer (crt0.s)
 #endif
 
@@ -59,6 +60,9 @@ static inline u32 prof_read(void) {
     return (hi2 << 16) | lo;
 }
 
+static volatile s32 s_late;     // how long after its vblank the last frame went up, in cycles
+#define FRAME_CYCLES 842688
+#define LATE_LINE (VIS0 - 4)    // before this display line a frame can still go up, behind the top bar (fx_vblank_at takes up to three)
 // ------------------------------------------------------------- interrupts
 EWRAM_BSS u32 g_irqStack[256] ALIGN4;      // the interrupt handlers' stack (crt0.s)
 void irq_dispatch(u32 flags) {
@@ -76,6 +80,7 @@ void irq_dispatch(u32 flags) {
             g_flipReq = 0;
             g_lastFlip = g_vblanks;
             flipped = 1;
+            s_late = 0;
         }
         DEV_ONLY(u32 t1 = prof_read();)
         fx_vblank(flipped);
@@ -89,6 +94,26 @@ void irq_dispatch(u32 flags) {
                  g_profIrq = (g_profIrq * 7 + (tb - ta)) >> 3;
                  g_irqParts[0] = t1 - ta; g_irqParts[1] = t2 - t1; g_irqParts[2] = t3 - t2; g_irqParts[3] = t4 - t3; g_irqParts[4] = tb - t4;)
     }
+}
+
+// A frame ready just after its vblank does not have to wait for the next:
+// until the beam reaches the picture (the top bar is VIS0 lines tall) the
+// page can still change unseen.
+static void late_flip(void) {
+    u16 ime = REG_IME;
+    REG_IME = 0;
+    // (a vblank that has just begun, its interrupt still waiting, shows the frame itself)
+    if (g_flipReq && !(REG_IF & IRQ_VBLANK) && g_vblanks - g_lastFlip >= g_minFrames) {
+        int v = REG_VCOUNT;
+        while (v >= 226) v = REG_VCOUNT;        // (the last two lines: too close to the picture to say which it will count for)
+        if (v >= 160 || v < LATE_LINE) {
+            g_dispPage ^= 1; g_bgHide = 0; g_flipReq = 0;
+            g_lastFlip = g_vblanks;
+            s_late = (v >= 160 ? v - 160 : v + 70) * 1232;      // (behind the bar it waits for up to two lines)
+            fx_vblank_at(1, v < 160);
+        }
+    }
+    REG_IME = ime;
 }
 
 u16 engine_keys_pressed(void) {
@@ -125,6 +150,7 @@ void engine_frame_reset(void) { s_q = 0; s_hold = 0; s_since = 255; s_wait = 8; 
 void engine_frame(void) {
     DEV_ONLY(u32 last = g_lastFlip; u8 drawn = s_wallProfile ? 8 : g_quality; u8 hud = g_hudDrew;)
     g_profUpdate = prof_read();
+    s32 s_late0 = s_late;       // the frame before went up this late: this one started late
     engine_frame_start();
     // (all of the drawing, not just the 3D view: a vblank inside it would
     // add the sound of that moment to the measured frame. The first frame
@@ -162,9 +188,12 @@ void engine_frame(void) {
         };
         // a frame has 842,688 cycles (3 vblanks); the work is measured from
         // the start of the game update to the end of the render, interrupts
-        // included. Too slow: one level down at once. Comfortably fast for 8
-        // frames: try one level up; if that level then proves too slow at
-        // once, wait longer before the next try.
+        // included. What counts is when the frame ends: it started late if
+        // the one before went up late (s_late0), and late_flip() can still
+        // show it some 100,000 cycles past its vblank. Too close to that:
+        // one level down at once. Comfortably early for 8 frames: try one
+        // level up; if that level then proves too slow at once, wait longer
+        // before the next try.
         // (Successive frames alternate in cost by 20-25k: going up is judged
         // on the mean of the last two, going down on each frame.)
         // (A frame whose update drew a line of text is no measure of the
@@ -174,7 +203,8 @@ void engine_frame(void) {
         u32 pair = (work + s_prevWork) >> 1;
         s_prevWork = work;
         if (s_since < 255) s_since++;
-        if (work > 820000) {
+        s32 fin = s_late0 + (s32)work - FRAME_CYCLES;       // past its vblank by this much
+        if (fin > 60000) {
             if (s_q < 7) {
                 s_q++;
                 if (s_since <= 2) {                 // the try failed
@@ -184,9 +214,9 @@ void engine_frame(void) {
                 }
             }
             s_hold = 0;
-        } else if (pair < 770000 && (pair < s_failed - (s_failed >> 5) || s_stale > 600 ||
-                                     dist_approx(g_cam.x - s_failX, g_cam.y - s_failY) > 0x8000 ||
-                                     (u16)(g_cam.angle - s_failA + 0x1000) > 0x2000)) {
+        } else if (pair + s_late0 < 790000 && (pair < s_failed - (s_failed >> 5) || s_stale > 600 ||
+                                               dist_approx(g_cam.x - s_failX, g_cam.y - s_failY) > 0x8000 ||
+                                               (u16)(g_cam.angle - s_failA + 0x1000) > 0x2000)) {
             // (not while the view is the one in which the last try failed and
             // costs what it did: a try that fails is a frame dropped. Half a
             // tile or a sixteenth of a turn away, 3% cheaper, or half a minute
@@ -212,7 +242,19 @@ void engine_frame(void) {
         g_fullC1 = VIEW_W / 2 + q[profile].band;
         g_quality = s_q;
     }
+#ifdef DEV
+    if (g_dbgPhase) {
+        u32 line = g_dbgPhase >> 16;
+        while (g_vblanks - g_lastFlip < g_minFrames) { }
+        while (REG_VCOUNT == line) { }
+        while (REG_VCOUNT != line) { }
+        // (two loops of different length: together they reach every cycle of a line)
+        for (u32 n = g_dbgPhase & 0xFF; n; n--) asm volatile("nop");
+        for (u32 n = g_dbgPhase >> 8 & 0xFF; n; n--) asm volatile("nop\n nop\n nop");
+    }
+#endif
     g_flipReq = 1;
+    late_flip();
     while (g_flipReq) bios_halt();
 #ifdef DEV
     u32 stamp = g_cam.x ^ (g_cam.y * 2654435761u) ^ g_cam.angle;
