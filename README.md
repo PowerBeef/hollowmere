@@ -234,7 +234,7 @@ Open `build/minimal/minimal.gba` to try it. The [authoring guide](docs/MAKING_A_
 
 ## Credits and license
 
-Directed by [PowerBeef](https://github.com/PowerBeef). The original game and engine were designed, programmed and generated with Claude (Anthropic). The art includes a generated island illustration, Blender models and Cycles stills. The 3.0 music, sound design, game refinements and presentation were developed with OpenAI Codex. The harness uses [mGBA](https://mgba.io/) by endrift and contributors.
+Directed by [PowerBeef](https://github.com/PowerBeef). The original game and engine were designed, programmed and generated with Claude (Anthropic). The art includes a generated island illustration, Blender models and Cycles stills. The 3.0 music, sound design, game refinements and presentation were developed with OpenAI Codex. The test harnesses use [mGBA](https://mgba.io/) by endrift and contributors and [NanoBoyAdvance](https://codeberg.org/nba-emu/NanoBoyAdvance) by fleroviux and contributors, with the [Cult-of-GBA BIOS](https://github.com/Cult-of-GBA/BIOS).
 
 The game, engine, tools, documentation and original media are available under the [MIT License](LICENSE). TeX Gyre Bonum ships under the [GUST Font License](game/assets/fonts/GUST-FONT-LICENSE.txt).
 

@@ -6,6 +6,8 @@
 #   make test-rom   build the test ROM: the same game with the debug commands
 #                   and profiling counters the tools in engine/tools drive
 #   make harness    build the headless mGBA test runner (needs libmgba)
+#   make harness-nba   build the second one, on a cycle-accurate emulator
+#                   (needs cmake, a C++20 compiler and, the first time, a network)
 #   make check      build everything and run the whole test suite
 #   make clean      remove objects, ELFs and ROMs (generated data and the asset cache stay)
 #
@@ -162,11 +164,27 @@ harness: engine/harness/harness
 engine/harness/harness: engine/harness/harness.c
 	gcc -O2 -Wall -Wextra -o $@ $< -lmgba
 
-check: all test-rom harness
+# The accurate harness lives under build/ with the emulator it is made of:
+# those sources are fetched at a fixed commit and never committed here.
+NBA := build/nba
+harness-nba: $(NBA)/harness
+
+$(NBA)/.fetched: engine/harness/nba/fetch.sh
+	sh $< $(NBA)
+	touch $@
+
+$(NBA)/harness: engine/harness/nba/harness.cc engine/harness/nba/CMakeLists.txt $(NBA)/.fetched
+	cmake -S engine/harness/nba -B $(NBA)/obj -DCMAKE_BUILD_TYPE=Release -DNBA=$(abspath $(NBA))/NanoBoyAdvance \
+	  -DNBA_VERSION=$$(git -C $(NBA)/NanoBoyAdvance rev-parse --short=8 HEAD) > $(NBA)/cmake.log
+	cmake --build $(NBA)/obj -j$$(nproc)
+	cp $(NBA)/BIOS/bios.bin $(NBA)/bios.bin
+	cp $(NBA)/obj/harness $@
+
+check: all test-rom harness harness-nba
 	GAME=$(GAME) python3 engine/tools/check.py
 
 clean:
 	rm -rf $(OUT)/release $(OUT)/dev $(ROM)
 
 FORCE:
-.PHONY: all clean assets harness test-rom check FORCE
+.PHONY: all clean assets harness harness-nba test-rom check FORCE

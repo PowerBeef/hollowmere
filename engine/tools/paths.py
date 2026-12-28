@@ -20,10 +20,13 @@ where either lives.
   ROM, ELF  the test ROM (make test-rom) and its ELF: what the tools run,
             since it carries the debug commands they drive
   RELEASE_ROM, RELEASE_ELF   the release ROM (make)
-  HARNESS   the headless mGBA test runner (make harness)
+  HARNESS   the headless test runner the tools use: mGBA's (make harness)
+  HARNESSES both of them, by name: 'mgba', and 'nba' for the cycle-accurate
+            one (make harness-nba)
   BOOT      harness input that gets from power-on to the first level
 
-$ROM and $ELF override the ROM and ELF the tools use.
+$ROM and $ELF override the ROM and ELF the tools use. EMULATOR=nba runs any
+tool in the cycle-accurate emulator instead of mGBA.
 """
 import os
 import sys
@@ -67,7 +70,12 @@ CACHE = os.path.join(ROOT, 'build', 'cache')
 RELEASE_ELF = os.path.join(OUT, 'release', TARGET + '.elf')
 ROM = os.environ.get('ROM', os.path.join(OUT, 'dev', TARGET + '-dev.gba'))
 ELF = os.environ.get('ELF', os.path.join(OUT, 'dev', TARGET + '-dev.elf'))
-HARNESS = os.path.join(ROOT, 'engine', 'harness', 'harness')
+HARNESSES = {'mgba': os.path.join(ROOT, 'engine', 'harness', 'harness'),
+             'nba': os.path.join(ROOT, 'build', 'nba', 'harness')}
+EMULATOR = os.environ.get('EMULATOR', 'mgba')
+if EMULATOR not in HARNESSES:
+    sys.exit(f"EMULATOR must be one of {', '.join(HARNESSES)}, not '{EMULATOR}'")
+HARNESS = HARNESSES[EMULATOR]
 BOOT = os.path.join(TESTS, 'boot.txt')
 
 for _p in (TESTS, LEVELS, CONTENT, TOOLS):
