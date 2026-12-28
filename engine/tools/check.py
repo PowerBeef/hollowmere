@@ -11,7 +11,8 @@ cache survives a broken entry), the level audit, text, the LZ77 packer, and host
 this machine).
 Steps in the emulator: selftest (the tools themselves), boot (the release
 ROM), playthrough, regress, sweep (undrawn pixels over the levels; --quick
-samples every 12th view), fps, stack, saves."""
+samples every 12th view), fps, budget (the cycles each benchmark view costs),
+stack, saves."""
 import argparse
 import os
 import subprocess
@@ -57,6 +58,7 @@ def main():
         ('regress', [py, f"{T}/regress.py", f"{out}/regress"], [has(f"{G}/regress")]),
         ('sweep', [py, f"{T}/sweep.py", f"{out}/sweep"] + (['--every', '12'] if quick else []), [debug_commands]),
         ('fps', [py, f"{T}/fps.py", f"{out}/fps"], [has(f"{G}/views.py")]),
+        ('budget', [py, f"{T}/bench.py", f"{out}/budget", '--budget'], [has(f"{G}/budget.json")]),
         ('stack', [py, f"{T}/stackcheck.py", f"{out}/stack"], []),
         ('saves', [py, f"{G}/savecheck.py", f"{out}/saves"], [has(f"{G}/savecheck.py")]),
     ]
