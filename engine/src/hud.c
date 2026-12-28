@@ -6,6 +6,7 @@
 #include <string.h>
 
 EWRAM_BSS OBJ_ATTR g_oam[128] ALIGN4;
+volatile u8 g_oamDirty = 1;
 
 #define OBJ_TILES ((u32 *)0x06014000)       // tile 512
 #define LINE_TILES 64
@@ -104,6 +105,7 @@ void hud_init(void) {
     memset(g_oam, 0, sizeof g_oam);
     for (int i = 0; i < 128; i++) g_oam[i].attr0 = ATTR0_HIDE;
     for (int l = 0; l < HL_COUNT; l++) { s_timer[l] = 0; s_on[l] = 0; s_todo[l] = 0; s_last[l][0] = 0; }
+    oam_changed();
     s_visible = 1;
     s_shown = ~0u;
     s_battTimer = 0;
@@ -239,10 +241,13 @@ void hud_update(void) {
     }
     while (o < 128) g_oam[o++].attr0 = ATTR0_HIDE;
     s_building = 0;
+    oam_changed();
 }
 
 void hud_oam_commit(void) {
-    if (!s_building) bios_cpufastset(g_oam, (void *)0x07000000, 256);
+    if (s_building || !g_oamDirty) return;
+    g_oamDirty = 0;
+    bios_cpufastset(g_oam, (void *)0x07000000, 256);
 }
 
 // A short sound description yields to an objective, including one queued

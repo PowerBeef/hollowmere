@@ -6,7 +6,11 @@
 enum { HL_TOP = 0, HL_SUB1, HL_SUB2, HL_PROMPT, HL_COUNT };
 enum { HC_WHITE = 1, HC_GREY = 3, HC_RED = 4, HC_GOLD = 5 };
 
+// The sprite list. The vblank interrupt copies it to the screen only when it
+// has changed: a game that writes g_oam itself calls oam_changed() after it.
 extern OBJ_ATTR g_oam[128];
+extern volatile u8 g_oamDirty;
+INLINE void oam_changed(void) { asm volatile("" ::: "memory"); g_oamDirty = 1; }
 // OBJ tiles 784..799 are free for a game's own sprites (the HUD ends at 783,
 // the 3D view keeps tables from tile 800 up)
 #define OBJ_TILE_FREE 784
