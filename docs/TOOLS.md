@@ -9,12 +9,13 @@ Everything in `engine/tools` is Python 3 and runs from any directory. The tools 
 | `arm-none-eabi-gcc` + newlib | the ROM | 13.2.1 |
 | Python 3 with NumPy, Pillow and SciPy | the asset build | 3.13, NumPy 2.5.3, Pillow 12.3.0, SciPy 1.18.1 |
 | `libmgba` (headers + library) | `make harness`, every test in the emulator | mGBA 0.10.2 |
+| CMake, a C++20 compiler, git | `make harness-nba`, every timing in a second, cycle-accurate emulator | CMake 3.28, GCC 13.3, NanoBoyAdvance `55b5cf0a` |
 | Numba | only to re-render the Night Sister (`game/content/sister/make.py`) | 0.68.0 |
 
 On Ubuntu 24.04:
 
 ```sh
-sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi libmgba-dev
+sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi libmgba-dev cmake g++ git
 pip install -r requirements.txt           # NumPy, Pillow, SciPy at the pinned versions
 pip install -r requirements-optional.txt  # Numba, only to regenerate game/assets/sister*.npz
 ```
@@ -29,8 +30,9 @@ pip install -r requirements-optional.txt  # Numba, only to regenerate game/asset
 make assets      # engine/tools/build_assets.py: the game's content -> gen/ (cached in build/cache)
 make             # the release ROM: hollowmere.gba
 make test-rom    # build/dev/hollowmere-dev.gba: the same game with debug commands and profiling counters
-make harness     # engine/harness/harness, the headless test runner
-make check       # all three, then every check (engine/tools/check.py)
+make harness     # engine/harness/harness, the headless test runner (mGBA)
+make harness-nba # build/nba/harness, the cycle-accurate one (fetches its emulator the first time)
+make check       # all of these, then every check (engine/tools/check.py)
 make clean       # objects, ELFs and ROMs (gen/ and the cache stay)
 
 make GAME=examples/minimal assets all     # another game: build/minimal/minimal.gba
@@ -65,6 +67,8 @@ echo TEXT            frame            regs
 
 Scripts may use symbols: `{g_state+12}` is replaced with the address from the test ROM's ELF, by `engine/tools/harness.py` (which every tool uses: `harness.run(lines, outdir)`) or by `sym.py script.in > script.txt` for a script run by hand. `$ROM` and `$ELF` point the tools at another ROM, to compare two builds.
 
+**The second harness.** `build/nba/harness [--bios FILE] ROM [SCRIPT | -] [SAVEFILE]` runs the same scripts in [NanoBoyAdvance](https://codeberg.org/nba-emu/NanoBoyAdvance), which models the hardware cycle by cycle. mGBA leaves out some of the delays (the cycle lost when the processor and the display want video memory together, for one), so a frame can fit its three vblanks there and miss them here. `EMULATOR=nba` runs any tool in it: `EMULATOR=nba python3 engine/tools/sweep.py out --fps`. It has no `audio` and no `regs`, and it does not report bad memory accesses, so the checks for crashes stay with mGBA. `make harness-nba` fetches the emulator (GPL-3.0) and the open [Cult-of-GBA BIOS](https://github.com/Cult-of-GBA/BIOS) (MIT) at fixed commits into `build/nba`; neither is part of this repository or of any ROM. Without a BIOS image it stops with exit 2, and a run without a save file starts from a blank cartridge.
+
 **Debug commands.** A game's test ROM can expose a few variables for the tools to drive. Hollowmere's (`game/src/game.c`, compiled only with `-DDEV`):
 
 | | |
@@ -87,18 +91,18 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | text | `textcheck.py` | every script message and sign fits the HUD as `hud.c` draws it; then the game's `tests/textrules.py` (Hollowmere: notes, intro pages, chapter cards, the map heading) |
 | lz77 | `lz77.py` | the packer's output unpacks to its input |
 | host | `hostcheck.py` | the engine's pure functions (sort keys, the path queue, fixed-point helpers), compiled for the build machine |
-| selftest | `selftest.py OUT` | the harness itself fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |
+| selftest | `selftest.py OUT` | each harness fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |
 | boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol |
 | playthrough | `tests/playtest.py OUT [--deaths]` | Hollowmere from power-on to the ending, asserting level, keys and fuses at every stage of the critical path; `--deaths` dies once in every chapter |
 | regress | `regress.py OUT [name ...]` | the game's `tests/regress/test_*.py`: one test per bug fixed or behaviour added (Hollowmere: 47) |
 | sweep | `sweep.py OUT [--every N] [--level L]` | no pixel of the 3D view is left undrawn, from every place the player can stand: 20,280 views at three detail levels (`--quick`: every 12th) |
-| fps | `fps.py OUT [--turn] [--min FPS]` | the game's benchmark views (`tests/views.py`) hold its `MIN_FPS` |
+| fps | `fps.py OUT [--turn] [--min FPS]` | the game's benchmark views (`tests/views.py`) hold its `MIN_FPS` in both emulators |
 | stack | `stackcheck.py OUT [--min BYTES]` | at least 256 bytes of the main stack are never touched (a canary painted at boot) |
 | saves | `tests/savecheck.py OUT` | Hollowmere boots a running game from 43 save files: blank, random, cut off mid-write, checksum-valid but out of range, and a real v1.0 save |
 
 `sweep.py OUT --fps [--min FPS]` measures the frame rate at the same places instead (two seconds a view, governor on). It is not part of `check.py`: Hollowmere does not hold 20 fps everywhere (see [ENGINE.md](ENGINE.md#the-frame)).
 
-All timings come from mGBA's model of the hardware. Nothing in this repository has been run on a console; `fps.py` prints the emulator it timed in.
+`fps.py` times in both emulators and prints both columns; the other timings come from mGBA's model of the hardware unless `EMULATOR=nba` is set. Nothing in this repository has been run on a console.
 
 ## Other tools
 

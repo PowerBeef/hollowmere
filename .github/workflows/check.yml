@@ -56,9 +56,10 @@ jobs:
         run: sha256sum -c game/release.sha256
 
       # Use the same camera generator and pixel comparisons in parallel for releases.
-      - name: Build the test ROM and the harness, run every check
+      # The accurate emulator is fetched here at a fixed commit, never committed.
+      - name: Build the test ROM and both harnesses, run every check
         run: |
-          make test-rom harness
+          make test-rom harness harness-nba
           gates=limits,cache,audit,text,lz77,host,selftest,boot,playthrough,regress,fps,stack,saves
           if [[ "${{ inputs.full }}" == true ]]; then
             python3 engine/tools/check.py --only "$gates"

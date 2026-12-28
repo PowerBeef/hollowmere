@@ -29,12 +29,20 @@ class HarnessError(Exception):
 _syms = {}
 
 
-def emulator():
-    """The emulator the harness is built on, e.g. 'mGBA 0.10.2' (every timing the tools report is its model of the hardware)."""
+def emulator(harness=None):
+    """The emulator a harness is built on, e.g. 'mGBA 0.10.2' (every timing the tools report is its model of the hardware)."""
     try:
-        return subprocess.check_output([paths.HARNESS, '--version'], stderr=subprocess.DEVNULL).decode().strip() or 'mGBA'
+        return subprocess.check_output([harness or paths.HARNESS, '--version'], stderr=subprocess.DEVNULL).decode().strip() or 'mGBA'
     except (OSError, subprocess.CalledProcessError):
         return 'mGBA'
+
+
+def emulators():
+    """{name: harness} for a timing: both emulators, as far as they are built,
+    or the one $EMULATOR names. The second is not there without `make harness-nba`."""
+    if 'EMULATOR' in os.environ:
+        return {paths.EMULATOR: paths.HARNESS}
+    return {n: h for n, h in paths.HARNESSES.items() if n == 'mgba' or os.path.exists(h)}
 
 
 def symbols(elf=None):
@@ -108,13 +116,15 @@ class Result:
         return 0
 
 
-def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, lenient=False, ok=(0,)):
-    """Run a script (a string or a list of lines) and return its Result."""
+def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, lenient=False, ok=(0,), harness=None):
+    """Run a script (a string or a list of lines) and return its Result.
+    `harness`: another emulator's (see emulators()) than $EMULATOR's."""
+    harness = harness or paths.HARNESS
     rom = rom or paths.ROM
     if not elf:
         elf = paths.ELF if rom == paths.ROM else paths.RELEASE_ELF if rom == paths.RELEASE_ROM else rom[:-4] + '.elf'
-    if not os.path.exists(paths.HARNESS):
-        raise HarnessError("the harness is not built: make harness")
+    if not os.path.exists(harness):
+        raise HarnessError(f"the harness is not built: make {'harness-nba' if harness == paths.HARNESSES['nba'] else 'harness'}")
     if not os.path.exists(rom):
         raise HarnessError(f"no ROM at {os.path.relpath(rom)}: build it first (make test-rom)")
     os.makedirs(out, exist_ok=True)
@@ -122,7 +132,7 @@ def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, len
     base = os.path.join(out, name)
     with open(base + '.txt', 'w') as f:
         f.write(expand(text, elf))
-    cmd = [paths.HARNESS] + (['--lenient'] if lenient else []) + [rom, base + '.txt'] + ([save] if save else [])
+    cmd = [harness] + (['--lenient'] if lenient else []) + [rom, base + '.txt'] + ([save] if save else [])
     with open(base + '.out', 'w') as fo, open(base + '.err', 'w') as fe:
         try:
             p = subprocess.run(cmd, stdout=fo, stderr=fe, timeout=timeout)
