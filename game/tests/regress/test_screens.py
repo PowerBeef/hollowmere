@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Regression tests: menus, transitions, controls and the HUD."""
+import harness
 import hm
 from hm import PL_HIDING, FX_SLITS, SET_CONTROLS, CR_STATE, CR_WAIT, CR_INVESTIGATE, CR_CHASE
 
@@ -111,11 +112,12 @@ def test_no_rain_over_the_options(t):
 def test_jumpscare_has_no_miscoloured_frame(t):
     """Being caught: the 3D view, a white flash, then her face. No frame of
     the view in the face's palette."""
-    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.spawn(1.0, hm.CR_CHASE, settle=0) + ["run 100"]
-    for i in range(90):
-        L += ["run 1", f"shot {{out}}/j{i:02d}.ppm"]
+    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.spawn(1.0, hm.CR_CHASE, settle=0) + ["run 70"]
+    # (the scene before the flash is 30 pictures long: 1.5 seconds, or more when they are slow to draw)
+    for i in range(120):
+        L += ["run 1", f"shot {{out}}/j{i:03d}.ppm"]
     t.run(L)
-    frames = [t.image(f"j{i:02d}.ppm") for i in range(90)]
+    frames = [t.image(f"j{i:03d}.ppm") for i in range(120)]
     lum = [sum(f.convert('L').tobytes()) // (240 * 160) for f in frames]
     k = next((i for i, v in enumerate(lum) if v >= 150), None)
     t.check(k is not None and k >= 20, f"no jumpscare found in the frames taken (first bright frame: {k})")
@@ -154,6 +156,37 @@ def test_shake_and_roll_stay_inside_the_view(t):
             rows = [(ref[n] + pc * sx + pd * sy) >> 8 for sx in (0, 239) for sy in (VIS0, VIS1 - 1)]
             t.check(ROW0 <= min(rows) and max(rows) < ROW1, f"frame {i // 8}: the screen shows view rows {min(rows)}..{max(rows)} (drawn: {ROW0}..{ROW1 - 1})")
     t.check(seen3d > 200, "the test did not see the 3D view")
+
+
+def test_effect_tables_at_every_detail(t):
+    """The effect tables are built by one of two copies of the same source: the
+    lowest detail level's runs in fast RAM. Both give the same tables."""
+    # g_fx: bobY, offX, offY, roll, zoom, wave, wavePhase, vignette
+    settings = [(0, 0, 0, 0, 256, 0, 0, 0), (300, 0, 0, 0, 256, 0, 0, 200), (-500, 700, -300, 150, 256, 0, 0, 256), (0, 0, 640, 215, 300, 0, 0, 1),
+                (0, -768, 0, -215 & 0xFFFF, 256, 90, 5000, 150), (640, 512, -640, 9000, 200, 240, 40000, 90), (0, 0, 0, 400, 256, 16, 65000, 0),
+                (100, 0, 0, 0, 420, 300, 12345, 40)]
+    tables = [('s_line', 2 * 161 * 8), ('s_win', 2 * 161 * 2), ('s_m', 16), ('s_refX', 8), ('s_refY', 8), ('s_hdma', 2), ('s_fxVig', 2), ('s_fxLb', 2)]
+    L = hm.boot() + hm.dismiss() + ["poke32 {g_dbgFreeze} 4000", "run 4"]
+    for level, knobs in (('full', harness.FULL_DETAIL), ('lowest', harness.LOWEST_DETAIL)):
+        L += (knobs + ["run 1"]) * 8
+        for slits in (0, 1):
+            for i, fx in enumerate(settings):
+                L += [f"poke16 {{g_fx+{2 * k}}} {v & 0xFFFF}" for k, v in enumerate(fx)] + [f"poke8 {{g_fx+22}} {slits}", "run 16"]
+                L += [f"dump {{{n}}} {size} {{out}}/{level}{slits}{i}.{n}" for n, size in tables]
+        L += [f"expect8 {{g_lowest}} == {int(level == 'lowest')}"]
+    t.run(L)
+    seen = set()
+    for slits in (0, 1):
+        for i in range(len(settings)):
+            for n, _ in tables:
+                a, b = (open(f"{t.out}/{level}{slits}{i}.{n}", 'rb').read() for level in ('full', 'lowest'))
+                if n == 's_line':               # (written for the lines between the bars, and only while there is a wave)
+                    if not settings[i][5]:
+                        continue
+                    a, b = (b''.join(v[k * 1288 + 18 * 8:k * 1288 + 134 * 8] for k in (0, 1)) for v in (a, b))
+                t.check(a == b, f"{n} differs between the detail levels with effect setting {i}, slits {slits}")
+                seen.add((n, a))
+    t.check(len(seen) > 30, f"only {len(seen)} different tables seen: the settings did not reach them")
 
 
 def test_detail_level_after_a_fade(t):

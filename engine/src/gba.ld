@@ -95,7 +95,8 @@ SECTIONS
     .iwram : AT(__iwram_lma) {
         __iwram_start = .;
         *(.iwram .iwram.*)
-        *iwram.o(.text .text.* .rodata .rodata.*)
+        *iwram.o(EXCLUDE_FILE(*objlo.iwram.o) .text EXCLUDE_FILE(*objlo.iwram.o) .text.*
+                 EXCLUDE_FILE(*objlo.iwram.o) .rodata EXCLUDE_FILE(*objlo.iwram.o) .rodata.*)
         *(.data .data.*)
         . = ALIGN(4);
         __iwram_end = .;
@@ -108,7 +109,7 @@ SECTIONS
     __ov_lma = __iwram_lma + SIZEOF(.iwram);
     OVERLAY ALIGN(32) : NOCROSSREFS AT(__ov_lma) {
         .ovA { __ov_vma = .; *(.ovA) . = ALIGN(32); }
-        .ovB { *(.ovB) . = ALIGN(32); }
+        .ovB { *(.ovB) *objlo.iwram.o(.text .text.* .rodata .rodata.*) . = ALIGN(32); }
     } > iwram
     ASSERT(__ov_vma % 32 == 0 && SIZEOF(.ovA) % 32 == 0 && SIZEOF(.ovB) % 32 == 0, "gba.ld: the overlay is copied in blocks of 32 bytes")
 
