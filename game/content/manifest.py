@@ -28,4 +28,7 @@ ENEMY_SHEETS = dict(file='sister.npz', intermediate='chase_mid.npz',
 
 CHECK_TRANSITIONS = True
 
+# floors with a pattern worth keeping are filtered less than the others (texels a side: 4)
+FLAT_FILTER = dict(floor_choir=2, floor_carpet=2, floor_hex=2)
+
 from relief import bake as bake_receivers

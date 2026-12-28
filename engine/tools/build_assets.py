@@ -165,6 +165,8 @@ MUSIC = list(getattr(manifest, 'MUSIC', []))
 DOOR_MODELS = dict(getattr(manifest, 'DOOR_MODELS', dict(single='leaf_single', half='leaf_half')))
 # the enemy's pre-rendered sprite sheets, or None: dict(file=, palette_frames=[frame names that speak for all in the palette])
 ENEMY_SHEETS = getattr(manifest, 'ENEMY_SHEETS', None)
+# how many texels a side one sample of a floor or ceiling stands for (flat_filter): 4, or what the game says
+FLAT_FILTER = dict(getattr(manifest, 'FLAT_FILTER', {}))
 
 
 def optional(name):
@@ -415,10 +417,16 @@ def main():
     for n in base_walls:
         out.h.append(f"#define WT_{cname(n).upper()} {wall_ids[n]}")
     # floor/ceiling textures: 64x64 row-major, LZ77 (unpacked into the material bank)
+
+    def flat_filter(img, n):
+        """A floor or a ceiling is never seen from nearer than 2.4 tiles,
+        where a sample on the screen covers two to five texels: the mean of
+        n x n of them (the texture wraps), or it sparkles as one walks."""
+        return np.ascontiguousarray(sum(np.roll(img, (-i, -j), (0, 1)) for i in range(n) for j in range(n)) / (n * n))
     flat_ids = {}
     for i, n in enumerate(flat_names):
         flat_ids[n] = i
-        out.blob(f"tex_{cname(n)}", lz77.compress(quant(flat_imgs[n]).tobytes()))
+        out.blob(f"tex_{cname(n)}", lz77.compress(quant(flat_filter(flat_imgs[n], FLAT_FILTER.get(n, 4))).tobytes()))
     out.c.append("const u8 *const tex_lz[] = {\n  " + ',\n  '.join(f"tex_{cname(n)}" for n in flat_names) + "\n};\n")
     out.h.append("extern const u8 *const tex_lz[];")
     # prop textures: 64x64 column-major, uncompressed

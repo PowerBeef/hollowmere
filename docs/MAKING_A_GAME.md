@@ -91,6 +91,7 @@ Optional manifest entries:
 | `MUSIC` | `[]` | tunes a script can start: `(name in music.SEQUENCES, instrument sound, loops)` |
 | `DOOR_MODELS` | `dict(single='leaf_single', half='leaf_half')` | the models hung in single doors and in each half of double doors |
 | `ENEMY_SHEETS` | `None` | `dict(file=, palette_frames=[...])`: pre-rendered sprite sheets in `assets/`, emitted as `creature_frames[4][CR_NFRAMES]` |
+| `FLAT_FILTER` | `{}` | `{floor or ceiling texture: n}`: each of its texels is the mean of n x n neighbours, so that it does not sparkle as one walks. 4 for a texture not named; 2 keeps a fine pattern, 1 leaves the picture alone |
 
 All colours are quantized to one shared 256-colour palette whose dark end is tuned for the colormap lighting, so generators work in floating-point RGB and the build handles the rest. Use seeded random numbers: the build is then reproducible.
 
