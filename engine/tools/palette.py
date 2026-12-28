@@ -175,15 +175,65 @@ def quantize(img, pal, mask=None, emissive=None, dither=0.0, seed=0):
     return idx.astype(np.uint8)
 
 
-def build_colormap(pal, tint=None):
-    """Returns (NUM_LIGHT, 256) uint8. Emissive and UI entries are fixed."""
+def texel_sample(images, each=2048, seed=0):
+    """(N, 3): as many colours from every picture, whatever its size."""
+    rng = np.random.default_rng(seed)
+    return np.concatenate([p[rng.integers(0, len(p), each)] for p in (im.reshape(-1, 3) for im in images)], 0)
+
+
+def light_ramps(pal, texels, tint=None, smooth=.5, outlier=8.):
+    """(NUM_LIGHT, 226): what each ordinary entry becomes at every light level.
+    An entry stands for many colours of the textures. In a dim light it should
+    be what those look like there on average, not what the entry itself would,
+    or the error of the texture's own quantization is added to. And from one
+    level to the next it should change as the light does: with each level
+    chosen by itself, a wall goes from grey to blue and back as the light
+    falls off. So an entry's levels are chosen together (dynamic programming):
+    the squared error of the colours, plus smooth times that of the steps
+    between them. Colours farther than outlier from any entry are not counted:
+    those are glass and lamps, which have entries of their own."""
+    plab = srgb_to_lab(pal[:EMISSIVE_BASE])
+    entry = nearest(texels, pal, 1, 226)            # (as quantize)
+    near = ((srgb_to_lab(texels) - plab[entry]) ** 2).sum(-1) < outlier ** 2
+    texels, entry = texels[near], entry[near]
+    count = np.bincount(entry, minlength=226)
+    used = count > 0
+    want = np.zeros((NUM_LIGHT, 226, 3))
+    for l in range(1, NUM_LIGHT):
+        want[l] = srgb_to_lab(lit(pal[:226], l, tint))
+        lab = srgb_to_lab(lit(texels, l, tint))
+        mean = np.stack([np.bincount(entry, lab[:, c], minlength=226) for c in range(3)], 1)
+        want[l, used] = mean[used] / count[used, None]
+    out = np.zeros((NUM_LIGHT, 226), dtype=np.uint8)
+    for i in range(1, 226):
+        cost = ((plab - want[1, i]) ** 2).sum(-1)
+        came = []
+        for l in range(2, NUM_LIGHT):
+            step = plab[None] - plab[:, None] - (want[l, i] - want[l - 1, i])
+            total = cost[:, None] + smooth * (step ** 2).sum(-1)        # [from, to]
+            came.append(total.argmin(0))
+            cost = total.min(0) + ((plab - want[l, i]) ** 2).sum(-1)
+        e = int(cost.argmin())
+        for l in range(NUM_LIGHT - 1, 0, -1):
+            out[l, i] = e
+            if l > 1:
+                e = int(came[l - 2][e])
+    return out
+
+
+def build_colormap(pal, tint=None, texels=None):
+    """Returns (NUM_LIGHT, 256) uint8. Emissive and UI entries are fixed.
+    texels: colours of the textures (texel_sample), for light_ramps."""
     cm = np.zeros((NUM_LIGHT, 256), dtype=np.uint8)
+    ramps = None if texels is None else light_ramps(pal, texels, tint)
     for l in range(NUM_LIGHT):
         target = lit(pal, l, tint)
         if l == 0:
             cm[l, :] = 0
         else:
             cm[l, :] = nearest(target, pal, 0, EMISSIVE_BASE)
+            if ramps is not None:
+                cm[l, 1:226] = ramps[l, 1:]
         # Luminous windows stay readable in the dark without changing
         # the light that perception samples. All 239 colors remain outputs.
         glass = np.array([[.15,.35,.68],[.39,.78,1],[.62,.10,.21],

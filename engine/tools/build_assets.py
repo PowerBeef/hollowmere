@@ -351,8 +351,8 @@ def main():
                  lambda: P.build_palette(imgs, emissive, ui))
     out.carray('u16', 'pal_game', P.to_bgr555(pal))
     src_pal = src('palette.py')
-    cm = cached(('cm', pal.tobytes(), src_pal),
-                lambda: P.build_colormap(pal))
+    cm = cached(('cm', pal.tobytes(), src_pal, [hashlib.sha1(i.tobytes()).hexdigest() for i in imgs]),
+                lambda: P.build_colormap(pal, texels=P.texel_sample(imgs)))
     out.blob('cmap_default', lz77.compress(cm.tobytes()))
 
     def quant(img):
