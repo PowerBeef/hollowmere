@@ -26,3 +26,14 @@ The benchmark views, the slowest places, walks, turns and the pursuits (`views.p
 | Frames on time (three refreshes) | 99% | 99% | 1.5 |
 | Mean detail level (0 is full, 6 the lowest) | 3.6 | 3.7 | 0.3 |
 
+## Over the whole house
+
+Measured in mGBA 0.10.2 on 28 December 2026, on the release ROM `2a523e8a`, by `figures.py --house`; not measured again by the checks.
+
+| | |
+|---|---|
+| Places and headings, standing still for two seconds each | 3,381 |
+| Under 19.5 fps | 28 |
+| The slowest | 19.4 fps |
+| At full detail | 78% |
+| At the half-width levels, 5 and 6 | 107 and 6 |
