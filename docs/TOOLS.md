@@ -27,6 +27,10 @@ pip install -r requirements-optional.txt  # Unicorn (asmtest.py); Numba, only to
 
 A release can carry more files, a film or a soundtrack: list them in `docs/releases/<version>.files`, a name and a source on each line, as `v3.0.0.files` does. A source is a file of the repository, a script that makes the file, or a public `https://` address with the file's SHA-256. New films and music go in the last way and stay out of git: the media in `docs` already make up most of what a clone downloads. `python3 engine/tools/releasefiles.py <version> <folder>` shows what a release would get without publishing anything.
 
+A film with no public address of its own can go up once the release is out: `gh release upload <version> <file>`. Then list the release's own address for it, so that the list is complete.
+
+`python3 docs/capture.py <folder>` records the README's pictures, loops and trailer from the built game. Run it after `GAME_VERSION` has changed: the title screen shows it.
+
 ## Building
 
 ```sh
