@@ -31,6 +31,9 @@
 //   expect8/expect16/expect32/expects32 ADDR OP VALUE [text]
 //                          OP is == != < <= > >=; a false one is reported
 //                          and the run exits 1 at the end
+//   wait8/wait16/wait32 ADDR OP VALUE MAX [text]
+//                          run frames until it is true, at most MAX of them:
+//                          not true by then counts as a false expectation
 //   echo TEXT              print TEXT
 //   frame                  print the frame counter
 //   regs                   print pc, sp, lr and cpsr
@@ -213,18 +216,23 @@ static uint32_t mem(int bits, uint32_t ad) {
     return bits == 8 ? core->busRead8(core, ad) : bits == 16 ? core->busRead16(core, ad) : core->busRead32(core, ad);
 }
 
-static void expect(int bits, int sgn, const char *a1, const char *op, const char *a3, const char *text) {
+static int holds(int64_t have, const char *op, int64_t want) {
+    if (!strcmp(op, "==")) return have == want;
+    if (!strcmp(op, "!=")) return have != want;
+    if (!strcmp(op, "<")) return have < want;
+    if (!strcmp(op, "<=")) return have <= want;
+    if (!strcmp(op, ">")) return have > want;
+    if (!strcmp(op, ">=")) return have >= want;
+    die("unknown comparison '%s'", op);
+    return 0;
+}
+
+// (frames: how many it may run until it is true)
+static void expect(int bits, int sgn, const char *a1, const char *op, const char *a3, uint32_t frames, const char *text) {
     uint32_t ad = num(a1, "address");
-    int64_t have = sgn ? (int64_t)(int32_t)mem(bits, ad) : (int64_t)mem(bits, ad);
-    int64_t want = sgn ? (int64_t)snum(a3, "value") : (int64_t)num(a3, "value");
+    int64_t want = sgn ? (int64_t)snum(a3, "value") : (int64_t)num(a3, "value"), have;
     int ok;
-    if (!strcmp(op, "==")) ok = have == want;
-    else if (!strcmp(op, "!=")) ok = have != want;
-    else if (!strcmp(op, "<")) ok = have < want;
-    else if (!strcmp(op, "<=")) ok = have <= want;
-    else if (!strcmp(op, ">")) ok = have > want;
-    else if (!strcmp(op, ">=")) ok = have >= want;
-    else { die("unknown comparison '%s'", op); return; }
+    while (have = sgn ? (int64_t)(int32_t)mem(bits, ad) : (int64_t)mem(bits, ad), ok = holds(have, op, want), !ok && frames) { run_frames(1); frames--; }
     if (!ok) {
         failedExpect++;
         printf("EXPECT FAILED line %d: [%s] is %lld, expected %s %lld%s%s\n", lineNo, a1, (long long)have, op,
@@ -344,10 +352,16 @@ int main(int argc, char **argv) {
         else if (!strcmp(cmd, "poke8")) core->busWrite8(core, num(a1, "address"), num(a2, "value"));
         else if (!strcmp(cmd, "poke16")) core->busWrite16(core, num(a1, "address"), num(a2, "value"));
         else if (!strcmp(cmd, "poke32")) core->busWrite32(core, num(a1, "address"), num(a2, "value"));
-        else if (!strcmp(cmd, "expect8")) expect(8, 0, a1, a2, a3, text);
-        else if (!strcmp(cmd, "expect16")) expect(16, 0, a1, a2, a3, text);
-        else if (!strcmp(cmd, "expect32")) expect(32, 0, a1, a2, a3, text);
-        else if (!strcmp(cmd, "expects32")) expect(32, 1, a1, a2, a3, text);
+        else if (!strcmp(cmd, "expect8")) expect(8, 0, a1, a2, a3, 0, text);
+        else if (!strcmp(cmd, "expect16")) expect(16, 0, a1, a2, a3, 0, text);
+        else if (!strcmp(cmd, "expect32")) expect(32, 0, a1, a2, a3, 0, text);
+        else if (!strcmp(cmd, "expects32")) expect(32, 1, a1, a2, a3, 0, text);
+        else if (!strcmp(cmd, "wait8") || !strcmp(cmd, "wait16") || !strcmp(cmd, "wait32")) {
+            char max[32] = "";
+            int skip = 0;
+            sscanf(text, "%31s %n", max, &skip);
+            expect(atoi(cmd + 4), 0, a1, a2, a3, num(max, "number of frames"), text + skip);
+        }
         else if (!strcmp(cmd, "echo")) { const char *t = line + 4; if (*t == ' ') t++; fputs(t, stdout); if (!strchr(t, '\n')) fputc('\n', stdout); }
         else if (!strcmp(cmd, "fill")) {
             uint32_t ad = num(a1, "address"), len = num(a2, "length"), b = num(a3, "byte") & 255;

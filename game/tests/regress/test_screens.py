@@ -112,12 +112,14 @@ def test_no_rain_over_the_options(t):
 def test_jumpscare_has_no_miscoloured_frame(t):
     """Being caught: the 3D view, a white flash, then her face. No frame of
     the view in the face's palette."""
-    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.spawn(1.0, hm.CR_CHASE, settle=0) + ["run 70"]
-    # (the scene before the flash is 30 pictures long: 1.5 seconds, or more when they are slow to draw)
-    for i in range(120):
+    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.spawn(1.0, hm.CR_CHASE, settle=0)
+    L += [f"wait8 {{g_cr+{hm.CR_STATE}}} == {hm.CR_KILL} 600 she caught the player"]
+    # (from there to the flash the scene is 30 pictures long: 1.5 seconds, or more when they are slow to draw)
+    film = 160
+    for i in range(film):
         L += ["run 1", f"shot {{out}}/j{i:03d}.ppm"]
     t.run(L)
-    frames = [t.image(f"j{i:03d}.ppm") for i in range(120)]
+    frames = [t.image(f"j{i:03d}.ppm") for i in range(film)]
     lum = [sum(f.convert('L').tobytes()) // (240 * 160) for f in frames]
     k = next((i for i, v in enumerate(lum) if v >= 150), None)
     t.check(k is not None and k >= 20, f"no jumpscare found in the frames taken (first bright frame: {k})")

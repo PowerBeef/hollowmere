@@ -63,6 +63,7 @@ peek8 / peek16 / peek32 / peeks32 ADDR          print memory (peeks32: signed)
 poke8 / poke16 / poke32 ADDR VALUE
 fill ADDR LEN BYTE   dump ADDR LEN FILE
 expect8 / expect16 / expect32 / expects32 ADDR OP VALUE [text]     OP: == != < <= > >=
+wait8 / wait16 / wait32 ADDR OP VALUE MAX [text]     run until it is true, at most MAX frames (if it never is: like a false expect)
 echo TEXT            frame            regs
 ```
 

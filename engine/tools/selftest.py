@@ -30,6 +30,9 @@ def main():
         # name, rom, script, expected exit
         ('fine', rom, "run 30\nexpect32 0x03000000 >= 0\n", 0),
         ('failed expectation', rom, "run 30\nexpect8 0x03000000 > 255 never true\n", 1),
+        ('wait until true', rom, "wait16 0x04000006 == 160 1\nwait32 0x080000AC != 0 0\n", 0),
+        ('wait in vain', rom, "wait8 0x03000000 > 255 20 never true\n", 1),
+        ('wait without a limit', rom, "wait8 0x03000000 > 255\n", 2),
         ('unknown command', rom, "run 10\nfrobnicate 3\n", 2),
         ('unknown key', rom, "hold UPP\n", 2),
         ('unresolved symbol', rom, "poke32 {g_debugCmd} 5\n", 2),

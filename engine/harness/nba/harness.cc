@@ -196,20 +196,27 @@ static void compare(const char *name, const char *file, const char *max) {
     }
 }
 
-static void expect(int bits, bool sgn, const char *a1, const char *op, const char *a3, const char *text) {
-    u32 v = peek(bits, num(a1, "address"));
-    long long have = sgn ? (long long)(s32)v : (long long)v;
-    long long want = sgn ? (long long)snum(a3, "value") : (long long)num(a3, "value");
-    bool ok = false;
-    std::string o = op;
-    if (o == "==") ok = have == want;
-    else if (o == "!=") ok = have != want;
-    else if (o == "<") ok = have < want;
-    else if (o == "<=") ok = have <= want;
-    else if (o == ">") ok = have > want;
-    else if (o == ">=") ok = have >= want;
-    else die("unknown comparison '%s'", op);
-    if (ok) return;
+static bool holds(long long have, const std::string &op, long long want) {
+    if (op == "==") return have == want;
+    if (op == "!=") return have != want;
+    if (op == "<") return have < want;
+    if (op == "<=") return have <= want;
+    if (op == ">") return have > want;
+    if (op == ">=") return have >= want;
+    die("unknown comparison '%s'", op.c_str());
+}
+
+// (frames: how many it may run until it is true)
+static void expect(int bits, bool sgn, const char *a1, const char *op, const char *a3, u32 frames, const char *text) {
+    u32 ad = num(a1, "address");
+    long long want = sgn ? (long long)snum(a3, "value") : (long long)num(a3, "value"), have;
+    while (true) {
+        u32 v = peek(bits, ad);
+        have = sgn ? (long long)(s32)v : (long long)v;
+        if (holds(have, op, want)) return;
+        if (!frames--) break;
+        run_frames(1);
+    }
     s_failed++;
     printf("EXPECT FAILED line %d: [%s] is %lld, expected %s %lld%s%s\n", s_line, a1, have, op, want, *text ? ": " : "", text);
 }
@@ -258,8 +265,14 @@ static void command(char *line) {
     else if (c == "peek8" || c == "peek16" || c == "peek32") printf("%s = %u\n", a1, peek(bits, num(a1, "address")));
     else if (c == "peeks32") printf("%s = %d\n", a1, (s32)peek(32, num(a1, "address")));
     else if (c == "poke8" || c == "poke16" || c == "poke32") poke(bits, num(a1, "address"), num(a2, "value"));
-    else if (c == "expect8" || c == "expect16" || c == "expect32") expect(bits, false, a1, a2, a3, text.c_str());
-    else if (c == "expects32") expect(32, true, a1, a2, a3, text.c_str());
+    else if (c == "expect8" || c == "expect16" || c == "expect32") expect(bits, false, a1, a2, a3, 0, text.c_str());
+    else if (c == "expects32") expect(32, true, a1, a2, a3, 0, text.c_str());
+    else if (c == "wait8" || c == "wait16" || c == "wait32") {
+        char max[32] = "";
+        int skip = 0;
+        sscanf(text.c_str(), "%31s %n", max, &skip);
+        expect(bits, false, a1, a2, a3, num(max, "number of frames"), text.c_str() + skip);
+    }
     else if (c == "fill") {
         u32 ad = num(a1, "address"), len = num(a2, "length"), b = num(a3, "byte") & 255;
         for (u32 i = 0; i < len; i += 4) poke(32, ad + i, b * 0x01010101u);
