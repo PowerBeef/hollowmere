@@ -5,8 +5,9 @@
 // Pipeline per prop: cull by distance, frustum and the walls' depth buffer;
 // rotate/translate the vertices into camera space and project them with a
 // reciprocal table (no divisions); cull back faces against precomputed
-// planes; drop faces too small to matter at this distance (LOD); sort the
-// rest far to near; then fill each face column by column.
+// planes; drop faces too small to matter at this distance (LOD); then fill
+// the rest column by column, in the far to near order that the asset build
+// worked out for where the camera stands (order_row in objects.h).
 //
 // Fill paths (full resolution, columns drawn in pairs, see rasm.s):
 //  - wall-like faces (box sides, legs, panels: two vertical edges) are drawn
@@ -46,9 +47,6 @@ extern s32 g_sx[MAXV], g_sy[MAXV], g_sw[MAXV];
 #define s_sw g_sw
 
 static u8  s_faceOrder[MAXF];
-extern s16 g_faceKey[MAXF];        // summed vertex depths, 1/256 tile (in spare VRAM: see gba.ld)
-#define s_faceKey g_faceKey
-_Static_assert(MAXF <= 64, "g_faceKey in gba.ld holds 64 keys");
 
 typedef struct { s32 x, y, w, u, v; } PV;     // projected vertex: column, row, 1/z, texels (or texels/z)
 typedef struct { s32 f, r, z, u, v; } CV;     // camera space clip vertex
@@ -525,12 +523,14 @@ IWRAM_CODE void draw_prop(u8 *fb, const PropInst *pi, s32 f0, s32 r0) {
     // distance in 1/8 tiles, scaled by the detail level (an origin behind
     // the camera plane, with part of the prop still in front, is at zero)
     u32 lodd = f0 > 0 ? ((u32)f0 >> 13) * g_lodScale >> 8 : 0;
-    // pass 1: faces turned towards the camera and big enough at this distance
+    // pass 1: faces turned towards the camera and big enough at this distance, far to near
     if (++s_stamp == 0) { for (int i = 0; i < MAXV; i++) s_vmark[i] = 0; s_stamp = 1; }
     u16 st = s_stamp;
     const MFace *mf = m->f;
     int ncand = 0;
-    for (int i = 0; i < nf; i++) {
+    const u8 *ord = m->order + order_row(cmx - m->cx, cmy - m->cy, m->radius) * nf;
+    for (int k = 0; k < nf; k++) {
+        int i = ord[k];
         const MFace *fc = &mf[i];
         if (fc->lod < lodd && fc->lod != 255) continue;      // (255: always drawn)
         s32 dot = fc->n[0] * cmx + fc->n[1] * cmy + fc->n[2] * cmz - fc->d;
@@ -558,26 +558,11 @@ IWRAM_CODE void draw_prop(u8 *fb, const PropInst *pi, s32 f0, s32 r0) {
             s_sy[i] = (HORIZON << 16) - mul16(z, w) * FOCAL;
         }
     }
-    // pass 3: sort far to near
-    int nvis = 0;
-    for (int ci = 0; ci < ncand; ci++) {
-        int i = s_faceOrder[ci];
-        const MFace *fc = &mf[i];
-        int nvx = fc->v[3] == 0xFF ? 3 : 4;
-        s32 key = 0, fmax = -0x7FFFFFFF;
-        for (int k = 0; k < nvx; k++) { s32 f = s_vf[fc->v[k]]; key += f; if (f > fmax) fmax = f; }
-        if (fmax < NEAR) continue;
-        key = face_sort_key(key, nvx);
-        int j = nvis++;
-        while (j > 0 && s_faceKey[j - 1] < key) { s_faceKey[j] = s_faceKey[j - 1]; s_faceOrder[j] = s_faceOrder[j - 1]; j--; }
-        s_faceKey[j] = key; s_faceOrder[j] = i;
-    }
     FACEPROF_ONLY(g_objT[3] += PROF_T() - tx0;)
-    if (!nvis) return;
     DEV_ONLY(g_objStats[0]++;)
     s32 hd = g_halfDist;
     if (m->mflags & MF_HALF) g_halfDist = 0;
-    for (int fi = 0; fi < nvis; fi++) {
+    for (int fi = 0; fi < ncand; fi++) {
         const MFace *fc = &mf[s_faceOrder[fi]];
         const u8 *tex = proptex[fc->tex == FACE_TEXINST ? pi->tex : fc->tex];
         s32 lx = fc->cx, ly = fc->cy;

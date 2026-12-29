@@ -39,17 +39,22 @@ typedef struct {
     u8  far;         // 1 + the model drawn instead beyond farDist (0: none)
     u8  farDist;     // 1/8 tile, from the model's centre (scaled with the detail level)
     s16 cx, cy;      // the model's centre (1/256 tile)
+    const u8 *order; // 32 rows of nf face numbers, far to near: order_row()
 } Model;
 #define MF_HALF 1        // always one sample per column pair (big, soft-textured: rugs)
 
-// A prop's faces are drawn far to near by the mean depth of their vertices.
-// The key is four times that mean in 1/256 tile (a quad's sum of depths; a
-// triangle's sum is scaled to match, or it would always sort as the nearer
-// of the two), held in 16 bits.
-static inline s32 face_sort_key(s32 sum, int nvx) {
-    if (nvx == 3) sum += sum / 3;
-    sum >>= 8;
-    return sum > 32767 ? 32767 : sum < -32768 ? -32768 : sum;
+// Which of a model's face orders to draw in, for a camera (dx, dy) from its
+// centre in model space (1/256 tile). What hides what depends on nothing but
+// where the camera stands, so the asset build works the orders out ahead
+// (engine/tools/faceorder.py) for sixteen directions, near and far.
+static inline int order_row(s32 dx, s32 dy, s32 radius) {
+    int r = 0;
+    if (dx < 0) { dx = -dx; r |= 1; }
+    if (dy < 0) { dy = -dy; r |= 2; }
+    if (dy > dx) { s32 t = dx; dx = dy; dy = t; r |= 4; }
+    if (32 * dy > 13 * dx) r |= 8;          // past 22 degrees off the axis
+    if (dx > radius + 224) r |= 16;
+    return r;
 }
 extern const Model models[];
 extern const u8 *const base_proptex[];

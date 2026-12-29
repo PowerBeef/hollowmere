@@ -101,7 +101,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | text | `textcheck.py` | every script message and sign fits the HUD as `hud.c` draws it; then the game's `tests/textrules.py` (Hollowmere: notes, intro pages, chapter cards, the map heading) |
 | lz77 | `lz77.py` | the packer's output unpacks to its input |
 | release | `releasefiles.py --check` | every list of a release's extra files can be read and its sources exist; a made-up version gets the files of its own list |
-| host | `hostcheck.py` | the engine's pure functions (sort keys, the path queue, fixed-point helpers), compiled for the build machine |
+| host | `hostcheck.py` | the engine's pure functions (the lookup of a model's face order, the path queue), compiled for the build machine |
 | asm | `asmtest.py [ELF]` | the assembly routines for division and mixing give what a plain Python model gives, on random input (needs Unicorn) |
 | selftest | `selftest.py OUT` | each harness fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |
 | boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol; started from random memory, four times in each emulator, it shows the same pictures up to the first level |
@@ -132,6 +132,7 @@ The frame rate alone cannot catch a slowdown: the detail governor pays for extra
 | `levelc.py`, `scriptc.py`, `meshkit.py`, `mapkit.py`, `spritekit.py` | level, script and mesh compilers and their helpers |
 | `limits.py` | the limits of `engine/src/limits.h` for the tools, and `check()`, the one way they refuse content |
 | `palette.py`, `lighttables.py`, `font.py`, `noise.py`, `synth.py`, `lz77.py` | palette and colormaps, flashlight tables, the pixel font, procedural noise, sound synthesis, BIOS-compatible LZ77 |
+| `faceorder.py` | the order in which each model's faces are drawn, for the asset build; run by itself it lists how much of every model is still drawn wrong (faces that cross, or hide each other in a ring) |
 | `fixheader.py ROM TITLE CODE MAKER` | writes the cartridge header (with the boot logo a console requires) |
 | `bench.py OUT [--lod N] [--only a,b]` | cycles per render stage at the benchmark views, with a contact sheet; `--budget` and `--record` compare them with the budget and set it |
 | `pace.py OUT [--only a,b]` | frames per second, share of frames on time and mean detail level at 35 scenes: the benchmark views, the slowest places of the sweep, walks, turns and the two pursuits (`SLOW` and `MOVING` in `tests/views.py`) |

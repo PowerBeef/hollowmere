@@ -59,7 +59,7 @@ Furniture, door leaves and props are **textured polygon meshes** (up to 128 vert
 - cull by distance, frustum and the walls' depth buffer;
 - transform only the vertices that front-facing faces use, projecting with a reciprocal table (no divisions);
 - back-face cull against precomputed planes, drop faces too small to see at this distance (per-face LOD), and swap in a simpler far model where one exists;
-- sort the faces far to near and fill them. A face marked always-drawn (lod 255: posts, rails) is never dropped.
+- take the faces from far to near and fill them. Nothing is sorted on the console: which face hides which depends only on where the camera stands, so the asset build works out the right order for sixteen directions, near and far (`engine/tools/faceorder.py`), and `order_row()` looks up the one to use. A face marked always-drawn (lod 255: posts, rails) is never dropped.
 
 A model over 128 vertices or 64 faces would draw nothing, so the asset build refuses it. Edge slopes are computed with a 2^44 reciprocal (`edge_rcp`) so that an edge clipped at the near plane lands within one row; the camera's angle and each column's ray share one 4,096-step table, which keeps prop edges within a quarter column of the walls they stand against.
 

@@ -50,7 +50,6 @@ g_rowDist2  = 0x06013950;   /* u16 x 35: floor row pair distance -> 0x06013996 *
 g_zbuf      = 0x060139A0;   /* s32 x 240: each column's wall distance -> 0x06013D60 */
 g_polyPV    = 0x06013D60;   /* 8 x 20: a polygon's projected vertices -> 0x06013E00 */
 g_rspan     = 0x06013E00;   /* 92: row rasterizer state -> 0x06013E5C */
-g_faceKey   = 0x06013E60;   /* s16 x 64: a prop's face sort keys -> 0x06013EE0 */
 g_voiceVol  = 0x06013EE0;   /* u32 x 16: the mixer's packed volumes per voice -> 0x06013F20 */
 g_flatTbl   = 0x06016400;   /* 16 cones x (NPAIR_C + 1) x u32 */
 g_flatTblF  = 0x06016B00;   /* 16 cones x (NPAIR_F - NPAIR_C + 1) x u32 -> 0x06016D00 */
@@ -68,7 +67,6 @@ ASSERT(g_vf + 4 * MAX_MODEL_VERTS <= g_vr && g_vr + 4 * MAX_MODEL_VERTS <= g_vz 
 ASSERT(g_clipTop + 2 * VIEW_W <= g_clipDepth && g_clipDepth + 4 * VIEW_W <= g_zmax8 && g_zmax8 + 4 * (VIEW_W / 8) <= g_zmin8 &&
        g_zmin8 + 4 * (VIEW_W / 8) <= g_cdmin8 && g_cdmin8 + 4 * (VIEW_W / 8) <= g_camX && g_camX + 2 * VIEW_W <= g_coneOf &&
        g_coneOf + VIEW_W <= g_rowDist2 && g_zbuf + 4 * VIEW_W <= g_polyPV, "gba.ld: the per-column tables are placed for fewer columns than VIEW_W")
-ASSERT(g_faceKey + 2 * MAX_MODEL_FACES <= g_voiceVol, "gba.ld: g_faceKey is placed for fewer faces than MAX_MODEL_FACES")
 ASSERT(g_voiceVol + 4 * MAX_VOICES <= 0x06014000, "gba.ld: g_voiceVol (MAX_VOICES) runs into the OBJ tiles")
 ASSERT(g_covT + 2 * VIEW_W <= g_covB && g_covB + 2 * VIEW_W <= g_covF && g_covF + 4 * VIEW_W <= 0x06018000,
        "gba.ld: the occluder tables are placed for fewer columns than VIEW_W")

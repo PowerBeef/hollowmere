@@ -460,6 +460,8 @@ def main():
     out.c.append("const u8 *const base_proptex[] = {\n  " + ',\n  '.join(f"pt_{cname(n)}" for n in ptex_names) + "\n};\n")
 
     # ------------------------------------------------------------ models
+    import faceorder
+    order_src = src('faceorder.py')
     out.h.append('\n// models')
     model_ids = {}
     mdl_lines = []
@@ -549,6 +551,9 @@ def main():
                       nx, ny, nz, lod, ','.join(map(str, uv)), d, int(round(cx)), int(round(cy))))
         out.c.append(f"static const MVert mdl_{cname(n)}_v[] = {{{vs}}};")
         out.c.append(f"static const MFace mdl_{cname(n)}_f[] = {{{','.join(fs) if fs else '{{0}}'}}};")
+        rows = cached(('order', m.verts, [(f['v'], f['n'], f['flags'] & 2) for f in m.faces], order_src),
+                      lambda: faceorder.orders(m)) if m.faces else [[0]]
+        out.c.append(f"static const u8 mdl_{cname(n)}_o[] = {{{','.join(str(i) for r in rows for i in r)}}};")
         rad = int(math.ceil(m.radius() * 256)) + 8
         mflags = 1 if getattr(m, 'half', False) else 0
         far = getattr(m, 'far', None)
@@ -556,7 +561,7 @@ def main():
         far_d = min(255, int(round(getattr(m, 'far_dist', 0) * 8)))
         xs = [v[0] for v in m.verts]; ys = [v[1] for v in m.verts]
         ccx, ccy = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
-        mdl_lines.append(f"{{mdl_{cname(n)}_v, mdl_{cname(n)}_f, {len(m.verts)}, {len(m.faces)}, {rad}, {int(m.zmax() * 256)}, {nocc}, {mflags}, {far_i}, {far_d}, {ccx}, {ccy}}}")
+        mdl_lines.append(f"{{mdl_{cname(n)}_v, mdl_{cname(n)}_f, {len(m.verts)}, {len(m.faces)}, {rad}, {int(m.zmax() * 256)}, {nocc}, {mflags}, {far_i}, {far_d}, {ccx}, {ccy}, mdl_{cname(n)}_o}}")
     out.c.append("const Model models[] = {\n  " + ',\n  '.join(mdl_lines) + "\n};\n")
     out.h.append(f"#define NUM_MODELS {len(models)}")
     for kind in ('single', 'half'):
