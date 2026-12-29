@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.1.0
+
+The [same game on a faster engine](docs/releases/v3.1.0.md), with a cleaner picture. Rooms, story, music, controls and saves are those of 3.0.
+
+- The chapel pursuit runs at 19.4 fps in mGBA and 18.6 in a cycle-accurate emulator (3.0: 13.7 and 13.0). No place sampled around the house falls below 19.4 fps, and 78% of them are drawn at full detail (3.0: 66%).
+- The lowest detail levels draw the rooms and the furniture two columns at a time, from fast memory. Divisions, sound mixing and the screen effects cost less, and a finished picture goes up as soon as the beam allows.
+- Slow frames no longer slow the game down: every refresh is counted, up to eight a frame.
+- Floors and ceilings are filtered, each colour's light levels are chosen together, and the light on the walls is blended between its samples.
+- **Fixed: a lost refresh.** A picture finished in the last moment before a vertical blank could leave the game asleep through the next one.
+- **Fixed: changes to a sound could land on another.** Stopping, fading or moving a sound is guarded against the mixer now.
+- **Fixed: leftover graphics at power-on**, on a console. The screen stays black until video memory is clean.
+- The checks run in a second, cycle-accurate emulator too, watch what each view costs, start from random memory and play every chapter at random each night.
+
 ## v3.0.0
 
 [The Water Count](docs/releases/v3.0.0.md) follows the three notes in Sister Hollis’s diary through all four chapters.

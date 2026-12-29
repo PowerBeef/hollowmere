@@ -1,10 +1,10 @@
-<h1 align="center"><img src="docs/v3.0.0/media/cover.png" width="100%" alt="Hollowmere 3.0 · The Water Count — First-person survival horror for Game Boy Advance"></h1>
+<h1 align="center"><img src="docs/v3.1.0/media/cover.png" width="100%" alt="Hollowmere 3.1 · The Water Count — First-person survival horror for Game Boy Advance"></h1>
 
 <p align="center">
   <a href="#trailer"><b>Watch the trailer</b></a> &nbsp; ✦ &nbsp;
   <a href="#the-house">Explore the house</a> &nbsp; ✦ &nbsp;
   <a href="#the-score">Hear the score</a> &nbsp; ✦ &nbsp;
-  <a href="https://github.com/PowerBeef/hollowmere/releases/tag/v3.0.0"><b>Download 3.0</b></a> &nbsp; ✦ &nbsp;
+  <a href="https://github.com/PowerBeef/hollowmere/releases/tag/v3.1.0"><b>Download 3.1</b></a> &nbsp; ✦ &nbsp;
   <a href="#play-it">Controls</a> &nbsp; ✦ &nbsp;
   <a href="#the-engine">Engine</a>
 </p>
@@ -19,34 +19,34 @@ Tonight you borrow a rowboat and a flashlight. From the middle of the lake you c
 ## Trailer
 
 <p align="center">
-  <a href="docs/v3.0.0/media/trailer.mp4?raw=true">
+  <a href="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.0.0/media/stills/gallery.png">
-      <img src="docs/v3.0.0/media/walk.gif" width="840" alt="A walk from the hall clock to the vaulted cellar, the wards and a pursuit in the chapel. Open the full trailer with sound.">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.1.0/media/stills/gallery.png">
+      <img src="docs/v3.1.0/media/walk.gif" width="840" alt="A walk from the corridor and the hall clock to the vaulted cellar, the wards and a pursuit in the chapel. Open the full trailer with sound.">
     </picture>
   </a><br>
-  <a href="docs/v3.0.0/media/trailer.mp4?raw=true"><b>▶ &nbsp; The Water Count &nbsp; · &nbsp; Full trailer</b> &nbsp; · &nbsp; 1:05 &nbsp; · &nbsp; Stereo</a>
+  <a href="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4"><b>▶ &nbsp; The Water Count &nbsp; · &nbsp; Full trailer</b> &nbsp; · &nbsp; 1:07 &nbsp; · &nbsp; Stereo</a>
 </p>
 
 <details>
 <summary>Watch here in viewers that support video</summary>
-<video controls playsinline preload="none" width="100%" poster="docs/v3.0.0/media/stills/pursuit.png" src="docs/v3.0.0/media/trailer.mp4">
-  <a href="docs/v3.0.0/media/trailer.mp4?raw=true">Open the MP4 trailer</a>
+<video controls playsinline preload="none" width="100%" poster="docs/v3.1.0/media/stills/pursuit.png" src="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4">
+  <a href="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4">Open the MP4 trailer</a>
 </video>
 </details>
 
-The silent loop above is a shorter cut. The full trailer contains flashing lights, sudden sounds and a brief pursuit. [Download the interactive showcase](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere-3.0-Showcase.html) and open the saved file in your browser. The trailer with optional sound captions, gallery and nine music previews play offline. From a source checkout, open [index.html](docs/v3.0.0/index.html).
+The silent loop above is a shorter cut. The full trailer contains flashing lights, sudden sounds and a brief pursuit. The [interactive showcase of 3.0](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere-3.0-Showcase.html) is a single file to save and open in your browser: its own trailer with optional sound captions, a gallery and nine music previews play offline. From a source checkout, open [index.html](docs/v3.0.0/index.html).
 
 ## The house
 
 | I &nbsp; · &nbsp; The House | II &nbsp; · &nbsp; Beneath |
 |:---:|:---:|
-| ![The library with its red carpet and lake windows](docs/v3.0.0/media/stills/library.png) | ![A caged light in the cellar vaults](docs/v3.0.0/media/stills/passage.png) |
-| ![Brass clock face in its oak case](docs/v3.0.0/media/stills/clock.png) | ![A red chest in a stone chamber](docs/v3.0.0/media/stills/spring.png) |
+| ![The library with its red carpet and lake windows](docs/v3.1.0/media/stills/library.png) | ![A caged light in the cellar vaults](docs/v3.1.0/media/stills/passage.png) |
+| ![Brass clock face in its oak case](docs/v3.1.0/media/stills/clock.png) | ![A red chest in a stone chamber](docs/v3.1.0/media/stills/spring.png) |
 | *The clock reads ten past two. It strikes twice.* | *The music stops at the stairs. The pipes hold a note.* |
 | **III &nbsp; · &nbsp; The Wards** | **IV &nbsp; · &nbsp; The Chapel** |
-| ![Rows of iron beds in front of a cold window](docs/v3.0.0/media/stills/ward.png) | ![The red aisle under the chapel ribs](docs/v3.0.0/media/stills/nave.png) |
-| ![An empty nursery cot under a hanging light](docs/v3.0.0/media/stills/nursery.png) | ![Blue stained glass along the east wall](docs/v3.0.0/media/stills/east.png) |
+| ![Rows of iron beds in front of a cold window](docs/v3.1.0/media/stills/ward.png) | ![The red aisle under the chapel ribs](docs/v3.1.0/media/stills/nave.png) |
+| ![An empty nursery cot under a hanging light](docs/v3.1.0/media/stills/nursery.png) | ![Blue stained glass along the east wall](docs/v3.1.0/media/stills/east.png) |
 | *A piano sounds backwards. A little box plays in the nursery.* | *Someone at the far end of the aisle is counting.* |
 
 <details>
@@ -54,8 +54,8 @@ The silent loop above is a shorter cut. The full trailer contains flashing light
 
 | I · The House | II · Beneath |
 |:---:|:---:|
-| ![I — The hall clock](docs/v3.0.0/media/stills/chapter-1.png) | ![II — A red valve](docs/v3.0.0/media/stills/chapter-2.png) |
-| ![III — A brass key](docs/v3.0.0/media/stills/chapter-3.png) | ![IV — A lantern](docs/v3.0.0/media/stills/chapter-4.png) |
+| ![I — The hall clock](docs/v3.1.0/media/stills/chapter-1.png) | ![II — A red valve](docs/v3.1.0/media/stills/chapter-2.png) |
+| ![III — A brass key](docs/v3.1.0/media/stills/chapter-3.png) | ![IV — A lantern](docs/v3.1.0/media/stills/chapter-4.png) |
 
 </details>
 
@@ -65,8 +65,8 @@ Your beam reaches the end of a corridor. So does her gaze. Run and she can follo
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.0.0/media/stills/door.png"><img src="docs/v3.0.0/media/door.gif" alt="The Night Sister opens the door and brings her lantern through"></picture></td>
-<td width="50%"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.0.0/media/stills/hearth.png"><img src="docs/v3.0.0/media/fire.gif" alt="The Sister kneels by a ward fireplace until the last flame goes out"></picture></td>
+<td width="50%"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.1.0/media/stills/door.png"><img src="docs/v3.1.0/media/door.gif" alt="The Night Sister opens the door and brings her lantern through"></picture></td>
+<td width="50%"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.1.0/media/stills/hearth.png"><img src="docs/v3.1.0/media/fire.gif" alt="The Sister kneels by a ward fireplace until the last flame goes out"></picture></td>
 </tr>
 <tr>
 <td><b>A door buys you seconds.</b> Slip into a wardrobe and watch through the slats.</td>
@@ -74,7 +74,7 @@ Your beam reaches the end of a corridor. So does her gaze. Run and she can follo
 </tr>
 </table>
 
-<p align="center"><img src="docs/v3.0.0/media/sister.png" width="100%" alt="Six moments in the Sister’s rounds, from tending a hearth to closing the distance"></p>
+<p align="center"><img src="docs/v3.1.0/media/sister.png" width="100%" alt="Six moments in the Sister’s rounds, from tending a hearth to closing the distance"></p>
 
 ### What Thomas left behind
 
@@ -82,14 +82,14 @@ The map fills in as you walk. Check the objective when you lose your bearings. E
 
 | The ground floor | Evie’s journal |
 |:---:|:---:|
-| ![Ground floor map with a key for items, cleared rooms and locked doors](docs/v3.0.0/media/stills/map.png) | ![Three entries in the journal, with Letter to Evie selected](docs/v3.0.0/media/stills/journal.png) |
+| ![Ground floor map with a key for items, cleared rooms and locked doors](docs/v3.1.0/media/stills/map.png) | ![Three entries in the journal, with Letter to Evie selected](docs/v3.1.0/media/stills/journal.png) |
 
 <details>
 <summary>Read the first pages of the ledger and an unsent letter</summary>
 
 | The housekeeper | Thomas |
 |:---:|:---:|
-| ![The housekeeper describes the last boat and a fire left burning](docs/v3.0.0/media/stills/ledger.png) | ![Thomas writes that his cough is worse and the Sister counts the patients at night](docs/v3.0.0/media/stills/letter.png) |
+| ![The housekeeper describes the last boat and a fire left burning](docs/v3.1.0/media/stills/ledger.png) | ![Thomas writes that his cough is worse and the Sister counts the patients at night](docs/v3.1.0/media/stills/letter.png) |
 
 </details>
 
@@ -134,7 +134,7 @@ Turn around in the hall. The music box stays where it is. The sound shifts from 
 
 | Facing the stairs | Looking back |
 |:---:|:---:|
-| ![Music box caption points left](docs/v3.0.0/media/stills/cue-east.png) | ![Music box caption points right](docs/v3.0.0/media/stills/cue-west.png) |
+| ![Music box caption points left](docs/v3.1.0/media/stills/cue-east.png) | ![Music box caption points right](docs/v3.1.0/media/stills/cue-west.png) |
 
 Choose **Options → Sound cues → Captions** to follow the clock, music box, telephone, whispers, counting and wet footsteps. Captions still work with volume set to **Mute**. Both choices persist when you switch off the game.
 
@@ -142,13 +142,13 @@ Choose **Options → Sound cues → Captions** to follow the clock, music box, t
 
 | Start on the lake | Choose how to listen |
 |:---:|:---:|
-| ![3.0 title screen with the island and the rowboat](docs/v3.0.0/media/stills/title.png) | ![3.0 options showing the Sound cues setting](docs/v3.0.0/media/stills/options.png) |
+| ![3.1 title screen with the island and the rowboat](docs/v3.1.0/media/stills/title.png) | ![3.1 options showing the Sound cues setting](docs/v3.1.0/media/stills/options.png) |
 
-1. Download [**Hollowmere.gba**](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere.gba) or extract the [3.0 ZIP](https://github.com/PowerBeef/hollowmere/releases/download/v3.0.0/Hollowmere-v3.0.0.zip). You can also [build it from source](#building).
+1. Download [**Hollowmere.gba**](https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere.gba) or extract the [3.1 ZIP](https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-v3.1.0.zip). You can also [build it from source](#building).
 2. Load the `.gba` file in [mGBA](https://mgba.io/) or another GBA emulator. Choose **New Game** to hear the crossing and begin the story.
 3. To carry on from an older build, back up your **battery save** first. Pair its name with the new ROM or import the SRAM file in your emulator, then select **Continue**. Save states can depend on the exact ROM.
 
-The game includes flashing lights, sudden sounds and a jump scare. The 3.0 build has been tested in emulators. Testing on a physical Game Boy Advance and in Delta on iOS is still open. [Report a problem](https://github.com/PowerBeef/hollowmere/issues).
+The game includes flashing lights, sudden sounds and a jump scare. The 3.1 build has been tested in emulators. Testing on a physical Game Boy Advance and in Delta on iOS is still open. [Report a problem](https://github.com/PowerBeef/hollowmere/issues).
 
 | Button | Default controls |
 |---|---|
@@ -170,17 +170,18 @@ The cartridge mixes ten stereo voices. The music box, piano and harmonium can pl
 <details>
 <summary>Look inside the cartridge and see the test results</summary>
 
-| 3.0 measurement | Result |
+| 3.1 measurement | Result |
 |---|---|
-| ROM size | 26,638,080 bytes of 32 MiB |
-| Standard benchmark | 19.8 fps average across 14 views in mGBA |
-| Close pursuit in the chapel | 13.8 fps average over 31 displayed frames |
+| ROM size | 26,641,664 bytes of 32 MiB |
+| Hardest scenes | 19.9 fps average over 35 of them in mGBA, 19.8 in NanoBoyAdvance |
+| Close pursuit in the chapel | 19.4 fps in mGBA, 18.6 in NanoBoyAdvance (3.0: 13.7 and 13.0) |
+| Around the house | 3,381 places sampled in mGBA, none below 19.4 fps, 78% at full detail |
 | Sound bank | 89 waveforms, 14 seamless loops, 8 floor materials with 3 steps each |
 | Art checks | 32 room positions, 236 prop checks, 39 door textures and 22 curtain placements |
 
-The full view sweep checks for undrawn pixels in 20,280 positions at four detail levels. The harness also runs 54 regression checks and loads 43 damaged or unusual saves. The sound tests follow the mix from the title screen through a chase, check the direction of captions and verify silence after restarting on Mute.
+The full view sweep checks for undrawn pixels in 20,280 positions at four detail levels. The harness also runs 55 regression checks and loads 43 damaged or unusual saves. The sound tests follow the mix from the title screen through a chase, check the direction of captions and verify silence after restarting on Mute. Every night a longer run plays each chapter at random.
 
-The renderer aims for one frame every three refreshes. A dense room or a close pursuit can take longer. A checkpoint replay also reached the opening of the ending in SkyEmu and NanoBoyAdvance. The campaign harness uses developer positioning for some interactions.
+The renderer aims for one frame every three refreshes, 19.9 a second, and lowers the detail of a dense view to keep to it. The [figures](game/tests/FIGURES.md) are measured again with every change. A checkpoint replay also reached the opening of the ending in SkyEmu and NanoBoyAdvance. The campaign harness uses developer positioning for some interactions.
 
 [Architecture](docs/ENGINE.md) · [Harness and tools](docs/TOOLS.md) · [Test methods and limits](docs/v3.0.0/README.md#test-boundaries) · [Asset workflow](docs/atlas/README.md#editing-the-art) · [Engine limits](engine/src/limits.h)
 
@@ -200,7 +201,7 @@ make assets
 make
 ```
 
-This produces `hollowmere.gba`. `main` is ahead of the last release. To rebuild a release byte for byte, check out its tag first (`git checkout v3.0.0`), use the [documented toolchain versions](docs/TOOLS.md) and compare the result with `sha256sum -c game/release.sha256`.
+This produces `hollowmere.gba`. `main` is ahead of the last release. To rebuild a release byte for byte, check out its tag first (`git checkout v3.1.0`), use the [documented toolchain versions](docs/TOOLS.md) and compare the result with `sha256sum -c game/release.sha256`.
 
 <details>
 <summary>Run the checks or regenerate the character art</summary>
@@ -219,7 +220,7 @@ To redraw the Night Sister, install [the optional dependencies](requirements-opt
 
 ### Build your own game
 
-<img src="docs/v3.0.0/media/stills/minimal.png" align="right" width="32%" alt="The example game running on the 3.0 engine, with one closed door and a key to find">
+<img src="docs/v3.1.0/media/stills/minimal.png" align="right" width="32%" alt="The example game running on the 3.1 engine, with one closed door and a key to find">
 
 Start with [the minimal game](examples/minimal). It has a room, a door and a key. Each game owns its content and implements nine hooks through [one engine header](engine/src/game_api.h).
 
@@ -237,4 +238,4 @@ Directed by [PowerBeef](https://github.com/PowerBeef). The original game and eng
 
 The game, engine, tools, documentation and original media are available under the [MIT License](LICENSE). TeX Gyre Bonum ships under the [GUST Font License](game/assets/fonts/GUST-FONT-LICENSE.txt).
 
-<p align="center"><a href="docs/v3.0.0/MEDIA.md">Capture notes</a> &nbsp; ◆ &nbsp; <a href="docs/releases/v3.0.0.md">3.0 notes</a> &nbsp; ◆ &nbsp; <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="docs/v3.1.0/MEDIA.md">Capture notes</a> &nbsp; ◆ &nbsp; <a href="docs/releases/v3.1.0.md">3.1 notes</a> &nbsp; ◆ &nbsp; <a href="CHANGELOG.md">Changelog</a></p>
