@@ -160,15 +160,40 @@ void snd_update_3d(s32 lx, s32 ly, u16 angle) {
     s_lx = lx; s_ly = ly; s_la = angle;
     for (int i = 0; i < NUM_VOICES; i++) {
         Voice *vo = &g_voices[i];
+        // (a voice at a time: the interrupt restarts the sound's DMA, and cannot wait for all of them)
+        u16 ime = irq_off();
         if (vo->active && vo->is3d && !vo->fadeRate) update3d(vo);
+        REG_IME = ime;
     }
 }
 
-void snd_stop(int h) { Voice *vo = voice_of(h); if (vo) vo->active = 0; }
-void snd_fade(int h, int rate) { Voice *vo = voice_of(h); if (vo) { vo->fadeRate = rate; } }
+// Between the look-up of a handle's voice and the change to it, an interrupt
+// could end the sound and give the voice to a note of the music.
 int  snd_active(int h) { return voice_of(h) != 0; }
-void snd_set_vol(int h, u8 vol, s8 pan) { Voice *vo = voice_of(h); if (vo) { if (vo->is3d) vo->baseVol = vol; else pan_vol(vo, vol, pan); } }
-void snd_set_pos(int h, s32 x, s32 y) { Voice *vo = voice_of(h); if (vo) { vo->x = x; vo->y = y; } }
+void snd_stop(int h) {
+    u16 ime = irq_off();
+    Voice *vo = voice_of(h);
+    if (vo) vo->active = 0;
+    REG_IME = ime;
+}
+void snd_fade(int h, int rate) {
+    u16 ime = irq_off();
+    Voice *vo = voice_of(h);
+    if (vo) vo->fadeRate = rate;
+    REG_IME = ime;
+}
+void snd_set_vol(int h, u8 vol, s8 pan) {
+    u16 ime = irq_off();
+    Voice *vo = voice_of(h);
+    if (vo) { if (vo->is3d) vo->baseVol = vol; else pan_vol(vo, vol, pan); }
+    REG_IME = ime;
+}
+void snd_set_pos(int h, s32 x, s32 y) {
+    u16 ime = irq_off();
+    Voice *vo = voice_of(h);
+    if (vo) { vo->x = x; vo->y = y; }
+    REG_IME = ime;
+}
 void snd_release_id(u16 id, int rate) {
     u16 ime = irq_off();
     for (int i = 0; i < NUM_VOICES; i++)
