@@ -98,11 +98,14 @@ void irq_dispatch(u32 flags) {
 static void late_flip(void) {
     u16 ime = REG_IME;
     REG_IME = 0;
-    // (a vblank that has just begun, its interrupt still waiting, shows the frame itself)
-    if (g_flipReq && !(REG_IF & IRQ_VBLANK) && g_vblanks - g_lastFlip >= g_minFrames) {
+    if (g_flipReq && g_vblanks - g_lastFlip >= g_minFrames) {
         int v = REG_VCOUNT;
         while (v >= 226) v = REG_VCOUNT;        // (the last two lines: too close to the picture to say which it will count for)
-        if (v >= 160 || v < LATE_LINE) {
+        // (a vblank that has just begun, its interrupt still waiting, shows
+        // the frame itself. It is looked for after the line: one that began
+        // between the two would have the frame shown here and counted for
+        // the vblank before)
+        if ((v >= 160 || v < LATE_LINE) && !(REG_IF & IRQ_VBLANK)) {
             g_dispPage ^= 1; g_bgHide = 0; g_flipReq = 0;
             g_lastFlip = g_vblanks;
             s_late = (v >= 160 ? v - 160 : v + 70) * 1232;      // (behind the bar it waits for up to two lines)
