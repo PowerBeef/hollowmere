@@ -99,7 +99,7 @@ static inline void face_lights(u8 *lt, int c0, int c1, u32 f, int fl, int shade)
     if (k0 > k1) { int t = k0; k0 = k1; k1 = t; }
     if (c0 <= VIEW_W / 2 && c1 >= VIEW_W / 2 - 1) k0 = 0;      // spans the centre
     for (int k = k0; k <= k1; k++) {
-        int l = g_flashW[k][di];
+        int l = g_flashW[k][di] >> 3;
         if (l < fl) l = fl;
         l += shade;
         if (l < 0) l = 0; else if (l > 31) l = 31;
@@ -647,7 +647,7 @@ __attribute__((optimize("Os"))) IWRAM_CODE void draw_sprite(u8 *fb, RSprite *s) 
         u32 l;
         if (s->flags & SPR_FULLBRIGHT) l = 31;
         else {
-            l = g_flashW[g_coneOf[col]][di];
+            l = g_flashW[g_coneOf[col]][di] >> 3;
             if (gl > l) l = gl;
             l += boost; if (l > 31) l = 31;
         }

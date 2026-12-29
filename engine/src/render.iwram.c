@@ -38,7 +38,7 @@ u8 g_multiAny;
 // g_camX (Q14 camera-plane coordinate per column), g_coneOf (flashlight cone
 // class per column, 0 = centre) and g_rowDist2 (floor pair distance, 8.8
 // tiles) live in VRAM (see gba.ld; rebuilt by render_enter_3d)
-u8 (*g_flashW)[256];                    // wall light by cone class and dist (1/16 tile): one of lighting.c's tables
+u8 (*g_flashW)[256];                    // what the flashlight gives a wall, in eighths of a light level, by cone class and dist (1/16 tile): one of lighting.c's tables
 // g_flatTbl / g_flatTblF (per-pair d<<16 | lc<<8 | lf, 0 ends) live in VRAM, see gba.ld
 extern u32 g_flatTbl[NCONE][NPAIR_C + 1];
 extern u32 g_flatTblF[NCONE][NPAIR_F - NPAIR_C + 1];
@@ -72,7 +72,7 @@ typedef struct {
     u32 key;            // edge cell << 1 | side; 0 = not a plain wall
     const u8 *tex;      // texture of the face hit
     u16 f;              // hit position along the edge (16-bit fraction)
-    u8 flip, gl;        // texture read right to left; light grid level
+    u8 flip, l8;        // texture read right to left; light in eighths of a level
 } ColHit;
 
 typedef struct {
@@ -82,6 +82,37 @@ typedef struct {
     u32 fracX, fracY;
     u16 camA;
 } CastCtx;
+
+// The light on a wall at column col, in eighths of a level: the flashlight's
+// or the room's, whichever is brighter. Both are kept coarsely, the beam in
+// classes of 7.5 columns and the room in half cells, and are blended between
+// the two nearest, or their steps would stand on the wall as stripes.
+static inline __attribute__((always_inline)) u32 wall_light(int col, u32 di, int gx, int gy, s32 w, int side) {
+    s32 c = 2 * col - (VIEW_W - 1);
+    if (c < 0) c = -c;
+    c = ((c * (256 * NCONE * 16 / VIEW_W)) >> 8) - 8;       // 16 to a class, from the middle of the first
+    if (c < 0) c = 0;
+    if (c > (NCONE - 1) * 16) c = (NCONE - 1) * 16;
+    const u8 *t = g_flashW[c >> 4] + di;
+    u32 l = t[0];
+    s32 fr = c & 15;
+    if (fr) l = (l * (16 - fr) + t[256] * fr) >> 4;
+    // the half cell beside this one along the wall, on the side w is nearer
+    // to, unless a wall stands between them
+    const u8 *g = &g_lightgrid[((gy & 63) << 6) | (gx & 63)];
+    s32 g0 = *g & LG_LIGHT, g8 = g0 << 3;
+    int along = side ? gx : gy, d = 1;
+    fr = (w & 0x7FFF) - 0x4000;
+    if (fr < 0) { fr = -fr; d = -1; }
+    int open = 1;
+    if ((along ^ (d >> 1)) & 1) {                          // the next half cell is in the next cell
+        int e = (((gy >> 1) & (MAP_W - 1)) << MAP_SHIFT | ((gx >> 1) & (MAP_W - 1))) + (d > 0 ? (side ? 1 : MAP_W) : 0);
+        open = !g_edges[e * 2 + !side];
+    }
+    if (open) g8 += (((g[side ? d : d * 64] & LG_LIGHT) - g0) * fr) >> 12;
+    g8 += 4;                                                // (to the nearest level: the beam's table is rounded down)
+    return g8 > (s32)l ? (u32)g8 : l;
+}
 
 // cast the ray of one column through the thin-wall map
 __attribute__((noinline)) IWRAM_CODE static void cast_column(const CastCtx *k, int col, ColHit *h) {
@@ -118,6 +149,7 @@ __attribute__((noinline)) IWRAM_CODE static void cast_column(const CastCtx *k, i
     const u8 *tex = walltex[0];
     u32 texx = 0, ff = 0, flip = 0, key = 0;
     int side = 0, gx = 0, gy = 0;
+    s32 along = 0;
     for (int guard = 0; guard < 24; guard++) {
         u32 r = dda_edge(&dd);
         const EdgeType *et = &types[r & 0xFF];
@@ -167,7 +199,7 @@ __attribute__((noinline)) IWRAM_CODE static void cast_column(const CastCtx *k, i
             }
         }
         tex = walltex[tid];
-        texx = tx;
+        texx = tx; along = w;
         ff = f; flip = fl;
         if (et->kind == EK_WALL) key = ((u32)(dd.p - edges) << 1) | side | 0x80000000u;
         break;
@@ -187,18 +219,18 @@ __attribute__((noinline)) IWRAM_CODE static void cast_column(const CastCtx *k, i
     h->lh = lh;
     h->tcol = tex + (texx << 7);
     u32 di = dist >> 12; if (di > 255) di = 255;
-    u32 l = g_flashW[g_coneOf[col]][di];
-    u32 gl = g_lightgrid[((gy & 63) << 6) | (gx & 63)] & LG_LIGHT;
+    u32 l = wall_light(col, di, gx, gy, along, side);
     h->key = nov ? 0 : key;
-    h->tex = tex; h->f = ff; h->flip = flip; h->gl = gl;
-    if (gl > l) l = gl;
+    h->tex = tex; h->f = ff; h->flip = flip; h->l8 = l;
+    l >>= 3;
     if (side && l > 1) l--;   // subtle axis shading
     h->light = l;
 }
 
 // The column between two columns that hit the same plain wall hits it too:
 // on a plane 1/z and u/z are linear across the screen, so its distance and
-// texture coordinate follow from the neighbours' without a ray.
+// texture coordinate follow from the neighbours' without a ray. Its light is
+// taken half way between theirs.
 __attribute__((noinline)) IWRAM_CODE static void lerp_column(int col, const ColHit *a, const ColHit *c, ColHit *h) {
 #ifdef PIXCNT
     g_castStat[1]++;
@@ -221,11 +253,9 @@ __attribute__((noinline)) IWRAM_CODE static void lerp_column(int col, const ColH
     h->tex = a->tex;
     h->tcol = a->tex + (tx << 7);
     h->key = a->key; h->f = f; h->flip = a->flip;
-    u32 gl = ((u32)f >> 15) == ((u32)a->f >> 15) ? a->gl : c->gl;
-    h->gl = gl;
-    u32 di = dist >> 12; if (di > 255) di = 255;
-    u32 l = g_flashW[g_coneOf[col]][di];
-    if (gl > l) l = gl;
+    u32 l = (a->l8 + c->l8) >> 1;
+    h->l8 = l;
+    l >>= 3;
     if ((a->key & 1) && l > 1) l--;
     h->light = l;
 }
@@ -293,7 +323,7 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void draw_lintels(u8 *fb, int 
         int a = otop < ROW0 ? ROW0 : otop, b = obot > ROW1 ? ROW1 : obot;
         if (b <= a) continue;
         u32 ostep = (u32)(((u64)od * 26214) >> 16);
-        u32 ol = g_flashW[cone][od >> 12 > 255 ? 255 : od >> 12];
+        u32 ol = g_flashW[cone][od >> 12 > 255 ? 255 : od >> 12] >> 3;
         if (light > ol) ol = light;
         col_one(fb + a * 240 + col, b - a, tex, g_colormap + (ol << 8), (u32)(a - otop) * ostep, ostep);
     }

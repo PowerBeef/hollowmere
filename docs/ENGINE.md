@@ -50,7 +50,7 @@ A frame:
 4. **Walls and lintels**: perspective-correct vertical texture runs, two columns at a time. Wall textures (64×128 with 32×64, 16×32 and 8×16 mips) are stored in seven layouts in ROM — column order, column pairs at both alignments, and column quads at all four alignments — so the hand-written fillers fetch two or four texels in one read.
 5. **Objects** far to near (next section).
 
-Lighting is done by **colormaps**: 32 light levels × 256 colours, applied per texel. The light at a point comes from a 64×64 light grid (static light baked by the level compiler, plus dynamic lights that flicker, buzz, pulse or burn like candles and fires, and can be switched in groups by scripts) and from the **flashlight**, whose beam is precomputed per screen column "cone" and per distance.
+Lighting is done by **colormaps**: 32 light levels × 256 colours, applied per texel. The light at a point comes from a 64×64 light grid (static light baked by the level compiler, plus dynamic lights that flicker, buzz, pulse or burn like candles and fires, and can be switched in groups by scripts) and from the **flashlight**, whose beam is precomputed per screen column "cone" and per distance. Both are coarse, 16 cones to half the screen and half a cell to a grid square, so on walls they are kept in eighths of a level and blended between the two nearest (`wall_light`): a wall gets darker one level at a time and shows no wide stripes. Floors, ceilings and models take the nearest.
 
 ## 3D objects (`objects.c`, `objdrv.inc`, `objects.iwram.c`, `propasm.s`)
 
