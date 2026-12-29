@@ -261,7 +261,11 @@ void engine_frame(void) {
 
 // --------------------------------------------------------------- start-up
 void engine_init(void) {
+    static const u32 zero = 0;
     REG_WAITCNT = 0x4317;
+    // (the screen is black so far: crt0.s. Clean video memory first, then a picture)
+    bios_cpufastset(&zero, (void *)MEM_VRAM, 0x18000 / 4 | 1 << 24);
+    bios_cpufastset(&zero, (void *)MEM_OAM, 0x400 / 4 | 1 << 24);
     REG_DISPCNT = DCNT_MODE4 | DCNT_BG2 | DCNT_OBJ | DCNT_OBJ_1D;
     pal_bg_game();
     bios_lz77_wram(cmap_default, g_colormapSrc);

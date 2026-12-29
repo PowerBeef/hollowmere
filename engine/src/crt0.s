@@ -22,6 +22,14 @@ _start:
     .align 4
 
 rom_start:
+    @ a black screen until engine_init has cleared the video memory: the
+    @ console's own start leaves its pictures there
+    mov     r0, #0x04000000
+    mov     r1, #0
+    strh    r1, [r0]                    @ REG_DISPCNT: no layer shown, the backdrop only
+    mov     r0, #0x05000000
+    strh    r1, [r0]                    @ (and its colour)
+
     @ IRQ mode stack
     mov     r0, #0x12
     msr     cpsr_c, r0
