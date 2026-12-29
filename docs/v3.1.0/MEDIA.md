@@ -12,7 +12,7 @@ The title screen is the release ROM's. Elsewhere the test build places Evie, cue
 
 | Media | Treatment |
 |---|---|
-| Trailer | 67 seconds, 960 × 640 H.264 with the game's own stereo mix from each scene. The game image is enlarged four times without smoothing. The cuts, fades, chapter labels and closing title belong to the trailer. It is attached to [the release](https://github.com/PowerBeef/hollowmere/releases/tag/v3.1.0) and not kept in git. |
+| [Trailer](media/trailer.mp4) | 67 seconds, 960 × 640 H.264 with the game's own stereo mix from each scene. The game image is enlarged four times without smoothing. The cuts, fades, chapter labels and closing title belong to the trailer. |
 | [House tour](media/walk.gif) | A silent, shorter edit at half the frame rate. |
 | [Door](media/door.gif) and [hearth](media/fire.gif) | One take each, every picture, with Options → Motion on Reduced. At the hearth Evie is kept from being noticed. |
 | [Room stills](media/stills) | The 240 × 116 view enlarged four times. Menus, chapter cards and captions keep the whole 240 × 160 screen, enlarged three times. |

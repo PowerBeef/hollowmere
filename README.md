@@ -19,19 +19,19 @@ Tonight you borrow a rowboat and a flashlight. From the middle of the lake you c
 ## Trailer
 
 <p align="center">
-  <a href="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4">
+  <a href="docs/v3.1.0/media/trailer.mp4?raw=true">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/v3.1.0/media/stills/gallery.png">
       <img src="docs/v3.1.0/media/walk.gif" width="840" alt="A walk from the corridor and the hall clock to the vaulted cellar, the wards and a pursuit in the chapel. Open the full trailer with sound.">
     </picture>
   </a><br>
-  <a href="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4"><b>▶ &nbsp; The Water Count &nbsp; · &nbsp; Full trailer</b> &nbsp; · &nbsp; 1:07 &nbsp; · &nbsp; Stereo</a>
+  <a href="docs/v3.1.0/media/trailer.mp4?raw=true"><b>▶ &nbsp; The Water Count &nbsp; · &nbsp; Full trailer</b> &nbsp; · &nbsp; 1:07 &nbsp; · &nbsp; Stereo</a>
 </p>
 
 <details>
 <summary>Watch here in viewers that support video</summary>
-<video controls playsinline preload="none" width="100%" poster="docs/v3.1.0/media/stills/pursuit.png" src="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4">
-  <a href="https://github.com/PowerBeef/hollowmere/releases/download/v3.1.0/Hollowmere-3.1-Preview.mp4">Open the MP4 trailer</a>
+<video controls playsinline preload="none" width="100%" poster="docs/v3.1.0/media/stills/pursuit.png" src="docs/v3.1.0/media/trailer.mp4">
+  <a href="docs/v3.1.0/media/trailer.mp4?raw=true">Open the MP4 trailer</a>
 </video>
 </details>
 
