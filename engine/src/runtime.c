@@ -133,8 +133,7 @@ int engine_ticks(void) {
 
 void engine_present(void) {
     g_flipReq = 1;
-    while (g_flipReq) bios_halt();
-
+    SLEEP_WHILE(g_flipReq);
 }
 
 // ----------------------------------------------------------------- frames
@@ -250,7 +249,7 @@ void engine_frame(void) {
 #endif
     g_flipReq = 1;
     late_flip();
-    while (g_flipReq) bios_halt();
+    SLEEP_WHILE(g_flipReq);
 #ifdef DEV
     u32 stamp = g_cam.x ^ (g_cam.y * 2654435761u) ^ g_cam.angle;
     g_history[g_historySeq & 63] = (FrameSample){

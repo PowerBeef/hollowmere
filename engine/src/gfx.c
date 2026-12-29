@@ -40,12 +40,12 @@ void vram_leave_3d(void) { g_vram3d = 0; }
 
 void vsync(void) {
     u32 v = g_vblanks;
-    while (g_vblanks == v) bios_halt();
+    SLEEP_WHILE(g_vblanks == v);
 }
 
 void flip_and_wait(void) {
     g_flipReq = 1;
-    while (g_flipReq) bios_halt();
+    SLEEP_WHILE(g_flipReq);
 }
 
 // ------------------------------------------------------------- canvas

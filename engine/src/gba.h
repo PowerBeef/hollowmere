@@ -187,6 +187,20 @@ typedef struct { u16 attr0, attr1, attr2; s16 fill; } ALIGN4 OBJ_ATTR;
 
 // BIOS calls
 INLINE void bios_halt(void) { __asm__ volatile("swi 0x02" ::: "r0","r1","r2","r3","memory"); }
+// Sleeps as long as cond holds: something the vertical blank's interrupt
+// changes. One that came between the test and the halt would be slept through,
+// and with it a whole refresh. So nothing goes to sleep in the two lines before
+// a blank and the one it begins in: the loop only looks again. The line is read
+// before the test: after it, a blank could have come and gone. (The usual way,
+// to test with interrupts off and halt on a waiting one, is right on the
+// hardware, but mGBA 0.10 halts all the same and loses the interrupt.)
+#define SLEEP_WHILE(cond) do { \
+        for (;;) { \
+            int line_ = REG_VCOUNT; \
+            if (!(cond)) break; \
+            if (line_ < 158 || line_ > 160) bios_halt(); \
+        } \
+    } while (0)
 INLINE void bios_vblank_wait(void) { __asm__ volatile("swi 0x05" ::: "r0","r1","r2","r3","memory"); }
 INLINE void bios_lz77_wram(const void *src, void *dst) {
     register const void *r0 __asm__("r0") = src; register void *r1 __asm__("r1") = dst;
