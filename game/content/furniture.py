@@ -811,11 +811,13 @@ def railing():
 
 # ------------------------------------------------------------- door leaves
 def door_leaf(name, width, height):
-    """Hinge on the model's y axis at x=0; the leaf extends along +x."""
+    """Hinge on the model's y axis at x=0; the leaf extends along +x. Both
+    faces show the leaf's picture with its hinge side (u=0, proptex.leaf) at
+    the hinge, as the closed door painted into the wall does."""
     m = Mesh(name)
     t = 0.02
-    m.wall((0, -t), (width, -t), 0, height, 255, (0, -1), u0=64, u1=0, v_top=0, v_bot=64)
-    m.wall((width, t), (0, t), 0, height, 255, (0, 1), u0=0, u1=64, v_top=0, v_bot=64)
+    m.wall((0, -t), (width, -t), 0, height, 255, (0, -1), u0=0, u1=64, v_top=0, v_bot=64)
+    m.wall((width, t), (0, t), 0, height, 255, (0, 1), u0=64, u1=0, v_top=0, v_bot=64)
     m.wall((width, -t), (width, t), 0, height, 'wood_dark', (1, 0), u0=0, u1=4, v_top=0, v_bot=64)
     m.wall((0, t), (0, -t), 0, height, 'wood_dark', (-1, 0), u0=0, u1=4, v_top=0, v_bot=64)
     m.flat([(0, -t), (width, -t), (width, t), (0, t)], height, 'wood_dark', True)

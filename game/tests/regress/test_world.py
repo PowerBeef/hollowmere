@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Regression tests: lights, the Sister's path finding, doors."""
+from PIL import Image
+
+import harness
 import hm
 from hm import CR_WAIT
 
@@ -84,3 +87,28 @@ def test_door_locked_after_she_chose_her_way(t):
     t.check(shut == 0, "she opened the locked door")
     t.check(hall > 0 and (deaths or (x < 4 << 16 and y >= 5 << 16)),
             f"she did not come round through the hall (hall door {hall}, she is at {x / 65536:.1f}, {y / 65536:.1f}, deaths {deaths})")
+
+
+def test_door_keeps_its_face_when_it_opens(t):
+    """A door just off its latch looks like the shut one, handle and hinges on
+    the same sides, from both rooms. (The leaf's picture was mirrored: the
+    handle jumped over to the hinges as the door began to move.)"""
+    from PIL import ImageChops, ImageFilter, ImageStat
+    DOOR, OPEN = 16, 4                                        # Door (engine.h): its size, .open
+    # the study's door (single) and the dining room's (double), from both
+    # sides, and where in the view to look: the leaf, or the left one of two
+    doors = [(3, 5.5, 4.95, 270, 80, 160), (3, 5.5, 2.9, 90, 80, 160), (7, 7.8, 6.5, 0, 64, 118), (7, 10.2, 6.5, 180, 64, 118)]
+    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.dismiss() + hm.HUD_OFF + harness.FULL_DETAIL
+    for i, (d, x, y, a, _, _) in enumerate(doors):
+        L += hm.teleport(x, y, a, settle=30) + ["poke32 {g_dbgFreeze} 4000", "poke16 {g_minLight} 22"]
+        for tag, open_ in (('shut', 0), ('ajar', 0x200)):
+            L += [f"poke16 {{g_doors+{d * DOOR + OPEN}}} {open_}", "run 12", f"shot {{out}}/{tag}{i}.ppm"]
+        L += [f"poke16 {{g_doors+{d * DOOR + OPEN}}} 0", "poke32 {g_dbgFreeze} 0", "run 12"]
+    t.run(L)
+    for i, (d, x, y, a, c0, c1) in enumerate(doors):
+        box = (c0, 40, c1, 130)
+        shut, ajar = (t.image(f"{tag}{i}.ppm").crop(box).filter(ImageFilter.BoxBlur(3)) for tag in ('shut', 'ajar'))     # (not the grain)
+        def off(im):
+            return sum(ImageStat.Stat(ImageChops.difference(shut, im)).mean)
+        same, turned = off(ajar), off(ajar.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+        t.check(same < 0.8 * turned, f"door {d} from ({x}, {y}): ajar it differs from shut by {same:.1f}, mirrored by {turned:.1f}")

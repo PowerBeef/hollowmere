@@ -640,11 +640,15 @@ def make_closed(wall, leaf, variant):
     lf = proptex.TEXTURES[leaf]()            # 64x64, hinge at u=0, handle at u=63
     hgt = H - top
     def put(x0, x1, mirror):
-        ys = (np.arange(hgt) * 64 // hgt).clip(0, 63)
-        xs = (np.arange(x1 - x0) * 64 // (x1 - x0)).clip(0, 63)
-        if mirror:
-            xs = 63 - xs
-        img[top:, x0:x1] = lf[ys][:, xs]
+        # (the mean of what each texel covers: the leaf looks the same here as
+        # on the model that takes over when the door opens)
+        def cover(n):
+            e = np.linspace(0, 64, n + 1)
+            k = np.arange(64)
+            m = np.clip(np.minimum(e[1:, None], k + 1) - np.maximum(e[:-1, None], k), 0, None)
+            return m / m.sum(1, keepdims=True)
+        d = np.einsum('yj,xi,jic->yxc', cover(hgt), cover(x1 - x0), lf)
+        img[top:, x0:x1] = d[:, ::-1] if mirror else d
     if double:
         m = (a + b) // 2
         put(a, m, False)
