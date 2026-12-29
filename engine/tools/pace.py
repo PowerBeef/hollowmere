@@ -46,6 +46,22 @@ def pacing(v):
     return VBLANK_HZ * len(up) / sum(up), sum(u <= 3 for u in up) / len(up), sum(q) / len(q), min(q)
 
 
+def scenes_of(only=None):
+    s = [(*v, None, []) for v in V.VIEWS + getattr(V, 'SLOW', [])] + list(getattr(V, 'MOVING', []))
+    return sorted((x for x in s if not only or x[1] in only), key=lambda x: x[0])
+
+
+def measure(scenes, out):
+    """{emulator: {scene: pacing()}}"""
+    table = {}
+    for emu, path in harness.emulators().items():
+        r = harness.run(script(scenes), out, f'pace_{emu}', timeout=1500, harness=path)
+        table[emu] = {n: pacing(v) for n, v in r.sections() if len(v) >= 2 * MOVING}
+        if len(table[emu]) != len(scenes) or None in table[emu].values():
+            raise harness.HarnessError(f"not every scene gave its numbers in {emu}")
+    return table
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -54,17 +70,10 @@ def main():
     only = a[1].split(',') if len(a) == 2 and a[0] == '--only' else None
     if a and not only:
         sys.exit(f"pace.py: unknown option {a[0]}\n{__doc__}")
-    scenes = [(*v, None, []) for v in V.VIEWS + getattr(V, 'SLOW', [])] + list(getattr(V, 'MOVING', []))
-    scenes = sorted((s for s in scenes if not only or s[1] in only), key=lambda s: s[0])
+    scenes = scenes_of(only)
     if not scenes:
         sys.exit("pace.py: no such scene")
-    emus, table = harness.emulators(), {}
-    for emu, path in emus.items():
-        r = harness.run(script(scenes), out, f'pace_{emu}', timeout=1500, harness=path)
-        table[emu] = {n: pacing(v) for n, v in r.sections() if len(v) >= 2 * MOVING}
-        if len(table[emu]) != len(scenes) or None in table[emu].values():
-            print(f"pace.py: not every scene gave its numbers in {emu}", file=sys.stderr)
-            return 1
+    emus, table = harness.emulators(), measure(scenes, out)
     print(f"{'':>16}" + ''.join(f"  {harness.emulator(p):<26}" for p in emus.values()))
     print(f"{'scene':>16}" + "     fps  on time  level   " * len(emus))
     first = table[next(reversed(emus))]

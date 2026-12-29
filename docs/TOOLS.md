@@ -105,7 +105,10 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | budget | `bench.py OUT --budget` | no benchmark view costs over 1% more cycles than the game's `tests/budget.json` allows, at full detail, at half width or at the lowest detail, in either emulator |
 | stack | `stackcheck.py OUT [--min BYTES]` | at least 256 bytes of the main stack are never touched (a canary painted at boot) |
 | saves | `tests/savecheck.py OUT` | Hollowmere boots a running game from 43 save files: blank, random, cut off mid-write, checksum-valid but out of range, and a real v1.0 save |
+| figures | `figures.py OUT` | the game's `tests/FIGURES.md` is still true: cartridge, stack, frame rate and detail in both emulators |
 | soak | `soak.py OUT [--frames N] [--seed S] [--level L]` | every level played at random for 48,000 refreshes (`--quick`: 6,000) with no emulator error, the game still drawing |
+
+The documents quote no speed or size of their own: they point to `game/tests/FIGURES.md`. A change that moves a figure past its tolerance fails the check; `python3 engine/tools/figures.py build/figures --record` then writes the file anew, in the same commit. `--house` measures its last part too, the whole house, in about half an hour.
 
 `.github/workflows/nightly.yml` plays the long run every night with a new seed, so that each night takes other ways through the house. The log's last line names the seed; `soak.py OUT --seed S` repeats that night exactly.
 

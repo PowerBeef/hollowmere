@@ -12,7 +12,8 @@ this machine) and asm (its assembly routines, in a CPU emulator).
 Steps in the emulator: selftest (the tools themselves), boot (the release
 ROM), playthrough, regress, sweep (undrawn pixels over the levels; --quick
 samples every 12th view), fps, budget (the cycles each benchmark view costs),
-stack, saves, soak (random play in every level; --quick plays an eighth as long)."""
+stack, saves, figures (what the documents say about speed, stack and size),
+soak (random play in every level; --quick plays an eighth as long)."""
 import argparse
 import os
 import subprocess
@@ -45,6 +46,9 @@ def main():
     def has(path):
         return lambda: None if os.path.exists(path) else f"this game has no {os.path.relpath(path, paths.ROOT)}"
 
+    def both():
+        return None if os.path.exists(paths.HARNESSES['nba']) else "they are taken in both emulators (make harness-nba)"
+
     def unicorn():
         import importlib.util
         return None if importlib.util.find_spec('unicorn') else "it needs a CPU emulator (pip install -r requirements-optional.txt)"
@@ -66,6 +70,7 @@ def main():
         ('budget', [py, f"{T}/bench.py", f"{out}/budget", '--budget'], [has(f"{G}/budget.json")]),
         ('stack', [py, f"{T}/stackcheck.py", f"{out}/stack"], []),
         ('saves', [py, f"{G}/savecheck.py", f"{out}/saves"], [has(f"{G}/savecheck.py")]),
+        ('figures', [py, f"{T}/figures.py", f"{out}/figures"], [has(f"{G}/FIGURES.md"), both]),
         ('soak', [py, f"{T}/soak.py", f"{out}/soak"] + (['--frames', '6000'] if quick else []), [debug_commands]),
     ]
     if only is not None:
