@@ -7,7 +7,8 @@ Output of each step goes to OUTDIR (default build/check)/<step>.log.
 
 Steps that need no emulator: limits (the asset tools refuse content over the
 engine's limits: contentcheck.py, run with assertions off), cache (the asset
-cache survives a broken entry), the level audit, text, the LZ77 packer, host (the engine's pure functions, compiled for
+cache survives a broken entry), the level audit, text, the LZ77 packer, release (the lists of a release's extra
+files), host (the engine's pure functions, compiled for
 this machine) and asm (its assembly routines, in a CPU emulator).
 Steps in the emulator: selftest (the tools themselves), boot (the release
 ROM), playthrough, regress, sweep (undrawn pixels over the levels; --quick
@@ -59,6 +60,7 @@ def main():
         ('audit', [py, f"{T}/audit.py"], []),
         ('text', [py, f"{T}/textcheck.py"], []),
         ('lz77', [py, f"{T}/lz77.py"], []),
+        ('release', [py, f"{T}/releasefiles.py", '--check'], []),
         ('host', [py, f"{T}/hostcheck.py", f"{out}/host"], []),
         ('asm', [py, f"{T}/asmtest.py"], [unicorn]),
         ('selftest', [py, f"{T}/selftest.py", f"{out}/selftest"], []),

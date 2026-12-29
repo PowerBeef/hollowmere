@@ -25,6 +25,8 @@ pip install -r requirements-optional.txt  # Unicorn (asmtest.py); Numba, only to
 
 **Cutting a release.** Set `GAME_VERSION` in `game/src/game.h`, record the ROM's hash in `game/release.sha256`, write `docs/releases/<version>.md` and push to `main`. `.github/workflows/release.yml` then builds the ROM from a clean checkout, stops unless it is byte for byte the recorded one, and publishes the release with the ROM attached.
 
+A release can carry more files, a film or a soundtrack: list them in `docs/releases/<version>.files`, a name and a source on each line, as `v3.0.0.files` does. A source is a file of the repository, a script that makes the file, or a public `https://` address with the file's SHA-256. New films and music go in the last way and stay out of git: the media in `docs` already make up most of what a clone downloads. `python3 engine/tools/releasefiles.py <version> <folder>` shows what a release would get without publishing anything.
+
 ## Building
 
 ```sh
@@ -94,6 +96,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | audit | `audit.py [level ...]` | no furniture through walls or in doorways, no door swinging into furniture, no decoration hidden, no item floating or sunk |
 | text | `textcheck.py` | every script message and sign fits the HUD as `hud.c` draws it; then the game's `tests/textrules.py` (Hollowmere: notes, intro pages, chapter cards, the map heading) |
 | lz77 | `lz77.py` | the packer's output unpacks to its input |
+| release | `releasefiles.py --check` | every list of a release's extra files can be read and its sources exist; a made-up version gets the files of its own list |
 | host | `hostcheck.py` | the engine's pure functions (sort keys, the path queue, fixed-point helpers), compiled for the build machine |
 | asm | `asmtest.py [ELF]` | the assembly routines for division and mixing give what a plain Python model gives, on random input (needs Unicorn) |
 | selftest | `selftest.py OUT` | each harness fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |

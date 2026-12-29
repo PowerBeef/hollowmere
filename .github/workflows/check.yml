@@ -35,7 +35,7 @@ jobs:
           python3 -m pip install -r requirements.txt unicorn==2.1.4      # (unicorn: requirements-optional.txt, for asmtest.py)
 
       - name: Checks that need no emulator and no build
-        run: python3 engine/tools/check.py build/check-static --only limits,cache,audit,text,lz77
+        run: python3 engine/tools/check.py build/check-static --only limits,cache,audit,text,lz77,release
 
       - name: Build the release ROM from nothing
         run: |
@@ -60,7 +60,7 @@ jobs:
       - name: Build the test ROM and both harnesses, run every check
         run: |
           make test-rom harness harness-nba
-          gates=limits,cache,audit,text,lz77,host,asm,selftest,boot,playthrough,regress,fps,budget,stack,saves,figures,soak
+          gates=limits,cache,audit,text,lz77,release,host,asm,selftest,boot,playthrough,regress,fps,budget,stack,saves,figures,soak
           if [[ "${{ inputs.full }}" == true ]]; then
             python3 engine/tools/check.py --only "$gates"
           else
