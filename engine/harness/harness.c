@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Headless mGBA test harness.
 //
-//   harness [--lenient] rom.gba [script | -] [savefile]
+//   harness [--lenient] [--ram SEED] rom.gba [script | -] [savefile]
 //
 // Runs the ROM with no window and no sound device, driven by a script (a
 // file, or stdin). Exit status: 0 the script ran and every expectation
 // held; 1 an expectation failed; 2 a usage, script or file error; 3 the
 // emulator reported errors (a bad memory access, a jump to nowhere: the ROM
 // crashed or read wild pointers). --lenient reports those without failing.
+// --ram starts with random bytes in the work RAMs, video memory, palette and
+// OAM, as a console may (the emulator starts from zeros), the same for the
+// same SEED in both harnesses.
 //
 // Script commands (numbers in any C base; a line starting with # is a comment):
 //   hold KEYS              keys held from now on ("hold UP|A", "hold -" for none)
@@ -114,6 +117,17 @@ static uint32_t num(const char *s, const char *what) {
     if (*end) die("bad %s '%s' (an unresolved {symbol}? run the script through sym.py)", what, s);
     return (uint32_t)v;
 }
+// the random memory of --ram: 32 bits at a time, over every RAM in turn
+static void random_ram(uint32_t seed) {
+    static const uint32_t at[5][2] = { { 0x02000000, 0x40000 }, { 0x03000000, 0x8000 }, { 0x05000000, 0x400 }, { 0x06000000, 0x18000 }, { 0x07000000, 0x400 } };
+    uint32_t r = seed * 0x9E3779B9u | 1;
+    for (int k = 0; k < 5; k++)
+        for (uint32_t i = 0; i < at[k][1]; i += 4) {
+            r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+            core->busWrite32(core, at[k][0] + i, r);
+        }
+}
+
 static int32_t snum(const char *s, const char *what) {
     if (!*s) die("missing %s", what);
     char *end;
@@ -168,7 +182,7 @@ static void drain_audio(void) {
     }
 }
 
-static int lenient;
+static int lenient, ramSeed;
 static void finish(void);
 static void run_frames(int n) {
     for (int i = 0; i < n; i++) {
@@ -231,11 +245,12 @@ int main(int argc, char **argv) {
     int ai = 1;
     while (ai < argc && argv[ai][0] == '-' && argv[ai][1] == '-') {
         if (!strcmp(argv[ai], "--lenient")) lenient = 1;
+        else if (!strcmp(argv[ai], "--ram") && ai + 1 < argc) ramSeed = (int)num(argv[++ai], "seed");
         else if (!strcmp(argv[ai], "--version")) { printf("%s %s\n", projectName, projectVersion); return 0; }
         else { fprintf(stderr, "harness: unknown option %s\n", argv[ai]); return 2; }
         ai++;
     }
-    if (argc - ai < 1) { fprintf(stderr, "usage: harness [--lenient] rom.gba [script | -] [savefile]   or   harness --version\n"); return 2; }
+    if (argc - ai < 1) { fprintf(stderr, "usage: harness [--lenient] [--ram SEED] rom.gba [script | -] [savefile]   or   harness --version\n"); return 2; }
     const char *rom = argv[ai], *script = argc - ai > 1 ? argv[ai + 1] : "-", *save = argc - ai > 2 ? argv[ai + 2] : NULL;
     { FILE *t = fopen(rom, "rb"); if (!t) { fprintf(stderr, "harness: cannot read ROM %s\n", rom); return 2; } fclose(t); }
     mLogSetDefaultLogger(&logger);
@@ -257,6 +272,7 @@ int main(int argc, char **argv) {
         core->loadSave(core, vf);
     }
     core->reset(core);
+    if (ramSeed) random_ram(ramSeed);
 
     FILE *in = stdin;
     if (strcmp(script, "-")) in = fopen(script, "r");

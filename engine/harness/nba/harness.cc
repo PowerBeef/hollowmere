@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Headless NanoBoyAdvance test harness: the second opinion on every timing.
 //
-//   harness [--bios FILE] rom.gba [script | -] [savefile]
+//   harness [--bios FILE] [--ram SEED] rom.gba [script | -] [savefile]
 //
 // Runs the same scripts as ../harness.c (its header lists the commands) in a
 // cycle-accurate emulator. mGBA leaves out some of the hardware's delays, the
@@ -136,6 +136,17 @@ static void poke(int bits, u32 ad, u32 v) {
     u8 *p = ram(ad);
     if (!p) die("cannot write %08x here", ad);
     memcpy(p, &v, bits / 8);
+}
+
+// the random memory of --ram: the same bytes as harness.c gives for the seed
+static void random_ram(u32 seed) {
+    static constexpr u32 at[5][2] = { { 0x02000000, 0x40000 }, { 0x03000000, 0x8000 }, { 0x05000000, 0x400 }, { 0x06000000, 0x18000 }, { 0x07000000, 0x400 } };
+    u32 r = seed * 0x9E3779B9u | 1;
+    for (auto &[start, size] : at)
+        for (u32 i = 0; i < size; i += 4) {
+            r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+            poke(32, start + i, r);
+        }
 }
 
 // ---------------------------------------------------------------- running
@@ -273,14 +284,16 @@ static void command(char *line) {
 int main(int argc, char **argv) {
     std::string bios = getenv("NBA_BIOS") ? getenv("NBA_BIOS")
                                           : (std::filesystem::read_symlink("/proc/self/exe").parent_path() / "bios.bin").string();
+    u32 ramSeed = 0;
     int ai = 1;
     for (; ai < argc && !strncmp(argv[ai], "--", 2); ai++) {
         if (!strcmp(argv[ai], "--version")) { puts("NanoBoyAdvance " NBA_VERSION); return 0; }
         else if (!strcmp(argv[ai], "--lenient")) { }            // (there are no emulator errors to forgive)
         else if (!strcmp(argv[ai], "--bios") && ai + 1 < argc) bios = argv[++ai];
+        else if (!strcmp(argv[ai], "--ram") && ai + 1 < argc) ramSeed = num(argv[++ai], "seed");
         else { fprintf(stderr, "harness: unknown option %s\n", argv[ai]); return 2; }
     }
-    if (argc - ai < 1) { fprintf(stderr, "usage: harness [--bios FILE] rom.gba [script | -] [savefile]   or   harness --version\n"); return 2; }
+    if (argc - ai < 1) { fprintf(stderr, "usage: harness [--bios FILE] [--ram SEED] rom.gba [script | -] [savefile]   or   harness --version\n"); return 2; }
     const char *script = argc - ai > 1 ? argv[ai + 1] : "-";
     s_rom = read_file(argv[ai], "ROM");
     std::vector<u8> image = read_file(bios, "the BIOS image");
@@ -305,6 +318,7 @@ int main(int argc, char **argv) {
         C->Attach(ROM{std::vector<u8>(s_rom), std::make_unique<SRAM>(save), nullptr, 0x01FFFFFF});
     } catch (const std::exception &e) { die("%s", e.what()); }
     C->Reset();
+    if (ramSeed) random_ram(ramSeed);
     align();
 
     FILE *in = strcmp(script, "-") ? fopen(script, "r") : stdin;

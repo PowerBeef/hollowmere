@@ -64,6 +64,14 @@ def main():
         ok = a == b
         bad += not ok
         print(f"  {'pass' if ok else 'FAIL'}  both emulators: the same ROM, the same line of the display at a frame's end, the same frame count" + ('' if ok else f": {a} and {b}"))
+        # --ram fills memory with the same bytes in both (read where the ROM does not write: after its last variable)
+        free = harness.symbols(paths.ELF)['__sbss_end'] + 63 & ~63
+        if free < 0x02040000:
+            script = ["run 2"] + [f"peek32 {free + 4 * i:#x}" for i in range(min(8, (0x02040000 - free) // 4))]
+            a, b = [harness.run(script, out, f'ram_{emu}', harness=program, ram=5).values() for emu, program in emus.items()]
+            ok = a == b and len(set(a)) == len(a)
+            bad += not ok
+            print(f"  {'pass' if ok else 'FAIL'}  both emulators: the same random memory for a seed" + ('' if ok else f": {a} and {b}"))
     # the Python layer turns each of those into an error too
     for name, fn in (('helper: failed expectation', lambda: harness.run(["expect8 0x03000000 > 255"], out, 'h1')),
                      ('helper: unknown symbol', lambda: harness.run(["peek8 {no_such_symbol}"], out, 'h2')),

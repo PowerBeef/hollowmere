@@ -48,7 +48,7 @@ The asset build refuses content the engine cannot handle (a 41st door, a 129th v
 
 ## The test harness
 
-`engine/harness/harness [--lenient] ROM [SCRIPT | -] [SAVEFILE]` runs a ROM in mGBA with no window and no sound device, driven by a script. The optional third argument is the cartridge's save file (read at start, written back at the end). Exit status: 0 the script ran and every expectation held; 1 an expectation failed; 2 a usage, script or file error; 3 the emulator reported errors (a bad memory access, a jump to nowhere), unless `--lenient`. `harness --version` prints the emulator's version.
+`engine/harness/harness [--lenient] [--ram SEED] ROM [SCRIPT | -] [SAVEFILE]` runs a ROM in mGBA with no window and no sound device, driven by a script. The optional third argument is the cartridge's save file (read at start, written back at the end). Exit status: 0 the script ran and every expectation held; 1 an expectation failed; 2 a usage, script or file error; 3 the emulator reported errors (a bad memory access, a jump to nowhere), unless `--lenient`. `--ram SEED` starts with random bytes in the work RAMs and the video memory, as a console may; the emulator starts from zeros. `harness --version` prints the emulator's version.
 
 ```
 hold UP|A            keys held from now on ("hold -" releases)
@@ -68,7 +68,7 @@ echo TEXT            frame            regs
 
 Scripts may use symbols: `{g_state+12}` is replaced with the address from the test ROM's ELF, by `engine/tools/harness.py` (which every tool uses: `harness.run(lines, outdir)`) or by `sym.py script.in > script.txt` for a script run by hand. `$ROM` and `$ELF` point the tools at another ROM, to compare two builds.
 
-**The second harness.** `build/nba/harness [--bios FILE] ROM [SCRIPT | -] [SAVEFILE]` runs the same scripts in [NanoBoyAdvance](https://codeberg.org/nba-emu/NanoBoyAdvance), which models the hardware cycle by cycle. mGBA leaves out some of the delays (the cycle lost when the processor and the display want video memory together, for one), so a frame can fit its three vblanks there and miss them here. `EMULATOR=nba` runs any tool in it: `EMULATOR=nba python3 engine/tools/sweep.py out --fps`. It has no `audio` and no `regs`, and it does not report bad memory accesses, so the checks for crashes stay with mGBA. `make harness-nba` fetches the emulator (GPL-3.0) and the open [Cult-of-GBA BIOS](https://github.com/Cult-of-GBA/BIOS) (MIT) at fixed commits into `build/nba`; neither is part of this repository or of any ROM. Without a BIOS image it stops with exit 2, and a run without a save file starts from a blank cartridge.
+**The second harness.** `build/nba/harness [--bios FILE] [--ram SEED] ROM [SCRIPT | -] [SAVEFILE]` runs the same scripts in [NanoBoyAdvance](https://codeberg.org/nba-emu/NanoBoyAdvance), which models the hardware cycle by cycle. mGBA leaves out some of the delays (the cycle lost when the processor and the display want video memory together, for one), so a frame can fit its three vblanks there and miss them here. `EMULATOR=nba` runs any tool in it: `EMULATOR=nba python3 engine/tools/sweep.py out --fps`. It has no `audio` and no `regs`, and it does not report bad memory accesses, so the checks for crashes stay with mGBA. `make harness-nba` fetches the emulator (GPL-3.0) and the open [Cult-of-GBA BIOS](https://github.com/Cult-of-GBA/BIOS) (MIT) at fixed commits into `build/nba`; neither is part of this repository or of any ROM. Without a BIOS image it stops with exit 2, and a run without a save file starts from a blank cartridge.
 
 **Debug commands.** A game's test ROM can expose a few variables for the tools to drive. Hollowmere's (`game/src/game.c`, compiled only with `-DDEV`):
 
@@ -96,7 +96,7 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | host | `hostcheck.py` | the engine's pure functions (sort keys, the path queue, fixed-point helpers), compiled for the build machine |
 | asm | `asmtest.py [ELF]` | the assembly routines for division and mixing give what a plain Python model gives, on random input (needs Unicorn) |
 | selftest | `selftest.py OUT` | each harness fails when it should: exit 1, 2 and 3 on scripts and ROMs that are wrong on purpose |
-| boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol |
+| boot | `bootcheck.py OUT` | the release ROM boots, draws frames, survives a minute of random input with no emulator error and carries no test symbol; started from random memory, four times in each emulator, it shows the same pictures up to the first level |
 | playthrough | `tests/playtest.py OUT [--deaths]` | Hollowmere from power-on to the ending, asserting level, keys and fuses at every stage of the critical path; `--deaths` dies once in every chapter |
 | regress | `regress.py OUT [name ...]` | the game's `tests/regress/test_*.py`: one test per bug fixed or behaviour added |
 | sweep | `sweep.py OUT [--every N] [--level L]` | no pixel of the 3D view is left undrawn, from every place the player can stand: 20,280 views at four detail levels (`--quick`: every 12th) |

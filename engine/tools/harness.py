@@ -116,9 +116,10 @@ class Result:
         return 0
 
 
-def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, lenient=False, ok=(0,), harness=None):
+def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, lenient=False, ok=(0,), harness=None, ram=None):
     """Run a script (a string or a list of lines) and return its Result.
-    `harness`: another emulator's (see emulators()) than $EMULATOR's."""
+    `harness`: another emulator's (see emulators()) than $EMULATOR's.
+    `ram`: a seed for random memory at the start (the emulators start from zeros)."""
     harness = harness or paths.HARNESS
     rom = rom or paths.ROM
     if not elf:
@@ -132,7 +133,7 @@ def run(script, out, name='run', rom=None, elf=None, save=None, timeout=900, len
     base = os.path.join(out, name)
     with open(base + '.txt', 'w') as f:
         f.write(expand(text, elf))
-    cmd = [harness] + (['--lenient'] if lenient else []) + [rom, base + '.txt'] + ([save] if save else [])
+    cmd = [harness] + (['--lenient'] if lenient else []) + (['--ram', str(ram)] if ram else []) + [rom, base + '.txt'] + ([save] if save else [])
     with open(base + '.out', 'w') as fo, open(base + '.err', 'w') as fe:
         try:
             p = subprocess.run(cmd, stdout=fo, stderr=fe, timeout=timeout)
