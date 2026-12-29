@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Plays every chapter at random for 48,000 refreshes, with a new seed each
+# night. The seed is the run's number: soak.py OUT --seed N repeats it.
+# (GitHub stops scheduled runs after 60 days without a commit; the Actions
+# page turns them on again. "Run workflow" there starts one at any time.)
+name: nightly
+
+on:
+  schedule:
+    - cron: '37 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi libmgba-dev
+          python3 -m pip install -r requirements.txt
+
+      - name: Build the test ROM
+        run: |
+          make assets
+          make test-rom harness
+
+      - name: Play at random
+        run: python3 engine/tools/soak.py build/soak --seed ${{ github.run_number }}
+
+      - name: Keep the scripts and the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak
+          path: |
+            build/soak
+            build/dev/*.gba
+            build/dev/*.elf

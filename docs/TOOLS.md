@@ -105,6 +105,9 @@ One command is taken per logic update: leave eight frames between two. `sweep.py
 | budget | `bench.py OUT --budget` | no benchmark view costs over 1% more cycles than the game's `tests/budget.json` allows, at full detail, at half width or at the lowest detail, in either emulator |
 | stack | `stackcheck.py OUT [--min BYTES]` | at least 256 bytes of the main stack are never touched (a canary painted at boot) |
 | saves | `tests/savecheck.py OUT` | Hollowmere boots a running game from 43 save files: blank, random, cut off mid-write, checksum-valid but out of range, and a real v1.0 save |
+| soak | `soak.py OUT [--frames N] [--seed S] [--level L]` | every level played at random for 48,000 refreshes (`--quick`: 6,000) with no emulator error, the game still drawing |
+
+`.github/workflows/nightly.yml` plays the long run every night with a new seed, so that each night takes other ways through the house. The log's last line names the seed; `soak.py OUT --seed S` repeats that night exactly.
 
 The frame rate alone cannot catch a slowdown: the detail governor pays for extra work with detail, and the frames stay on time. The budget can. When a change makes the drawing cheaper, `python3 engine/tools/bench.py build/bench --record` lowers it, in the same commit as the gain. It is raised the same way, on purpose, when a better picture is worth the cycles. The counts hold for the compiler and the emulators named in the table above.
 

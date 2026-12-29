@@ -12,7 +12,7 @@ this machine) and asm (its assembly routines, in a CPU emulator).
 Steps in the emulator: selftest (the tools themselves), boot (the release
 ROM), playthrough, regress, sweep (undrawn pixels over the levels; --quick
 samples every 12th view), fps, budget (the cycles each benchmark view costs),
-stack, saves."""
+stack, saves, soak (random play in every level; --quick plays an eighth as long)."""
 import argparse
 import os
 import subprocess
@@ -66,6 +66,7 @@ def main():
         ('budget', [py, f"{T}/bench.py", f"{out}/budget", '--budget'], [has(f"{G}/budget.json")]),
         ('stack', [py, f"{T}/stackcheck.py", f"{out}/stack"], []),
         ('saves', [py, f"{G}/savecheck.py", f"{out}/saves"], [has(f"{G}/savecheck.py")]),
+        ('soak', [py, f"{T}/soak.py", f"{out}/soak"] + (['--frames', '6000'] if quick else []), [debug_commands]),
     ]
     if only is not None:
         unknown = only - {step[0] for step in steps}
