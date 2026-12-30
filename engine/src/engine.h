@@ -136,7 +136,7 @@ extern s16 g_ambientBoost;     // added to all light (lightning), 0..31
 extern s16 g_minLight;         // night-vision floor
 
 // renderer API (IWRAM)
-IWRAM_CODE void render_view(u8 *fb);
+ROM_ARM void render_view(u8 *fb);
 // The two half-width detail levels draw with code of their own, which takes turns in
 // one block of fast RAM with the room code of the other levels (gba.ld).
 // render_view() decides once per frame, in g_halfWidth, which set the frame

@@ -352,6 +352,25 @@ extern void quad_span(QuadArgs *q);
 // do not qualify (the pairs draw them then). (rasm.s)
 extern int wall_quad(u8 *fb, int col, const ColHit *h);
 
+// Where a wall runs steeply away from the viewer its foot differs by several
+// rows between the columns that share a floor sample, and the first samples
+// under it lie behind it: on the next room's floor, whose white tiles showed
+// as a dotted line along a dark corridor's skirting. For the columns in which
+// that happens the row pairs' distances (8.8, in the high halves) are cut to
+// the wall's, between the two columns that the sample's ray runs between.
+#define FLAT_CUT 4
+static struct { u32 *t; int n; u32 keep[FLAT_CUT]; } s_cut;
+__attribute__((noinline, optimize("Os"))) IWRAM_CODE static void flat_cut(u32 *t, u32 lim) {
+    int n = 0;
+    for (u32 w; n < FLAT_CUT && (w = t[n]) >> 16 > lim; n++) { s_cut.keep[n] = w; t[n] = lim << 16 | (w & 0xFFFF); }
+    s_cut.t = t; s_cut.n = n;
+}
+__attribute__((noinline, optimize("Os"))) IWRAM_CODE static void flat_uncut(void) {
+    while (s_cut.n) { s_cut.n--; s_cut.t[s_cut.n] = s_cut.keep[s_cut.n]; }
+}
+#define FLAT_AT(cone, j) ((j) < NPAIR_C ? &g_flatTbl[cone][j] : &g_flatTblF[cone][(j) - NPAIR_C])
+#define FLAT_LIM(a, b) ((u32)((a)->dist + (b)->dist - 0x800) >> 9)       // (their mean, and a hair)
+
 // ------------------------------------------------------------- the frame
 #ifdef DEV
 EWRAM_BSS u32 g_profStage[4];          // cycles: ray casting, floors + walls, occluder pass, objects
@@ -447,8 +466,11 @@ OVERLAY_A static u32 draw_room(u8 *fb) {
                 int e = js < NPAIR_C ? js : NPAIR_C;
                 u32 *t = &g_flatTbl[cone][e], keep = *t;
                 *t = 0;
+                u32 *f = FLAT_AT(cone, j), lim = FLAT_LIM(h1, h2);
+                if (*f >> 16 > lim) flat_cut(f, lim);
                 flat_column2(fb + (HORIZON + 2 * j) * 240 + col, fb + (HORIZON - 1 - 2 * j) * 240 + col,
                              &g_flatTbl[cone][j], &g_flatCtx, rdx, rdy);
+                if (s_cut.n) flat_uncut();
                 *t = keep;
                 j = e;
             }
@@ -469,12 +491,15 @@ OVERLAY_A static u32 draw_room(u8 *fb) {
             if (j < js) j = js;
             if (j < NPAIR_F) {
                 int cone = g_coneOf[pc];
+                u32 *f = FLAT_AT(cone, j), lim = FLAT_LIM(ha, hb);
+                if (*f >> 16 > lim) flat_cut(f, lim);
                 if (j < NPAIR_C) {
                     flat_column(fb + (HORIZON + 2 * j) * 240 + pc, fb + (HORIZON - 1 - 2 * j) * 240 + pc,
                                 &g_flatTbl[cone][j], &g_flatCtx, rdx, rdy);
                     j = NPAIR_C;
                 }
                 flat_floor(fb + (HORIZON + 2 * j) * 240 + pc, &g_flatTblF[cone][j - NPAIR_C], &g_flatCtx, rdx, rdy);
+                if (s_cut.n) flat_uncut();
             }
         }
         // walls and lintels (skipping rows big furniture faces will hide)
@@ -566,11 +591,14 @@ OVERLAY_B static u32 draw_room_half(u8 *fb) {
         if (j < NPAIR_F) {
             s32 cx = (g_camX[col + 1] + g_camX[col + 2]) >> 1;
             s32 rdx = k.dirX + ((k.plX * cx) >> 14), rdy = k.dirY + ((k.plY * cx) >> 14);
+            u32 *f = FLAT_AT(cone, j), lim = FLAT_LIM(a, b);
+            if (*f >> 16 > lim) flat_cut(f, lim);
             if (j < NPAIR_C) {
                 flat_column2(fb + (HORIZON + 2 * j) * 240 + col, fb + (HORIZON - 1 - 2 * j) * 240 + col, &g_flatTbl[cone][j], &g_flatCtx, rdx, rdy);
                 j = NPAIR_C;
             }
             flat_floor2(fb + (HORIZON + 2 * j) * 240 + col, &g_flatTblF[cone][j - NPAIR_C], &g_flatCtx, rdx, rdy);
+            if (s_cut.n) flat_uncut();
         }
         wall_half(fb, col, a);
         wall_half(fb, col + 2, b);
@@ -585,7 +613,7 @@ OVERLAY_B static u32 draw_room_half(u8 *fb) {
 #endif
 }
 
-IWRAM_CODE void render_view(u8 *fb) {
+ROM_ARM void render_view(u8 *fb) {
 #ifdef PIXCNT
     { volatile u32 *pc = (volatile u32 *)0x02037000; for (int i = 0; i < 20; i++) pc[i] = 0; }
     for (int i = 0; i < 4; i++) g_castStat[i] = 0;

@@ -151,9 +151,6 @@ extern PV g_polyPV[8];
 #define PT_RUNS 16320
 extern void vface_cut(VFace *s, int per);
 
-// (What is seldom needed is ARM code as well, but in the cartridge.)
-#define ROM_ARM __attribute__((section(".romcode"), long_call, target("arm"), noinline, optimize("Os")))
-
 // An upright face that reaches behind the near plane, its end there cut off
 // and projected: x x, w w, top top, bottom bottom, u u of its two ends.
 EWRAM_BSS static s32 s_vclip[10];

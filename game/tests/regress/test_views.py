@@ -367,6 +367,22 @@ def test_no_gaps_between_faces(t):
         gaps = [(x, y) for x, y in box if not there(x, y) and there(x - 1, y) and there(x + 1, y) and there(x, y - 1) and there(x, y + 1)]
         t.check(len(gaps) <= 1, f"{name}: {len(gaps)} pixels of the room show through the armchair, the first at {gaps[:3]}")
 
+
+def test_floor_ends_at_the_wall(t):
+    """Along a wall that runs steeply away, the first floor sample under its
+    foot lay behind it. The kitchen's white tiles showed as a dotted line
+    along the skirting of the ground floor's dark corridor."""
+    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.dismiss() + hm.HUD_OFF + ["poke32 {g_noObjects} 1"]
+    L += hm.teleport(4.7, 4.5, 0) + hm.dismiss() + ["poke32 {g_dbgFreeze} 4000", "run 24"]
+    for name, detail in (('full', harness.FULL_DETAIL), ('half', harness.HALF_DETAIL)):
+        L += detail + ["run 24", f"shot {{out}}/{name}.ppm"]
+    t.run(L)
+    for name in ('full', 'half'):
+        a = t.image(f"{name}.ppm").load()
+        tiles = [(x, y) for y in range(85, 125) for x in range(92, 112) if a[x, y][2] > max(60, a[x, y][0] + 8)]
+        t.check(not tiles, f"{name}: {len(tiles)} pixels of the kitchen's floor in the corridor, the first at {tiles[:3]}")
+
+
 def test_cellar_lintel_clipping(t):
     """A lintel above the view must not let polygon spans write into palette RAM."""
     from pathlib import Path

@@ -16,9 +16,12 @@ typedef volatile s16 vs16; typedef volatile s32 vs32;
 #define IWRAM_CODE __attribute__((section(".iwram"), long_call, target("arm"), noinline))
 // cold code in IWRAM as Thumb (half the size)
 #define IWRAM_THUMB __attribute__((section(".iwram"), long_call, target("thumb"), noinline))
+// what is seldom needed, or once a frame: ARM code as well, but in the cartridge
+#define ROM_ARM __attribute__((section(".romcode"), long_call, target("arm"), noinline, optimize("Os")))
 #else       // engine/tools/hostcheck.py compiles the headers' pure functions for the build machine
 #define IWRAM_CODE
 #define IWRAM_THUMB
+#define ROM_ARM
 #endif
 #define IWRAM_DATA __attribute__((section(".data.iwram")))
 #define EWRAM_DATA __attribute__((section(".ewram")))
