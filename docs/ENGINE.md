@@ -63,15 +63,16 @@ Furniture, door leaves and props are **textured polygon meshes** (up to 128 vert
 
 A model over 128 vertices or 64 faces would draw nothing, so the asset build refuses it. Edge slopes are computed with a 2^44 reciprocal (`edge_rcp`) so that an edge clipped at the near plane lands within one row; the camera's angle and each column's ray share one 4,096-step table, which keeps prop edges within a quarter column of the walls they stand against.
 
-Three fill paths share the wall fillers' column-pair machinery:
+Four fill paths share the wall fillers' column-pair machinery:
 
 | Face | How it is drawn |
 |---|---|
 | wall-like (two vertical edges: box sides, legs, panels) | a trapezoid with depth, 1/z and u/z stepped across columns, each column a perspective-correct texture run — exactly like a wall |
+| wall-like with holes (`cut`: bars, spindles, a carved chair back) | the same trapezoid, but of each column only the runs of texels that are there (`vface_cut`). The asset build lists them for every column of every size behind the texture, so nothing is tested texel by texel and the gaps cost nothing |
 | any other convex polygon | upper and lower outlines walked into per-column edge buffers, then each column interpolated; perspective-correct edges when the depth range is large |
 | wide faces clear of the walls | rows, with exact u,v along each row |
 
-Far wall-like faces, and all of them at the half-width levels, are drawn a pair of columns at a time: one depth, one texture column and one light for both, outlines included (`vface_half`). Where a wall hides one column of a pair, the other is drawn alone. The occluder pass promises only the rows that such a pair covers for certain.
+Far wall-like faces, and all of them at the half-width levels, are drawn a pair of columns at a time: one depth, one texture column and one light for both, outlines included (`vface_half`). Where a wall hides one column of a pair, the other is drawn alone. The occluder pass promises only the rows that such a pair covers for certain. A face with holes promises nothing itself; where it has a solid middle, the art tools give it a second face that is never drawn and stands for that middle in the pass.
 
 Every column is tested against the wall depth and the lintel clip rows, so furniture disappears correctly behind door frames and through arches. Faces that span a wall in depth (a staircase seen end-on) are culled column by column.
 

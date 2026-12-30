@@ -738,6 +738,153 @@ vface_pair:
     ldmfd   sp!, {r4-r11, lr}
     bx      lr
 
+@ ---------------------------------------------------------------------------
+@ void vface_cut(VFace *s, int per)   a face with holes: only the runs of texels
+@   that are there (objects.iwram.c). Two columns that fall in one texel column
+@   (per 2: always) are filled together, one sample a halfword.
+@ ---------------------------------------------------------------------------
+    .equ CF_PER, 68
+    .global vface_cut
+    .type vface_cut, %function
+vface_cut:
+    stmfd   sp!, {r4-r11, lr}
+    sub     sp, sp, #72             @ ColPair (60), its texel columns, per
+    str     r1, [sp, #CF_PER]
+    mov     r11, r0
+    ldr     r4, [r11, #VF_C0]
+    add     r0, r11, #12
+    ldmia   r0, {r5-r8}             @ yt yb w uw at the even column (or the pair)
+    bic     r0, r4, #1
+    cmp     r1, #2
+    moveq   r4, r0
+    beq     1f
+    cmp     r4, r0
+    blne    .Lvstep                 @ starts at the odd one
+1:  mov     r10, #0
+    bl      .Lvc                    @ column r4: rows, texel column, tp, step, light
+    mov     r9, #0                  @ r9: draw the next column with it
+    tst     r4, #1
+    bne     3f
+    ldr     r12, =rcp_tab
+    RCP     r0, r7, r1, r12
+    ldr     r1, =g_zbuf
+    add     r1, r1, r4, lsl #2
+    ldr     r1, [r1, #4]
+    cmp     r0, r1
+    bge     3f                      @ behind the wall there
+    ldr     r1, [sp, #CF_PER]
+    cmp     r1, #2
+    beq     2f
+    ldr     r1, [r11, #VF_C1]
+    cmp     r4, r1
+    bge     3f
+    ldr     r2, [r11, #36]
+    add     r2, r2, r7
+    RCP     r0, r2, r1, r12
+    ldr     r3, [r11, #40]
+    add     r3, r3, r8
+    smull   r1, r2, r3, r0
+    ldr     r3, [r11, #VF_MASK]
+    and     r2, r2, r3
+    ldr     r1, [sp, #60]
+    cmp     r1, r2
+    bne     3f
+2:  mov     r9, #1
+3:  ldr     r1, [sp, #4]            @ y0
+    ldr     r2, [sp, #12]           @ y1
+    cmp     r1, r2
+    bge     8f
+    stmfd   sp!, {r4-r8, r10, r11}
+    ldr     r12, [r11]
+    add     r12, r12, r4            @ fb + column
+    ldr     r10, [sp, #28 + 60]
+    ldr     r0, [r11, #VF_PTEX]
+    add     r10, r0, r10, lsl #1
+    ldrh    r0, [r10]
+    add     r10, r10, r0            @ the column's runs
+    ldr     r5, [sp, #28 + 36]      @ tp at row y0
+    ldr     r6, [sp, #28 + 44]      @ step
+    mov     r7, r1                  @ y0
+    sub     r8, r2, r1              @ rows
+    rsb     r1, r1, r1, lsl #4
+    add     r4, r12, r1, lsl #4     @ first pixel
+    cmp     r6, #0x10
+    movlt   r6, #0x10
+4:  ldrb    r7, [r10], #1           @ the run r7..r11
+    cmp     r7, #0xFF
+    beq     7f
+    ldrb    r11, [r10], #1
+    rsbs    r11, r5, r11, lsl #16   @ texels to its end
+    ble     4b
+    rsbs    r7, r5, r7, lsl #16     @ texels to its start (rows before it: none if that is above)
+    bgt     45f
+    sub     r0, r8, #1
+    mul     r1, r0, r6              @ it is there from the first row: to the last as well?
+    cmp     r1, r11
+    mov     r7, #0
+    movlt   r2, #0
+    movlt   r3, #0
+    movlt   r12, r8
+    blt     67f                     @ (most columns of most faces: nothing to work out)
+45: ldr     r12, =rcp_tab
+    RCP     r0, r6, r1, r12         @ rows a texel
+    umull   r1, r2, r7, r0          @ r2 = rows to the start, about
+    mul     r3, r2, r6
+5:  cmp     r3, r7
+    addlt   r2, r2, #1
+    addlt   r3, r3, r6
+    blt     5b
+    umull   r1, r12, r11, r0        @ r12 = rows to the end, about
+    add     r12, r12, #1
+    cmp     r12, r8
+    movgt   r12, r8
+    sub     r0, r12, #1
+    mul     r1, r0, r6              @ texels at the last row
+6:  cmp     r1, r11
+    subge   r12, r12, #1
+    subge   r1, r1, r6
+    bge     6b
+67: subs    r12, r12, r2            @ rows to draw
+    ble     4b
+    add     r3, r3, r5              @ tp there
+    rsb     r2, r2, r2, lsl #4
+    add     r0, r4, r2, lsl #4
+    cmp     r9, #0
+    beq     65f
+    stmfd   sp!, {r6, r12}          @ wall_column(p, texcol, cm, tp, step, n)
+    ldr     r1, [sp, #8 + 28 + 20]
+    ldr     r2, [sp, #8 + 28 + 28]
+    ldr     r12, =g_vhalf
+    ldr     r12, [r12]
+    cmp     r12, #0
+    adr     lr, 66f
+    beq     wall_column
+    b       wall_column2            @ the lowest detail: a sample for two rows as well
+66: add     sp, sp, #8
+    b       4b
+65: stmfd   sp!, {r3, r6}           @ col_one(p, n, texcol, cm, tp, step)
+    mov     r1, r12
+    ldr     r2, [sp, #8 + 28 + 20]
+    ldr     r3, [sp, #8 + 28 + 28]
+    bl      col_one
+    add     sp, sp, #8
+    b       4b
+7:  ldmfd   sp!, {r4-r8, r10, r11}
+8:  bl      .Lvstep
+    ldr     r0, [sp, #CF_PER]
+    add     r4, r4, r0
+    cmp     r9, r0                  @ (drawn together, one step each: the second)
+    bne     9f
+    bl      .Lvstep
+    add     r4, r4, #1
+9:  ldr     r0, [r11, #VF_C1]
+    cmp     r4, r0
+    ble     1b
+    add     sp, sp, #72
+    ldmfd   sp!, {r4-r11, lr}
+    bx      lr
+    .pool
+
 .Lvstep:                            @ interpolants to the next column (or pair)
     add     r0, r11, #28
     ldmia   r0, {r0-r3}

@@ -13,7 +13,8 @@
 //  - wall-like faces (box sides, legs, panels: two vertical edges) are drawn
 //    as trapezoids exactly like the world's walls: depth, 1/z and u/z step
 //    linearly across the columns and each column is a perspective-correct
-//    vertical texture run;
+//    vertical texture run. One with holes in its texture (bars, spindles, a
+//    carved chair back) goes the sprites' way instead (vface_cut);
 //  - every other face is a convex polygon whose upper and lower outlines are
 //    first walked into per-column edge buffers (y and packed u,v), then each
 //    column interpolates between them. Faces with a large depth range get
@@ -56,7 +57,7 @@ EWRAM_BSS static CV s_cin[4], s_cout[8];
 typedef struct { s16 yA[VIEW_W], yB[VIEW_W]; u32 uvA[VIEW_W], uvB[VIEW_W]; } Outline;
 extern Outline g_ol;          // VRAM, see gba.ld
 
-extern void col_mask(u8 *p, int n, const u8 *pix, const u8 *cm, u32 tp, u32 step);
+extern void col_mask(u8 *p, int n, const u8 *pix, const u8 *cm, u32 tp, u32 step);       // sprites (propasm.s)
 extern void col_mask2(u8 *p, int n, const u8 *pix, const u8 *cm, u32 tp, u32 step);
 // column-pair drivers (propasm.s)
 typedef struct {
@@ -141,6 +142,15 @@ static inline int pmip_of(u32 d) {
 IWRAM_CODE static void row_face(u8 *fb, const PV *p, int n, const u8 *tex, const u8 *cm, int persp, int half);
 extern PV g_polyPV[8];
 
+// An upright face with holes (the bars of a bed, spindles, a chair's carved
+// back). Its texture blob ends with a list for every column of every level:
+// the runs of texels that are there, (first row, row after the last)...,
+// 0xFF. ptex then points at the level's entries, one u16 a column: the way
+// from the entry itself to its list. per: 1 the interpolants of vface_pair,
+// 2 those of vface_half.
+#define PT_RUNS 16320
+extern void vface_cut(VFace *s, int per);
+
 // v0 bottom-left, v1 bottom-right, v2 top-right, v3 top-left (seen from the front)
 __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const MFace *fc, const u8 *tex, int fl, int shade) {
     int ia = fc->v[0], ib = fc->v[1], ita = fc->v[3], itb = fc->v[2];
@@ -201,7 +211,7 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     VFace vf;
     vf.fb = fb; vf.c0 = c0; vf.c1 = c1;
     vf.tex = tex + kPtCM[m];
-    vf.ptex = tex + kPtP0[m];
+    vf.ptex = fc->cut ? tex + PT_RUNS + (256 - (256 >> m)) : tex + kPtP0[m];        // (level m's lists follow 2 x (64 + 32 + ...) entries)
     vf.mask = (64 >> m) - 1; vf.cshift = 6 - m; vf.psz = 4096 >> (2 * m);
     vf.vt = ((s32)fc->uv[7] << 16) >> m;
     vf.kstep = kst0 >> m;
@@ -234,7 +244,7 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     // a wide, low face in front of every wall and lintel in its columns, its
     // texels no smaller than half a pixel: rows (fewer, and exact along them)
 #ifndef NOVROWS
-    if (noz && noclip && dens < 0x20000) {
+    if (noz && noclip && dens < 0x20000 && !fc->cut) {
 #else
     if (0) {
 #endif
@@ -263,12 +273,14 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
         // far, or a half-width view: one sample per column pair, at the pair's centre
         vf.yt = yt + (dyt >> 1); vf.yb = yb + (dyb >> 1); vf.w = w + (dw >> 1); vf.uw = uw + (duw >> 1);
         vf.dyt = dyt * 2; vf.dyb = dyb * 2; vf.dw = dw * 2; vf.duw = duw * 2;
-        if (!NOFILL) vface_half(&vf);
+        if (fc->cut) vface_cut(&vf, 2);
+        else if (!NOFILL) vface_half(&vf);
         return;
     }
     vf.yt = yt; vf.yb = yb; vf.w = w; vf.uw = uw;
     vf.dyt = dyt; vf.dyb = dyb; vf.dw = dw; vf.duw = duw;
-    if (!NOFILL) vface_pair(&vf);
+    if (fc->cut) vface_cut(&vf, 1);
+    else if (!NOFILL) vface_pair(&vf);
 }
 
 // ------------------------------------------------------- general polygons
@@ -346,8 +358,10 @@ extern PV g_polyPV[8];        // VRAM scratch (see gba.ld): keeps the stack shal
 // of the two. In those columns the polygon's own depth decides: 1/z runs
 // linearly along both outline chains, and the column goes when even the
 // nearer of its two ends is behind the wall.
+// (This and near_clip are seldom needed: ARM code, but in the cartridge.)
+#define ROM_ARM __attribute__((section(".romcode"), long_call, target("arm"), noinline, optimize("Os")))
 typedef struct { const PV *p; const u8 *list; int k, n, end; s32 w, d; } WChain;
-__attribute__((noinline, optimize("Os"))) IWRAM_CODE static void wchain_next(WChain *ch, int c) {
+ROM_ARM static void wchain_next(WChain *ch, int c) {
     while (c > ch->end && ch->k < ch->n - 1) {       // the edge over column c: 1/z at its centre, and per column
         const PV *a = &ch->p[ch->list[ch->k]], *b = &ch->p[ch->list[ch->k + 1]];
         ch->d = MULR28(b->w - a->w, edge_rcp(b->x - a->x, 0));
@@ -356,11 +370,12 @@ __attribute__((noinline, optimize("Os"))) IWRAM_CODE static void wchain_next(WCh
         ch->k++;
     }
 }
-__attribute__((optimize("O2"))) IWRAM_CODE static void poly_wall_cull(WChain *A, WChain *B, int c0, int c1, u32 fnear, u32 ffar) {
+__attribute__((noinline, optimize("Os"))) IWRAM_CODE static void poly_wall_cull(WChain *A, WChain *B, int c0, int c1, u32 fnear, u32 ffar) {
     s32 wa = 0, da = 0, wb = 0, db = 0;
     int ea = c0 - 1, eb = c0 - 1;
     A->end = B->end = ea;
     const s32 *zb = g_zbuf;
+    while ((u32)zb[c1] <= fnear || (u32)zb[c1] >= ffar) c1--;      // (c0 is such a column)
     for (int c = c0; c <= c1; c++, wa += da, wb += db) {
         if (c > ea) { wchain_next(A, c); wa = A->w; da = A->d; ea = A->end; }
         if (c > eb) { wchain_next(B, c); wb = B->w; db = B->d; eb = B->end; }
@@ -371,6 +386,42 @@ __attribute__((optimize("O2"))) IWRAM_CODE static void poly_wall_cull(WChain *A,
         if (wn > 0 && (u32)(((u64)(u32)wn * (z + (z >> 8))) >> 32) == 0) g_ol.yB[c] = g_ol.yA[c];
     }
 }
+
+// A polygon that reaches behind the near plane: cut there, then projected.
+// Returns how many corners are left (under 3: nothing).
+ROM_ARM static int near_clip(PV *p, const MFace *fc, int nvx) {
+    CV *in = s_cin, *out = s_cout;
+    for (int k = 0; k < nvx; k++) {
+        int vi = fc->v[k];
+        in[k].f = s_vf[vi]; in[k].r = s_vr[vi]; in[k].z = s_vz[vi];
+        in[k].u = fc->uv[2 * k] << 16; in[k].v = fc->uv[2 * k + 1] << 16;
+    }
+    int no = 0;
+    for (int k = 0; k < nvx; k++) {
+        const CV *a = &in[k], *b = &in[k + 1 == nvx ? 0 : k + 1];
+        int ina = a->f >= NEAR, inb = b->f >= NEAR;
+        if (ina) out[no++] = *a;
+        if (ina != inb) {
+            s32 t = ina ? frac16((u32)(a->f - NEAR), (u32)(a->f - b->f)) : frac16((u32)(NEAR - a->f), (u32)(b->f - a->f));
+            CV *o = &out[no++];
+            o->f = NEAR;
+            o->r = a->r + mul16(b->r - a->r, t);
+            o->z = a->z + mul16(b->z - a->z, t);
+            o->u = a->u + mul16(b->u - a->u, t);
+            o->v = a->v + mul16(b->v - a->v, t);
+        }
+    }
+    for (int k = 0; k < no; k++) {
+        s32 w = (s32)rcp16((u32)out[k].f);
+        PV *q = &p[k];
+        q->w = w;
+        q->x = (VIEW_CX << 16) + mul16(out[k].r, w) * COLK;
+        q->y = (HORIZON << 16) - mul16(out[k].z, w) * FOCAL;
+        q->u = out[k].u; q->v = out[k].v;
+    }
+    return no;
+}
+
 __attribute__((optimize("Os"))) IWRAM_CODE static void poly_face(u8 *fb, const MFace *fc, int nvx, const u8 *tex, int fl, int shade) {
     PV *p = g_polyPV;
     int n = 0, needClip = 0;
@@ -383,36 +434,8 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void poly_face(u8 *fb, const M
             q->u = fc->uv[2 * k] << 16; q->v = fc->uv[2 * k + 1] << 16;
         }
     } else {
-        CV *in = s_cin, *out = s_cout;
-        for (int k = 0; k < nvx; k++) {
-            int vi = fc->v[k];
-            in[k].f = s_vf[vi]; in[k].r = s_vr[vi]; in[k].z = s_vz[vi];
-            in[k].u = fc->uv[2 * k] << 16; in[k].v = fc->uv[2 * k + 1] << 16;
-        }
-        int no = 0;
-        for (int k = 0; k < nvx; k++) {
-            const CV *a = &in[k], *b = &in[k + 1 == nvx ? 0 : k + 1];
-            int ina = a->f >= NEAR, inb = b->f >= NEAR;
-            if (ina) out[no++] = *a;
-            if (ina != inb) {
-                s32 t = ina ? frac16((u32)(a->f - NEAR), (u32)(a->f - b->f)) : frac16((u32)(NEAR - a->f), (u32)(b->f - a->f));
-                CV *o = &out[no++];
-                o->f = NEAR;
-                o->r = a->r + mul16(b->r - a->r, t);
-                o->z = a->z + mul16(b->z - a->z, t);
-                o->u = a->u + mul16(b->u - a->u, t);
-                o->v = a->v + mul16(b->v - a->v, t);
-            }
-        }
-        if (no < 3) return;
-        for (int k = 0; k < no; k++) {
-            s32 w = (s32)rcp16((u32)out[k].f);
-            PV *q = &p[n++];
-            q->w = w;
-            q->x = (VIEW_CX << 16) + mul16(out[k].r, w) * COLK;
-            q->y = (HORIZON << 16) - mul16(out[k].z, w) * FOCAL;
-            q->u = out[k].u; q->v = out[k].v;
-        }
+        n = near_clip(p, fc, nvx);
+        if (n < 3) return;
     }
     int iL = 0, iR = 0;
     s32 wmin = p[0].w, wmax = p[0].w, ymin = p[0].y, ymax = p[0].y;
@@ -465,7 +488,7 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void poly_face(u8 *fb, const M
         s32 z = g_zbuf[c];
         if (z > (s32)fnear && z < (s32)ffar - 0x1800) {
             WChain A = { p, la, 0, na, 0, 0, 0 }, B = { p, lb, 0, nb, 0, 0, 0 };
-            poly_wall_cull(&A, &B, c0, c1, fnear, ffar);
+            poly_wall_cull(&A, &B, c, c1, fnear, ffar);
             break;
         }
     }
@@ -533,6 +556,7 @@ IWRAM_CODE void draw_prop(u8 *fb, const PropInst *pi, s32 f0, s32 r0) {
         int i = ord[k];
         const MFace *fc = &mf[i];
         if (fc->lod < lodd && fc->lod != 255) continue;      // (255: always drawn)
+        if (fc->cut == 2) continue;                          // (for the occluder pass only)
         s32 dot = fc->n[0] * cmx + fc->n[1] * cmy + fc->n[2] * cmz - fc->d;
         if (dot <= 0 && !(fc->flags & FF_2SIDED)) continue;
         s_faceOrder[ncand++] = i;

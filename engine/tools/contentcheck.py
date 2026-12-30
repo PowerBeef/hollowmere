@@ -88,10 +88,10 @@ def quad(i0=0, size=64):
     return dict(v=[i0, i0 + 1, i0 + 2, i0 + 3], uv=[(0, 0), (size % 256, 0), (size % 256, 64), (0, 64)], tex=0, n=(0, -64, 0), flags=1)
 
 
-def model(nverts=4, nfaces=1, length=64, rows=64):
+def model(nverts=4, nfaces=1, length=64, rows=64, **face):
     verts = [(0, 0, 0), (length, 0, 0), (length, 0, 64), (0, 0, 64)] + [(i, 1, 0) for i in range(nverts - 4)]
     faces = [quad() for _ in range(nfaces)]
-    faces[0]['uv'] = [(0, 0), (64, 0), (64, rows), (0, rows)]
+    faces[0].update(uv=[(0, 0), (64, 0), (64, rows), (0, rows)], **face)
     build_assets.check_model('testmodel', Mesh(verts, faces), {}, {})
 
 
@@ -99,8 +99,8 @@ def tex(h, w):
     return np.zeros((h, w, 3))
 
 
-def textures(flat=(64, 64), wall=(128, 64), prop=(64, 64)):
-    build_assets.check_textures({'w': tex(*wall)}, {'f': tex(*flat)}, {'p': tex(*prop)})
+def textures(flat=(64, 64), wall=(128, 64), prop=(64, 64), channels=3):
+    build_assets.check_textures({'w': tex(*wall)}, {'f': tex(*flat)}, {'p': np.zeros((*prop, channels))})
 
 
 def doors_map(n_cols):
@@ -141,9 +141,11 @@ CASES = [
     ("the 64th script flag", lambda: script([('flag', f"f{i}") for i in range(64)]), "the scripts of all levels share 63"),
     ("a face 2.5 tiles long", lambda: model(length=640), "2.50 tiles long: the most is 2.4"),
     ("an upright face two textures tall", lambda: model(rows=128), "cannot repeat its texture downwards"),
+    ("a table top with holes", lambda: model(cut=1, flags=0), "so it must be upright"),
     ("a wall standing free", lambda: parse(MAP=plan(3, 3, inner_row=stub_row)), "stands free at both ends"),
     ("a floor texture of 32 by 32", lambda: textures(flat=(32, 32)), "must be 64 wide and 64 tall"),
     ("a wall texture of 64 by 64", lambda: textures(wall=(64, 64)), "must be 64 wide and 128 tall"),
+    ("a prop texture of two channels", lambda: textures(channels=2), "must be 64 wide and 64 tall"),
     ("no MATERIALS", lambda: parse(MATERIALS=[]), "MATERIALS has 0 entries"),
     ("five MATERIALS", lambda: parse(MATERIALS=[('f', 'c')] * 5), "MATERIALS has 5 entries"),
     ("a room using material 3 of 1", lambda: parse(ROOMS={'a': dict(wall='plaster', mat=3, name='Room')}), "mat= of room 'a'"),
@@ -177,6 +179,8 @@ ACCEPTED = [
     ("a model of 128 vertices and 64 faces", lambda: model(nverts=128, nfaces=64)),
     ("a face 2.4 tiles long", lambda: model(length=614)),
     ("112 things", lambda: parse(THINGS=[dict(type='key', x=1.5, y=1.5)] * 112)),
+    ("an upright face with holes", lambda: model(cut=1)),
+    ("a prop texture that says where its holes are", lambda: textures(channels=4)),
     ("160 props", lambda: parse(PROPS=[dict(model='chair', x=1.5, y=1.5)] * 160)),
     ("a wall joined at one end", lambda: parse(MAP=plan(3, 3, inner_row=joined_row))),
     ("63 script flags", lambda: script([('flag', f"f{i}") for i in range(63)])),

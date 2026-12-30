@@ -186,7 +186,8 @@ def check_textures(wall_imgs, flat_imgs, ptex_imgs):
                                  ('floor or ceiling', flat_imgs, (limits.FLAT_TEX_SIZE, limits.FLAT_TEX_SIZE)),
                                  ('prop', ptex_imgs, (limits.PROP_TEX_SIZE, limits.PROP_TEX_SIZE))):
         for n, im in imgs.items():
-            check(np.ndim(im) == 3 and np.shape(im)[2] == 3 and tuple(np.shape(im)[:2]) == (h_, w_), f"texture '{n}'",
+            # (a prop's may have a fourth channel: where there is something to see)
+            check(np.ndim(im) == 3 and np.shape(im)[2] in ((3, 4) if kind == 'prop' else (3,)) and tuple(np.shape(im)[:2]) == (h_, w_), f"texture '{n}'",
                   f"a {kind} texture must be {w_} wide and {h_} tall; this one is {' by '.join(str(v) for v in np.shape(im)[1::-1])}")
 
 
@@ -220,6 +221,8 @@ def check_model(n, m, ptex_ids, models):
         check(isinstance(f['tex'], (int, np.integer)) and 0 <= f['tex'] <= 255 or f['tex'] in ptex_ids, fa, f"there is no prop texture {f['tex']!r}")
         check(all(abs(c) <= 127 for c in f['n']), fa, f"its normal {tuple(f['n'])} does not fit (length 64)")
         in_range(int(f['flags']), 0, 255, fa, "flags")
+        check(f.get('cut', 0) in (0, 1, 2), fa, f"cut is {f.get('cut')!r}: True for a face with holes, 2 for the solid middle of one")
+        check(not f.get('cut') or f['flags'] & 1, fa, "it has holes (cut), so it must be upright: a wall or a vquad")
         # (an upright face is drawn a texture column at a time, top to bottom: the column cannot start again half way down)
         check(not f['flags'] & 1 or all(0 <= v_ <= limits.PROP_TEX_SIZE for _, v_ in f['uv']), fa,
               f"an upright face with texture rows {sorted({v_ for _, v_ in f['uv']})}: it cannot repeat its texture downwards. Keep them "
@@ -308,11 +311,15 @@ def main():
     if art:
         src_w += src('patina.py')
         src_w.append(art.fingerprint())
+    if hasattr(walltex, 'fingerprint'):
+        src_w.append(walltex.fingerprint())
     wall_imgs = cached(('wtex', wall_names, src_w), lambda: {n: walltex.TEXTURES[n]() for n in wall_names})
     flat_imgs = cached(('ftex', flat_names, src_w), lambda: {n: textures.TEXTURES[n]() for n in flat_names})
-    ptex_imgs = cached(('ptex', ptex_names, src_w), lambda: {n: proptex.TEXTURES[n]() for n in ptex_names})
+    src_p = src_w + [m.fingerprint() for m in (proptex,) if hasattr(m, 'fingerprint')]     # (pictures a content module reads from files)
+    ptex_imgs = cached(('ptex', ptex_names, src_p), lambda: {n: proptex.TEXTURES[n]() for n in ptex_names})
     import props
-    spr_src = [open(paths.source(f)).read() for f in ('props.py', 'spritekit.py', 'noise.py')]
+    spr_src = [open(paths.source(f)).read() for f in ('props.py', 'spritekit.py', 'noise.py')] + \
+              [m.fingerprint() for m in (props,) if hasattr(m, 'fingerprint')]
     sister = load_sister(os.path.join(paths.ASSETS, ENEMY_SHEETS['file'])) if ENEMY_SHEETS else {}
 
     if ENEMY_SHEETS and ENEMY_SHEETS.get('intermediate'):
@@ -344,8 +351,11 @@ def main():
           (0.85, 0.12, 0.10), (0.93, 0.88, 0.74), (0.55, 0.47, 0.35), (0.08, 0.06, 0.05)]
     # the palette sees each wall texture's top half only (composites repeat it)
     base_walls = [n for n in wall_names if ':' not in n]
+    def opaque(im):
+        """A prop texture's colours, without what its holes hide and what shines by itself."""
+        return im if im.shape[2] == 3 else np.ascontiguousarray(im[(im[..., 3] > 0.5) & ~((im[..., 3] > 0.6) & (im[..., 3] < 0.95))][:, None, :3])
     imgs = [wall_imgs[n] for n in base_walls] + [flat_imgs[n] for n in flat_names] + \
-           [ptex_imgs[n] for n in ptex_names] + sprite_imgs
+           [opaque(ptex_imgs[n]) for n in ptex_names] + sprite_imgs
     pal = cached(('pal', [hashlib.sha1(i.tobytes()).hexdigest() for i in imgs], emissive, ui,
                   open(paths.source('palette.py')).read()),
                  lambda: P.build_palette(imgs, emissive, ui))
@@ -435,13 +445,36 @@ def main():
     def prop_blob(img, name):
         # 64x64 and mips 32, 16, 8 (column-major), then each level as column
         # pairs like the walls' (P0: 2k|2k+1, P1: 2k+1|2k+2)
+        holes = lit = None
+        if img.shape[2] == 4:
+            holes = [img[..., 3] <= 0.5]
+            lit = [(img[..., 3] > 0.6) & (img[..., 3] < 0.95)]          # (0.8: a light of its own)
+            # colours count by how much of them is there; where nothing is,
+            # what the picture has under its holes (nobody sees it, but for a
+            # solid face beside them whose edge a smaller size runs together)
+            there = np.maximum(~holes[0] * 1.0, 1e-4)[..., None]
+            img = np.concatenate([img[..., :3] * there, there], 2)
         mips = [img]
         for _ in range(3):
             a = mips[-1]
             mips.append(0.25 * (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]))
+        if holes:
+            # as much of a smaller level is there as of the full one, or thin
+            # bars would grow together or vanish with distance
+            share = (~holes[0]).mean()
+            for m in mips[1:]:
+                a = m[..., 3]
+                k = max(1, int(round(share * a.size)))
+                holes.append(a < max(np.sort(a, axis=None)[-k], 0.2))
+            mips = [m[..., :3] / m[..., 3:] for m in mips]
+            for _ in range(3):
+                a = lit[-1] * 1.0
+                lit.append(a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2] >= 2)
         qs = [quant(np.ascontiguousarray(m)) for m in mips]
         if art:
             qs = [art.accents(name, m, q) for m,q in zip(mips,qs)]
+            if lit and lit[0].any():
+                qs = [art.glow(m, q, w) for m, q, w in zip(mips, qs, lit)]
         parts = [q.T.copy().tobytes() for q in qs]
         for q in qs:
             p0 = np.stack([q[:, 0::2], q[:, 1::2]], axis=2)
@@ -451,6 +484,22 @@ def main():
             parts.append(np.transpose(p1, (1, 0, 2)).copy().tobytes())
         b = b''.join(parts)
         check(len(b) == 16320, 'prop texture', f"packed to {len(b)} bytes instead of 16320")
+        if holes:
+            # for each column of each level, where there is something: (first
+            # row, row after the last)... and 255; before them, for each
+            # column, the way from its entry to its list (vface_cut)
+            lists = []
+            for h in holes:
+                for x in range(h.shape[1]):
+                    c = np.concatenate([[0], ~h[:, x], [0]]).astype(int)
+                    e = np.nonzero(np.diff(c))[0]
+                    lists.append(bytes(int(v) for v in e) + b'\xff')
+            ways, body = b'', b''
+            for i, l in enumerate(lists):
+                ways += (2 * (len(lists) - i) + len(body)).to_bytes(2, 'little')
+                body += l
+            b += ways + body
+            b += bytes(-len(b) % 4)
         return b
     for i, n in enumerate(ptex_names):
         ptex_ids[n] = i
@@ -477,7 +526,9 @@ def main():
         def is_occ(f):
             # big opaque wall-like faces (sloped top or bottom edges too):
             # the walls behind them are not drawn where they will paint over
-            if not (f['flags'] & 1) or not m.solid_faces or len(f['v']) != 4 or f['flags'] & 2:
+            if f.get('cut') == 2:
+                return True         # (the solid middle of a face with holes: not drawn, it only stands in for that)
+            if not (f['flags'] & 1) or not m.solid_faces or len(f['v']) != 4 or f['flags'] & 2 or f.get('cut'):
                 return False
             FP = [m.verts[i] for i in f['v']]
             wdt = math.hypot(FP[1][0] - FP[0][0], FP[1][1] - FP[0][1]) / 256
@@ -547,12 +598,17 @@ def main():
                 lod = 255           # FF_THIN: posts and poles never drop out
             if 'lod' in f:
                 lod = min(255, int(f['lod'] * 8))   # an explicit distance (tiles)
-            fs.append("{{%s},%d,%d,{%d,%d,%d},%d,{%s},%d,%d,%d}" % (','.join(map(str, v)), t, flags,
-                      nx, ny, nz, lod, ','.join(map(str, uv)), d, int(round(cx)), int(round(cy))))
+            cut = int(f.get('cut', 0))
+            check(not cut or flags & 1, f"model '{n}'", "a face with holes (cut) is not a plain upright quad")
+            check(not cut or f['tex'] != 255 and ptex_imgs[f['tex']].shape[2] == 4, f"model '{n}'", f"a face is cut, but the texture {f['tex']!r} has no fourth channel to say where")
+            fs.append("{{%s},%d,%d,{%d,%d,%d},%d,{%s},%d,0,%d,%d,%d}" % (','.join(map(str, v)), t, flags,
+                      nx, ny, nz, lod, ','.join(map(str, uv)), cut, d, int(round(cx)), int(round(cy))))
         out.c.append(f"static const MVert mdl_{cname(n)}_v[] = {{{vs}}};")
         out.c.append(f"static const MFace mdl_{cname(n)}_f[] = {{{','.join(fs) if fs else '{{0}}'}}};")
-        rows = cached(('order', m.verts, [(f['v'], f['n'], f['flags'] & 2) for f in m.faces], order_src),
-                      lambda: faceorder.orders(m)) if m.faces else [[0]]
+        masks = {f['tex']: ptex_imgs[f['tex']][..., 3] > 0.5 for f in m.faces if f.get('cut') == 1}
+        rows = cached(('order', m.verts, [(f['v'], f['n'], f['flags'] & 2, f.get('cut', 0), f['uv'] if f.get('cut') else 0) for f in m.faces],
+                       [(k, v.tobytes()) for k, v in masks.items()], order_src),
+                      lambda: faceorder.orders(m, masks.get)) if m.faces else [[0]]
         out.c.append(f"static const u8 mdl_{cname(n)}_o[] = {{{','.join(str(i) for r in rows for i in r)}}};")
         rad = int(math.ceil(m.radius() * 256)) + 8
         mflags = 1 if getattr(m, 'half', False) else 0

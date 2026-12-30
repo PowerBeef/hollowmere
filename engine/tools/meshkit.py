@@ -35,13 +35,13 @@ class Mesh:
         self.verts.append(key)
         return len(self.verts) - 1
 
-    def face(self, pts, tex, uv, normal, vert=False, two_sided=False, shade=0, thin=False):
+    def face(self, pts, tex, uv, normal, vert=False, two_sided=False, shade=0, thin=False, cut=False):
         if len(pts) > 4:
             # the rasterizer takes tris and quads: fan the polygon into quads
             k = 1
             while k < len(pts) - 1:
                 sel = [0] + list(range(k, min(k + 3, len(pts))))
-                self.face([pts[i] for i in sel], tex, [uv[i] for i in sel], normal, vert, two_sided, shade, thin)
+                self.face([pts[i] for i in sel], tex, [uv[i] for i in sel], normal, vert, two_sided, shade, thin, cut)
                 k += 2
             return
         idx = [self.v(*p) for p in pts]
@@ -50,13 +50,15 @@ class Mesh:
         n = tuple(int(round(c / ln * 64)) for c in n)
         flags = (FF_VERT if vert else 0) | (FF_2SIDED if two_sided else 0) | (FF_THIN if thin else 0) | shade_bits(shade)
         uv = [(max(0, min(255, int(round(u)))), max(0, min(255, int(round(w))))) for u, w in uv]
-        self.faces.append(dict(v=idx, tex=tex, flags=flags, n=n, uv=uv))
+        self.faces.append(dict(v=idx, tex=tex, flags=flags, n=n, uv=uv, **(dict(cut=True) if cut else {})))
 
     def wall(self, a, b, z0, z1, tex, normal, u0=0.0, u1=None, v_top=0.0, v_bot=None, shade=0, two_sided=False,
-             thin=False):
+             thin=False, cut=False):
         """Vertical quad from floor point a to b (left to right seen from outside).
         thin: a post or pole that must not vanish with distance (never
-        dropped by the level of detail, and at least one column wide)."""
+        dropped by the level of detail, and at least one column wide).
+        cut: its texture has holes (proptex: a fourth channel, 0 where there
+        is nothing) that one sees through: bars, spindles, a carved back."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         if u1 is None:
             u1 = u0 + L * TEXELS
@@ -64,17 +66,17 @@ class Mesh:
             v_bot = v_top + min(64.0, (z1 - z0) * TEXELS)
         self.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], tex,
                   [(u0, v_bot), (u1, v_bot), (u1, v_top), (u0, v_top)],
-                  (normal[0], normal[1], 0), vert=True, shade=shade, two_sided=two_sided, thin=thin)
+                  (normal[0], normal[1], 0), vert=True, shade=shade, two_sided=two_sided, thin=thin, cut=cut)
 
     def vquad(self, a, b, za0, za1, zb0, zb1, tex, normal, u0=0.0, u1=64.0, v_top=0.0, v_bot=64.0,
-              shade=0, two_sided=False):
+              shade=0, two_sided=False, thin=False, cut=False):
         """Vertical quad from floor point a to b (left to right seen from
         outside) spanning za0..za1 at a and zb0..zb1 at b: sloped top and
         bottom edges (stair strings, handrails, spandrels). Still drawn as a
         wall-like face; the texture runs from the top edge to the bottom one."""
         self.face([(a[0], a[1], za0), (b[0], b[1], zb0), (b[0], b[1], zb1), (a[0], a[1], za1)], tex,
                   [(u0, v_bot), (u1, v_bot), (u1, v_top), (u0, v_top)],
-                  (normal[0], normal[1], 0), vert=True, shade=shade, two_sided=two_sided)
+                  (normal[0], normal[1], 0), vert=True, shade=shade, two_sided=two_sided, thin=thin, cut=cut)
 
     def flat(self, pts, z, tex, up=True, scale=TEXELS, shade=0, uv=None, two_sided=False):
         """Horizontal polygon at height z; pts in any convex order."""
@@ -214,7 +216,7 @@ class Mesh:
             nx, ny, nz = f['n']
             N = (nx * c - ny * s, nx * s + ny * c, nz)
             idx = [self.v(*p) for p in pts]
-            self.faces.append(dict(v=idx, tex=f['tex'], flags=f['flags'], n=N, uv=list(f['uv'])))
+            self.faces.append(dict(f, v=idx, n=N, uv=list(f['uv'])))
         for (x0, y0, x1, y1) in other.boxes:
             a, b = tp(x0, y0), tp(x1, y1)
             self.boxes.append((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])))

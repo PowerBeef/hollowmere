@@ -58,6 +58,7 @@ class Shape:
         self.P = np.zeros((self.n, 4, 3))
         self.N = np.zeros((self.n, 3))
         self.two = np.zeros(self.n, bool)
+        self.stand = np.zeros(self.n, bool)
         self.uvm = [None] * self.n
         self.mask = [None] * self.n
         for i, f in enumerate(m.faces):
@@ -66,7 +67,8 @@ class Shape:
             n = np.array(f['n'], float)
             self.N[i] = n / (np.linalg.norm(n) or 1)
             self.two[i] = bool(f['flags'] & 2)
-            if f.get('cut') and holes is not None:
+            self.stand[i] = f.get('cut') == 2       # (stands in for a part of another face, is not drawn)
+            if f.get('cut') == 1 and holes is not None:
                 self.mask[i] = holes(f['tex'])
                 self.uvm[i] = f['uv']
         self.D = (self.N * self.P[:, 0]).sum(1)
@@ -95,7 +97,7 @@ class Shape:
         cam (x, y, z in 1/256 tile), inf where it misses."""
         c = np.array(cam, float)
         side = self.N @ c - self.D
-        on = np.nonzero((side > 0.5) | (self.two & (abs(side) > 0.5)))[0]
+        on = np.nonzero(((side > 0.5) | (self.two & (abs(side) > 0.5))) & ~self.stand)[0]
         if not len(on):
             return on, None
         rel = self.P[on].reshape(-1, 3) - c

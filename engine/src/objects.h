@@ -18,6 +18,8 @@ typedef struct {
     s8 n[3];         // outward normal (model space), length ~64
     u8 lod;          // drawn up to this distance (1/8 tile); 255 = always
     u8 uv[8];        // u,v per vertex in texels (0..255, textures repeat every 64)
+    u8 cut, pad;     // 1: its texture has holes (upright faces only: vface_cut)
+                     // 2: the solid middle of such a face, not drawn: it marks the wall behind (FF_OCC)
     s32 d;           // plane: n . p = d for points p on the face
     s16 cx, cy;      // where the face samples the light grid (model space)
 } MFace;
