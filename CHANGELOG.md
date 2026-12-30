@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.2.0
+
+The [house refurnished](docs/releases/v3.2.0.md). Every piece of furniture, door, lamp, wall picture and item was modelled anew in Blender. Rooms, story, music, controls and saves are those of 3.0.
+
+- Each piece is built twice, in full detail and in the few faces that the console draws, and Blender paints the second with pictures of the first (`art/workshop`).
+- Faces can have holes: the spindles of the staircase, the bars of a bed and the back of a chair show what is behind them, and a gap costs nothing to draw.
+- The hall staircase has a landing, a cupboard that fits under it and a fallen upper flight.
+- **Fixed: a door that flipped as it opened.** The open leaf's picture was mirrored, so its handle jumped to the hinges.
+- **Fixed: parts of a model drawn over what was in front of them.** The order is worked out beforehand now, for sixteen directions, near and far.
+- **Fixed: dotted lines.** The room behind showed through slanted edges of the furniture at the lower detail levels, and the next room's floor along the foot of a wall.
+- Furniture on the other side of a wall is left out sooner, and simpler models take over from nearer by at half width. No place sampled around the house falls below 19.4 fps, and 81% of them are drawn at full detail (3.1: 78%). The chapel pursuit runs at 19.0 fps in mGBA and 18.0 in a cycle-accurate emulator (3.1: 19.4 and 18.6).
+
 ## v3.1.0
 
 The [same game on a faster engine](docs/releases/v3.1.0.md), with a cleaner picture. Rooms, story, music, controls and saves are those of 3.0.

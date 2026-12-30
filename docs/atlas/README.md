@@ -33,7 +33,7 @@ The title uses a generated view of the island, the existing embedded typeface, r
 
 ## Editing the art
 
-All source paths below are relative to the checkout. Blender 4.3.2 was used. A normal build uses the exported assets in `game/assets/atelier`. (Since 3.1 every model comes from [art/workshop](../MAKING_A_GAME.md#models-from-blender) instead; Hollowmere.blend, atelier.py and export.py, which held the lamps and arches of 2.1 to 3.1, are in the repository's history.)
+All source paths below are relative to the checkout. Blender 4.3.2 was used. A normal build uses the exported assets in `game/assets/atelier`. (Since 3.2 every model comes from [art/workshop](../MAKING_A_GAME.md#models-from-blender) instead; Hollowmere.blend, atelier.py and export.py, which held the lamps and arches of 2.1 to 3.1, are in the repository's history.)
 
 | File | Purpose |
 |---|---|
