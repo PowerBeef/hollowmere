@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.2.1
+
+[One fix](docs/releases/v3.2.1.md) to 3.2. Everything else is the same, saves included.
+
+- **Fixed: strafing along a wall was slower to one side.** Pressed against a wall, the player was pushed back at every joint between two tiles on the way west and north. It cost up to a tenth of the speed when running into the wall, and more than half with the wall at a slant.
+
 ## v3.2.0
 
 The [house refurnished](docs/releases/v3.2.0.md). Every piece of furniture, door, lamp, wall picture and item was modelled anew in Blender. Rooms, story, music, controls and saves are those of 3.0.

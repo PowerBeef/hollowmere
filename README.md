@@ -4,7 +4,7 @@
   <a href="#trailer"><b>Watch the trailer</b></a> &nbsp; ✦ &nbsp;
   <a href="#the-house">Explore the house</a> &nbsp; ✦ &nbsp;
   <a href="#the-score">Hear the score</a> &nbsp; ✦ &nbsp;
-  <a href="https://github.com/PowerBeef/hollowmere/releases/tag/v3.2.0"><b>Download 3.2</b></a> &nbsp; ✦ &nbsp;
+  <a href="https://github.com/PowerBeef/hollowmere/releases/tag/v3.2.1"><b>Download 3.2.1</b></a> &nbsp; ✦ &nbsp;
   <a href="#play-it">Controls</a> &nbsp; ✦ &nbsp;
   <a href="#the-engine">Engine</a>
 </p>
@@ -155,7 +155,7 @@ Choose **Options → Sound cues → Captions** to follow the clock, music box, t
 |:---:|:---:|
 | ![3.2 title screen with the island and the rowboat](docs/v3.2.0/media/stills/title.png) | ![3.2 options showing the Sound cues setting](docs/v3.2.0/media/stills/options.png) |
 
-1. Download [**Hollowmere.gba**](https://github.com/PowerBeef/hollowmere/releases/download/v3.2.0/Hollowmere.gba) or extract the [3.2 ZIP](https://github.com/PowerBeef/hollowmere/releases/download/v3.2.0/Hollowmere-v3.2.0.zip). You can also [build it from source](#building).
+1. Download [**Hollowmere.gba**](https://github.com/PowerBeef/hollowmere/releases/download/v3.2.1/Hollowmere.gba) or extract the [3.2.1 ZIP](https://github.com/PowerBeef/hollowmere/releases/download/v3.2.1/Hollowmere-v3.2.1.zip). You can also [build it from source](#building).
 2. Load the `.gba` file in [mGBA](https://mgba.io/) or another GBA emulator. Choose **New Game** to hear the crossing and begin the story.
 3. To carry on from an older build, back up your **battery save** first. Pair its name with the new ROM or import the SRAM file in your emulator, then select **Continue**. Save states can depend on the exact ROM.
 
@@ -190,7 +190,7 @@ The cartridge mixes ten stereo voices. The music box, piano and harmonium can pl
 | Sound bank | 89 waveforms, 14 seamless loops, 8 floor materials with 3 steps each |
 | Art checks | 32 room positions, 236 prop checks, 39 door textures and 22 curtain placements |
 
-The full view sweep checks for undrawn pixels in 20,280 positions at four detail levels. The harness also runs 60 regression checks and loads 43 damaged or unusual saves. The sound tests follow the mix from the title screen through a chase, check the direction of captions and verify silence after restarting on Mute. Every night a longer run plays each chapter at random.
+The full view sweep checks for undrawn pixels in 20,280 positions at four detail levels. The harness also runs 61 regression checks and loads 43 damaged or unusual saves. The sound tests follow the mix from the title screen through a chase, check the direction of captions and verify silence after restarting on Mute. Every night a longer run plays each chapter at random.
 
 The renderer aims for one frame every three refreshes, 19.9 a second, and lowers the detail of a dense view to keep to it. The [figures](game/tests/FIGURES.md) are measured again with every change. A checkpoint replay also reached the opening of the ending in SkyEmu and NanoBoyAdvance. The campaign harness uses developer positioning for some interactions.
 
@@ -212,7 +212,7 @@ make assets
 make
 ```
 
-This produces `hollowmere.gba`. `main` is ahead of the last release. To rebuild a release byte for byte, check out its tag first (`git checkout v3.2.0`), use the [documented toolchain versions](docs/TOOLS.md) and compare the result with `sha256sum -c game/release.sha256`.
+This produces `hollowmere.gba`. `main` is ahead of the last release. To rebuild a release byte for byte, check out its tag first (`git checkout v3.2.1`), use the [documented toolchain versions](docs/TOOLS.md) and compare the result with `sha256sum -c game/release.sha256`.
 
 <details>
 <summary>Run the checks or regenerate the character art</summary>
@@ -249,4 +249,4 @@ Directed by [PowerBeef](https://github.com/PowerBeef). The original game and eng
 
 The game, engine, tools, documentation and original media are available under the [MIT License](LICENSE). TeX Gyre Bonum ships under the [GUST Font License](game/assets/fonts/GUST-FONT-LICENSE.txt).
 
-<p align="center"><a href="docs/v3.2.0/MEDIA.md">Capture notes</a> &nbsp; ◆ &nbsp; <a href="docs/releases/v3.2.0.md">3.2 notes</a> &nbsp; ◆ &nbsp; <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="docs/v3.2.0/MEDIA.md">Capture notes</a> &nbsp; ◆ &nbsp; <a href="docs/releases/v3.2.0.md">3.2 notes</a> &nbsp; ◆ &nbsp; <a href="docs/releases/v3.2.1.md">3.2.1 notes</a> &nbsp; ◆ &nbsp; <a href="CHANGELOG.md">Changelog</a></p>
