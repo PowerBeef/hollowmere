@@ -576,8 +576,6 @@ void game_render(void) {
     DEV_ONLY(u32 t3 = PNOW();)
     game_build_sprites();
     world_door_props();
-    // Select a prefiltered highlight once per view. Distance shading still applies.
-    proptex[PT_BRASS] = base_proptex[PT_GILT0 + ((g_cam.angle >> 12) & 3)];
     DEV_ONLY(u32 t4 = PNOW();)
     render_enter_3d();
     light_receivers();

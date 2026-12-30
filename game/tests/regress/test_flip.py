@@ -38,7 +38,7 @@ def test_no_refresh_is_slept_through(t):
     count them all. (The refreshes are the harness's: a blank whose interrupt
     was lost is missing from the game's own count as well.)"""
     moments = [159 << 16 | b << 8 | a for a in range(50, 94) for b in (0, 3, 6)]
-    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.dismiss() + hm.teleport(6.30, 10.20, 285, settle=60) + hm.dismiss(20)
+    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.dismiss() + hm.teleport(6.30, 10.20, 270, settle=60) + hm.dismiss(20)
     L += ["poke32 {g_dbgFreeze} 40000", "run 40"] + harness.FULL_DETAIL + ["run 30", "echo free", "peek32 {g_profUpdate}", "peek32 {g_profRaw}"]
     for m in moments:
         L += [f"poke32 {{g_dbgPhase}} {m}", "run 12", f"echo {m:#x}"] + ["run 1", "peek32 {g_lastFlip}", "peek32 {g_vblanks}"] * 14

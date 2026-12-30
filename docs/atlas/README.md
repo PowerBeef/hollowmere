@@ -33,12 +33,11 @@ The title uses a generated view of the island, the existing embedded typeface, r
 
 ## Editing the art
 
-All source paths below are relative to the checkout. Blender 4.3.2 was used. A normal build uses the exported assets in `game/assets/atelier`.
+All source paths below are relative to the checkout. Blender 4.3.2 was used. A normal build uses the exported assets in `game/assets/atelier`. (Since 3.1 every model comes from [art/workshop](../MAKING_A_GAME.md#models-from-blender) instead; Hollowmere.blend, atelier.py and export.py, which held the lamps and arches of 2.1 to 3.1, are in the repository's history.)
 
 | File | Purpose |
 |---|---|
 | [House.blend](../../art/House.blend) | Open roofs and fixed furniture on all four floors, 176 packed texture maps in 2.1 and 181 in 2.1.1. Use the East glass or Nave camera, or toggle the Pickup anchors collection and overlays. |
-| [Hollowmere.blend](../../art/Hollowmere.blend) | Local-space near and distant meshes with materials, UV coordinates, face flags and distance settings. |
 | [Relics.blend](../../art/Relics.blend) | Four still lifes and cameras named Chapter 1 through Chapter 4. |
 
 The house is a one-way inspection model. Its walls use the authored openings and both surface finishes. The floor plans are separated for inspection. Moving doors, actors, in-game lighting and ceiling surfaces are omitted, pickups are markers and runtime texture overrides use a neutral placeholder. Make placement changes in `game/content/levels` and regenerate the house. Editing the survey alone does not change the ROM.
@@ -48,19 +47,9 @@ python3 art/layout.py build/layout
 blender -b --factory-startup --python-exit-code 1 --python art/house.py -- build/layout
 ```
 
-For cartridge geometry, edit in mesh space, retain the face attribute `gba_flags`, the UV layer and material names, then save and export. Model origins are the placement pivots. Scene positions are display offsets. Keep vertical wall faces in bottom-left, bottom-right, top-right, top-left order. South maps to negative Blender Y.
-
-```sh
-blender -b art/Hollowmere.blend --python-exit-code 1 --python art/export.py
-make -j4 assets all test-rom harness
-python3 game/tests/acceptance/architecture.py
-python3 game/tests/acceptance/plates.py build/plates
-```
-
 The following optional authoring commands regenerate the source scenes and overwrite edits. Preserve any manual work first. Cycles renders may vary between computers. The checked-in exports are the reference inputs.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 --python art/atelier.py
 blender -b --factory-startup -t 4 --python-exit-code 1 --python art/relics.py
 ```
 

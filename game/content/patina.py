@@ -304,3 +304,16 @@ def accents(name,im,idx):
             mask &= np.hypot(x-32,y-39)<15
         out[mask]=230+np.digitize(r[mask]*.5+g[mask]*.5,[.56,.71,.87])
     return out
+
+
+def glow(im, idx, lit):
+    """A baked model's own light (art/workshop, group 'glow'), kept apart from
+    the shading of what is round it: the cool lamp's four steps or the warm
+    ones, by the picture's colour. As with accents, only what is seen changes."""
+    out = idx.copy()
+    r, g, b = im.transpose(2, 0, 1)
+    cool = lit & (b > r)
+    warm = lit & ~cool
+    out[cool] = 226 + np.digitize(b[cool], [.55, .70, .86])
+    out[warm] = 230 + np.digitize(r[warm] * .5 + g[warm] * .5, [.50, .64, .78])
+    return out

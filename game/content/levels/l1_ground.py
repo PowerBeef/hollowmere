@@ -74,7 +74,7 @@ DECOR = [
 PROPS = [
     # hall: the staircase rises along the east wall to a broken landing
     at('stairs_grand', 8.35, 9.95, 'N', inter=('sign', "Nine steps, then nothing: the upper flight has fallen in. There's no way up from here."), front=-0.3),
-    at('stairs_balustrade', 8.35 - 77 / 256, 9.95 + 38 / 256, 'N'),   # see furniture.BAL_ORIGIN
+    at('stairs_wreck', 8.35 - 77 / 256, 9.95 + 38 / 256, 'N'),   # its upper flight (WRECK in art/workshop/hall.py)
     at('hide_spot', 8.12, 7.8, 'W', inter=('locker',), front=0.42),   # the cupboard under the stairs
     on_w('clock', 4.0, 6.5, inter=('event', 'clock'), front=0.35),   # the housekeeper hid the cellar key in it
     at('coatstand', 4.42, 10.5, 160),             # the coat turned to the room

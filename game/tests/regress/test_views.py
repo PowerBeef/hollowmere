@@ -304,19 +304,46 @@ def test_half_resolution_keeps_the_odd_column(t):
         t.check(n >= least, f"at {pose}: column {col} has {n} pixels of the furniture, expected {least} or more")
 
 
-def test_paintings_stay_inside_their_frames(t):
-    """The portrait's sitter was painted over the bottom edge of its gilt
-    frame: a black blob on the frame of every portrait in the house. The
-    frame of each framed texture must be the frame painting() drew."""
+def test_wall_pictures_hang_whole(t):
+    """What hangs on a wall is a picture laid over the wall's texture. It used
+    to be possible for one to run off it, or over its own frame: every one
+    must lie inside the texture and leave wall on both sides of it."""
     import numpy as np
     import proptex
-    blank, _ = proptex.painting(1, [[0, 0, 0], [0, 0, 0], [0, 0, 0]])
-    frame = np.ones(blank.shape[:2], bool)
-    frame[6:-6, 6:-6] = False                   # (the canvas is inside a 6-texel frame)
-    for name in ('portrait', 'landscape', 'mirror'):
-        painted = np.abs(proptex.TEXTURES[name]() - blank).sum(2) > 1e-6
-        n = int(painted[frame].sum())
-        t.check(n == 0, f"the {name}'s picture covers {n} texels of its frame")
+    import walltex
+    for kind, top in walltex.HANGS.items():
+        part = proptex.parts('wall_' + kind)['all']
+        h, w = part.shape[:2]
+        y, there = walltex.row_of(top), part[..., 3] > 0.5
+        t.check(0 <= y and y + h <= walltex.H and w <= walltex.W - 8, f"the {kind} ({w}x{h}) does not fit on its wall")
+        t.check(there.sum() > 100, f"the {kind}'s picture is empty")
+        plain, hung = walltex.backdrop('paper_stripe'), walltex.make_deco('paper_stripe', kind)
+        x = (walltex.W - w) // 2
+        same = np.abs(hung[y:y + h, x:x + w][there] - part[..., :3][there]).max()
+        t.check(same < 1e-6, f"the {kind} does not come out on the wall as it was made")
+        t.check(np.abs(hung[-20:] - plain[-20:]).max() < 1e-6, f"the {kind} marks the foot of its wall")
+
+
+def test_faces_with_holes(t):
+    """Spindles, bars and carved backs are single faces whose texture has
+    holes. Through the holes of the gallery's balustrade the wall behind must
+    show exactly as without it, at full and at half width, and the balusters
+    themselves must be there."""
+    pose = (6.5, 5.6, 90)
+    L = hm.boot() + hm.dismiss() + hm.load_level(2) + ["run 300"] + hm.dismiss() + hm.HUD_OFF
+    L += hm.teleport(*pose) + hm.dismiss() + ["poke32 {g_dbgFreeze} 4000", "run 24"]
+    for name, detail in (('full', harness.FULL_DETAIL), ('half', harness.HALF_DETAIL)):
+        L += detail + ["poke32 {g_noObjects} 0", "run 24", f"shot {{out}}/{name}.ppm", "poke32 {g_noObjects} 1", "run 24", f"shot {{out}}/{name}0.ppm", "poke32 {g_noObjects} 0"]
+    t.run(L)
+    for name in ('full', 'half'):
+        a, b = t.image(f"{name}.ppm").load(), t.image(f"{name}0.ppm").load()
+        box = [(x, y) for y in range(100, 124) for x in range(40, 200)]            # (between the rail and the plinth)
+        n = sum(a[p] != b[p] for p in box) / len(box)
+        t.check(0.15 < n < 0.75, f"{name} width: the balustrade covers {n:.0%} of what is behind it")
+        # and a baluster is not a smear: along one row it comes and goes
+        row = [a[x, 110] != b[x, 110] for x in range(40, 200)]
+        edges = sum(p != q for p, q in zip(row, row[1:]))
+        t.check(edges >= 12, f"{name} width: only {edges} edges along a row of balusters")
 
 
 def test_cellar_lintel_clipping(t):

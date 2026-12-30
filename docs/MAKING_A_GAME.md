@@ -75,7 +75,7 @@ MAKER_CODE := 00            # two characters; 00 is homebrew
 | `manifest.py` | `LEVELS`: level module names in play order | optional entries below |
 | `textures.py` | `TEXTURES`: name → function returning a 64×64×3 RGB array (0..1) | floors and ceilings |
 | `walltex.py` | `TEXTURES`: name → function returning a 128×64×3 array; `ensure(name)` | `ensure` adds the composites the level compiler names: `dframe:wall:style:panel:lintel` (an open doorway's surround), `dclosed:wall:leaf:L\|R\|D` (the door shut), `archf:wall:panel:lintel`, `window:wall`, `deco:wall:kind` |
-| `proptex.py` | `TEXTURES`: name → 64×64×3 | textures of 3D models and door leaves |
+| `proptex.py` | `TEXTURES`: name → 64×64×3, or ×4 with holes where the fourth channel is 0; `fingerprint()` if they come from files | textures of 3D models and door leaves |
 | `furniture.py` | `MODELS`: name → function returning a `meshkit.Mesh`; `build_all()` | must include the two door-leaf models |
 | `props.py` | `PROPS`: name → `dict(fn, w, h, ww, wh, zoff, solid, fullbright, glint)` | the sprites of `THINGS`; `add_glint()` if any has `glint` |
 | `sounds.py` | `SOUNDS`: name → `(function, loops)`; the function returns `(samples in -1..1, loop start or None)` | at least one |
@@ -228,7 +228,23 @@ def nightstand():
     return m
 ```
 
-The building blocks: `box`, `wall` (a vertical quad, drawn on the fast path), `vquad` (a vertical quad with sloped top and bottom), `flat` (a horizontal polygon), `slope`, `prism`, `frustum`, `pole`, `loft` (rings into a smooth body), and `merge` to combine meshes. A model may name a simpler `far` model and the distance to switch to it. Vertical faces with stacked vertices take the fast trapezoid path, so prefer them for anything wall-like; such a face cannot repeat its texture downwards (keep its texture rows within 0..64).
+The building blocks: `box`, `wall` (a vertical quad, drawn on the fast path), `vquad` (a vertical quad with sloped top and bottom), `flat` (a horizontal polygon), `slope`, `prism`, `frustum`, `pole`, `loft` (rings into a smooth body), and `merge` to combine meshes. A model may name a simpler `far` model and the distance to switch to it. A vertical face may be see-through (`cut=True`): it shows nothing where its texture has holes, which is how a chair back of one face has its spindles. Vertical faces with stacked vertices take the fast trapezoid path, so prefer them for anything wall-like; such a face cannot repeat its texture downwards (keep its texture rows within 0..64).
+
+### Models from Blender
+
+A game can make its models any way it likes, as long as `furniture.MODELS` ends up holding `Mesh` objects. All of Hollowmere's come from `art/workshop`, where each piece is a Python function that builds it twice:
+
+```python
+@piece('stool', tex=1)                      # it may fill one 64×64 texture
+def stool(p):
+    p.box(-0.2, -0.2, 0.30, 0.2, 0.2, 0.36, mahogany(), 0.01)      # in detail: any number of polygons, real bevels,
+    p.lathe(turned(0, 0.30, 0.03, 'leg'), mahogany('z'), 0.15, 0.15)       # turnings, cloth, carving
+    ...
+    p.wall('side', (-0.2, 0.2), (0.2, 0.2), 0, 0.36, (0, 1), cut=True)      # and light: the faces the console draws
+    p.top('seat', -0.2, -0.2, 0.2, 0.2, 0.36)
+```
+
+Every light face takes a picture of the detailed model, straight on, with soft light and the shade in its hollows; the pictures are packed into the piece's textures and the faces written down with where theirs is. Faces of the same key share one picture. `kit.py` has the shapes and materials, `parts.py` what the pieces share, `bake.py` the camera and the packing; the pieces are in `seating.py`, `tables.py`, `hall.py` and so on, the pictures laid over wall textures in `onwalls.py`, the sprites in `items.py`.
 
 ## Limits
 

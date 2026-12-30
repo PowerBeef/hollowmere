@@ -89,7 +89,7 @@ for lv in range(4):
         if key not in catalog:
             catalog[key] = [(surface('prop',f['tex']),
                 [(m.verts[j][0]/256,-m.verts[j][1]/256,m.verts[j][2]/256) for j in f['v']],
-                [(a/64,1-b/64) for a,b in f['uv']]) for f in m.faces]
+                [(a/64,1-b/64) for a,b in f['uv']]) for f in m.faces if f.get('cut') != 2]
         floor['objects'].append((i,key,(round(p['x']*256)/256,-round(p['y']*256)/256,
                                        p.get('z',0)/256),-p.get('angle',0)*math.tau/256))
     for i,t in enumerate(level.things):

@@ -603,26 +603,52 @@ def make_window(wall):
     return window(backdrop(wall), wall)
 
 
+def fit(im, h, w):
+    """A picture at another size: each texel the mean of what it covers."""
+    def cover(n, m):
+        e = np.linspace(0, m, n + 1)
+        k = np.arange(m)
+        c = np.clip(np.minimum(e[1:, None], k + 1) - np.maximum(e[:-1, None], k), 0, None)
+        return c / c.sum(1, keepdims=True)
+    return np.einsum('yj,xi,jic->yxc', cover(h, im.shape[0]), cover(w, im.shape[1]), im)
+
+
+def lay(img, y, x, part):
+    """Lays a baked picture on the wall where it has something, and its
+    shadow under it: the light in a room comes from above."""
+    h, w = part.shape[:2]
+    solid = np.zeros(img.shape[:2])
+    solid[y:y + h, x:x + w] = part[..., 3] > 0.5
+    fall = np.zeros_like(solid)
+    for dy, dx, k in ((1, 0, 0.45), (2, 1, 0.38), (3, 1, 0.22), (1, 1, 0.2), (1, -1, 0.2)):
+        fall = np.maximum(fall, k * np.roll(solid, (dy, dx), (0, 1)))
+    img *= (1 - fall * (1 - solid))[..., None]
+    there = solid[y:y + h, x:x + w] > 0
+    img[y:y + h, x:x + w][there] = part[..., :3][there]
+
+
 def make_frame(wall, style, panel, lintel):
+    """A wall with an opening cased in wood (art/workshop, "casing")."""
+    import proptex
+    c = {k: v[..., :3] for k, v in proptex.parts('casing').items()}
     img = backdrop(wall)
     top = H - 2 * lintel
     a, b = panel, W - panel
-    if style == 'metal':
-        col = np.array([0.33, 0.34, 0.33])
-    else:
-        col = np.array([0.26, 0.15, 0.08])
-    cw = 4
-    # casing: jambs and head
-    rect(img, top - cw, a - cw, H, a, col)
-    rect(img, top - cw, b, H, b + cw, col)
-    rect(img, top - cw, a - cw, top, b + cw, col)
-    vline(img, a - cw, top - cw, H, col * 1.5)
-    vline(img, b + cw - 1, top - cw, H, col * 0.6)
-    hline(img, top - cw, a - cw, b + cw, col * 1.5)
-    vline(img, a - 1, top, H, col * 0.5)
-    vline(img, b, top, H, col * 0.5)
-    rect(img, top - cw - 3, a - cw - 2, top - cw, b + cw + 2, col * 1.1)    # pediment
-    hline(img, top - cw - 3, a - cw - 2, b + cw + 2, col * 1.6)
+    cw = min(6, panel)
+    ch = min(6, top - 1)
+    def put(y0, y1, x0, x1, im):
+        img[y0:y1, max(0, x0):min(W, x1)] = fit(im, y1 - y0, x1 - x0)[:, max(0, -x0):W - x0]
+    # the wall in its shade
+    x0, x1 = max(0, a - cw - 2), min(W, b + cw + 2)
+    img[top - ch - 6:, x0:x1] *= 0.72
+    img[top - ch - 7, x0:x1] *= 0.85
+    for x, flip in ((a - cw, 1), (b, -1)):
+        put(top, H - 12, x, x + cw, c['shaft'][:, ::flip])
+        put(H - 12, H, x, x + cw, c['foot'][:, ::flip])
+        put(top - ch, top, x, x + cw, c['corner'][:, ::flip])
+    put(top - ch, top, a, b, c['head'])
+    if top - ch - 6 >= 0:
+        put(top - ch - 6, top - ch, a - cw - 2, b + cw + 2, c['cornice'])
     img[top:, a:b] = 0.02
     return np.clip(img, 0, 1)
 
@@ -631,105 +657,55 @@ def make_closed(wall, leaf, variant):
     import proptex
     double = variant == 'D'
     geom = (4, 48) if double else (13, 45)
-    if leaf.startswith('leaf_'):
-        style = 'metal' if leaf == 'leaf_metal' else 'wood'
-    img = make_frame(wall, style, *geom)
+    img = make_frame(wall, 'wood', *geom)
     panel, lintel = geom
     top = H - 2 * lintel
     a, b = panel, W - panel
     lf = proptex.TEXTURES[leaf]()            # 64x64, hinge at u=0, handle at u=63
-    hgt = H - top
     def put(x0, x1, mirror):
-        # (the mean of what each texel covers: the leaf looks the same here as
-        # on the model that takes over when the door opens)
-        def cover(n):
-            e = np.linspace(0, 64, n + 1)
-            k = np.arange(64)
-            m = np.clip(np.minimum(e[1:, None], k + 1) - np.maximum(e[:-1, None], k), 0, None)
-            return m / m.sum(1, keepdims=True)
-        d = np.einsum('yj,xi,jic->yxc', cover(hgt), cover(x1 - x0), lf)
+        # (the leaf looks the same here as on the model that takes over when
+        # the door opens)
+        d = fit(lf, H - top, x1 - x0)
         img[top:, x0:x1] = d[:, ::-1] if mirror else d
     if double:
         m = (a + b) // 2
         put(a, m, False)
         put(m, b, True)
+        img[top:, m - 1:m + 1] *= 0.45
     else:
         put(a, b, variant == 'R')
+    img[top, a:b] *= 0.5                     # (the leaf stands back from its frame)
+    img[top + 1:, a] *= 0.6
+    img[top + 1:, b - 1] *= 0.6
     return np.clip(img, 0, 1)
 
 
 def make_arch(wall, panel, lintel):
-    img = make_frame(wall, 'wood', panel, lintel)
-    return img
+    return make_frame(wall, 'wood', panel, lintel)
+
+
+# what hangs on a wall: the piece in art/workshop, and how high its top edge is
+HANGS = dict(portrait=1.688, landscape=1.579, mirror=1.735, sconce=1.49, sconce_off=1.49, crucifix=1.64, clock=1.64)
 
 
 def make_deco(wall, kind):
-    """Wall decor painted into the wall texture: framed pictures, mirrors,
-    sconces. Costs nothing to draw, unlike a 3D prop."""
+    """Wall decor laid over the wall's texture: framed pictures, mirrors,
+    lamps. Costs nothing to draw, unlike a 3D prop."""
     import proptex
-    img = backdrop(wall)
-    gilt = np.array([0.56, 0.42, 0.16])
-    def frame(y0, x0, y1, x1, content, fw=3):
-        rect(img, y0 - fw, x0 - fw, y1 + fw, x1 + fw, gilt * 0.8)
-        hline(img, y0 - fw, x0 - fw, x1 + fw, gilt * 1.4)
-        vline(img, x0 - fw, y0 - fw, y1 + fw, gilt * 1.25)
-        hline(img, y1 + fw - 1, x0 - fw, x1 + fw, gilt * 0.45)
-        vline(img, x1 + fw - 1, y0 - fw, y1 + fw, gilt * 0.5)
-        rect(img, y0 - 1, x0 - 1, y1 + 1, x1 + 1, gilt * 0.35)
-        hh, ww = y1 - y0, x1 - x0
-        ys = (np.arange(hh) * content.shape[0] // hh).clip(0, content.shape[0] - 1)
-        xs = (np.arange(ww) * content.shape[1] // ww).clip(0, content.shape[1] - 1)
-        img[y0:y1, x0:x1] = content[ys][:, xs]
-        # drop shadow under the frame
-        rect(img, y1 + fw, x0 - fw + 2, y1 + fw + 2, x1 + fw + 2, img[min(H - 1, y1 + fw + 3), x0] * 0.55)
-    if kind == 'portrait':
-        frame(row_of(1.62), 20, row_of(0.98), 44, proptex.TEXTURES['portrait']())
-    elif kind == 'landscape':
-        frame(row_of(1.5), 10, row_of(1.06), 54, proptex.TEXTURES['landscape']())
-    elif kind == 'mirror':
-        glass = proptex.TEXTURES['mirror']()
-        y0, y1 = row_of(1.62), row_of(0.98)
-        yy, xx = np.mgrid[0:H, 0:W]
-        ov = ((yy - (y0 + y1) / 2) / ((y1 - y0) / 2)) ** 2 + ((xx - 32) / 13.0) ** 2
-        ring = (ov <= 1.35) & (ov > 1.0)
-        inner = ov <= 1.0
-        gy = ((yy - y0) * 64 // max(1, y1 - y0)).clip(0, 63)
-        gx = ((xx - 19) * 64 // 26).clip(0, 63)
-        img[inner] = glass[gy[inner], gx[inner]]
-        img[ring] = gilt[None, :] * (0.7 + 0.5 * ((yy[ring] - y0) < (y1 - y0) / 3))[:, None]
-    elif kind in ('sconce', 'sconce_off'):
-        lit = kind == 'sconce'
-        y = row_of(1.42)
-        brass = np.array([0.52, 0.40, 0.18])
-        rect(img, y + 4, 30, y + 12, 34, brass * 0.7)          # back plate
-        rect(img, y + 8, 27, y + 10, 37, brass)                 # arm
-        glow = np.array([1.0, 0.86, 0.50]) if lit else np.array([0.34, 0.32, 0.26])
-        for dy in range(0, 9):
-            half = 2 + dy // 3
-            hline(img, y - 2 + dy, 32 - half, 32 + half, glow * (1.0 - 0.04 * dy))
-        hline(img, y + 7, 28, 36, brass * 1.3)
-        if lit:   # halo on the paper around the lamp
-            yy, xx = np.mgrid[0:H, 0:W]
-            d = np.sqrt(((yy - y - 2) / 1.3) ** 2 + (xx - 32) ** 2)
-            halo = np.clip(1 - d / 22.0, 0, 1) ** 2
-            img = img * (1 + 0.9 * halo[..., None]) + np.array([0.16, 0.11, 0.04]) * halo[..., None]
-    elif kind == 'crucifix':
-        y = row_of(1.6)
-        wood = np.array([0.26, 0.15, 0.08])
-        rect(img, y, 30, y + 26, 34, wood); rect(img, y + 6, 24, y + 10, 40, wood)
-        rect(img, y + 8, 31, y + 18, 33, [0.70, 0.62, 0.48])
-    elif kind == 'clock':
-        # The smaller study clock has its own wall plane with square texels.
-        y0 = row_of(1.62)
-        img[y0+24:y0+46,26:38] = proptex.clock_trunk()[np.arange(22)[:,None]*64//22, np.arange(12)*64//12]
-        img[y0:y0+24,20:44] = proptex.clock_front()[np.arange(24)[:,None]*64//24, np.arange(24)*64//24]
-    elif kind == 'clock_back':
+    img = backdrop(wall).copy()
+    if kind == 'clock_back':
         # The diamond inlay on the surrounding panels would protrude past
         # the clock hood. A plain, shadowed bay frames the mechanism.
         yy,xx = np.mgrid[:H,:W]
         img *= (1-.38*np.exp(-((xx-32)/15)**4)*np.clip((yy-30)/16,0,1))[...,None]
-    else:
-        raise KeyError(kind)
+        return np.clip(img, 0, 1)
+    part = proptex.parts('wall_' + kind)['all']
+    y, x = row_of(HANGS[kind]), (W - part.shape[1]) // 2
+    if kind == 'sconce':        # its light on the paper round it
+        yy, xx = np.mgrid[0:H, 0:W]
+        halo = np.clip(1 - np.hypot((yy - y - 6) / 1.3, xx - 31.5) / 24.0, 0, 1) ** 2
+        img = img * (1 + 0.9 * halo[..., None]) + np.array([0.16, 0.11, 0.04]) * halo[..., None]
+    lay(img, y, x, part)
     return np.clip(img, 0, 1)
 
 
@@ -810,3 +786,9 @@ def west_leaf():
 @tex('rose_east')
 def east_leaf():
     return lancet(1)
+
+
+def fingerprint():
+    """The doors, their frames and what hangs on the walls come from pictures (proptex)."""
+    import proptex
+    return proptex.fingerprint()

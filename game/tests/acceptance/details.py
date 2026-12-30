@@ -54,7 +54,7 @@ def survey(lv):
         dx, dy = (min(xs)+max(xs))/512, (min(ys)+max(ys))/512
         cx = p['x'] + dx*math.cos(a) - dy*math.sin(a)
         cy = p['y'] + dy*math.cos(a) + dx*math.sin(a)
-        if p['model'] in ('stairs_grand', 'stairs_balustrade'):
+        if p['model'] in ('stairs_grand', 'stairs_wreck'):
             cx,cy = p['x'],p['y']-.65
         ideal = min(3.85, max(1.65, max(zs)/84-1.6, 2.9-min(zs)/86,
                               (max(xs)-min(xs))/260))

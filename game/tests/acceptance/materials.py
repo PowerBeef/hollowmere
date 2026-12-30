@@ -24,18 +24,22 @@ def model_checks():
             assert len(face['uv']) == len(vertices)
             assert all(0 <= u <= 255 for pair in face['uv'] for u in pair), (name, i)
             count += 1
-    for name, surfaces in [('piano', ['piano_front', 'piano_edge', 'piano_keys']),
-                           ('altar', ['altar_cloth', 'altar_linen']),
-                           ('clock', ['clock_front', 'clock_trunk'])]:
-        keys = [f['tex'] for f in models[name].faces]
-        for key in surfaces:
-            assert keys.count(key) == 1, (name, key)
-    m = models['clock']
-    face = next(f for f in m.faces if f['tex'] == 'clock_front')
-    w, depth, height = np.ptp([m.verts[j] for j in face['v']], axis=0)
-    assert w == height > 0 and depth == 0
-    assert set(face['uv']) == {(0, 64), (64, 64), (64, 0), (0, 0)}
-    print(len(models), 'models,', count, 'faces, square hood', w, 'by', height)
+    # A baked picture must not be squeezed: a texel no more than two and a
+    # half times as long one way as the other, on every face big enough to tell.
+    worst = (0, '')
+    for name, mesh in models.items():
+        for i, face in enumerate(mesh.faces):
+            if len(face['v']) != 4 or not face['flags'] & 1 or face['tex'] == 255 or face.get('cut') == 2:
+                continue
+            a, b, c, d = (np.array(mesh.verts[j], float) for j in face['v'])
+            (u0, v0), (u1, _), _, (_, v1) = face['uv']
+            w, hh = np.hypot(*(b - a)[:2]), max(d[2] - a[2], c[2] - b[2])
+            if abs(u1 - u0) < 12 or abs(v1 - v0) < 12:
+                continue
+            ratio = (w / abs(u1 - u0)) / (hh / abs(v1 - v0))
+            worst = max(worst, (max(ratio, 1 / ratio), name))
+    assert worst[0] < 2.5, worst
+    print(len(models), 'models,', count, 'faces, texels at most', round(worst[0], 2), 'to 1', worst[1])
 
 
 def windows():
@@ -123,10 +127,12 @@ def screen(out):
         with Image.open(shot) as im:
             # Exclude the brass pendulum below the dial.
             r, g, b = np.asarray(im)[28:96,80:160].transpose(2,0,1)
-            y, x = np.nonzero((r > 175) & (g > 160) & (b > 95))
-        assert len(x) > 500, shot
+            cream = (r > 175) & (g > 160) & (b > 95)
+            # (rows and columns with more of it than the brass's highlights have)
+            y, x = np.nonzero(cream & (cream.sum(1, keepdims=True) > 6) & (cream.sum(0, keepdims=True) > 6))
+        assert len(x) > 300, shot
         w, height = np.ptp(x)+1, np.ptp(y)+1
-        assert abs(w-height) <= 2, (shot, w, height)
+        assert abs(w-height) <= 3, (shot, w, height)        # (the hands lie across the edge of its cream)
         assert abs((x.max()+x.min())/2-40) <= 4, shot
         print(shot.name, w, 'by', height)
 

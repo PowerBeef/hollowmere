@@ -53,6 +53,14 @@ def surface(key):
         tx.interpolation = 'Closest'
         tx.location.x = -580
         links.new(tx.outputs[0],emit.inputs[0])
+        if image.channels == 4:                 # a baked piece: see through its holes
+            clear, mix, there = (nodes.new('ShaderNode'+k) for k in ('BsdfTransparent','MixShader','Math'))
+            there.operation = 'GREATER_THAN'
+            links.new(tx.outputs[1],there.inputs[0])
+            links.new(there.outputs[0],mix.inputs[0])
+            links.new(clear.outputs[0],mix.inputs[1])
+            links.new(emit.outputs[0],mix.inputs[2])
+            links.new(mix.outputs[0],out.inputs[0])
         nodes.active = tx
     else:
         emit.inputs[0].default_value = (.15,.12,.08,1.)

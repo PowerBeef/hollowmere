@@ -130,6 +130,7 @@ The frame rate alone cannot catch a slowdown: the detail governor pays for extra
 | Tool | What it does |
 |---|---|
 | `levelc.py`, `scriptc.py`, `meshkit.py`, `mapkit.py`, `spritekit.py` | level, script and mesh compilers and their helpers |
+| `art/workshop/build.py [NAME...]` | builds Hollowmere's furniture, doors, wall lamps and items in Blender and bakes them for the cartridge (needs `pip install bpy`; what it writes is in `game/assets/workshop`, so a normal build does not). `--sheet OUT.png` shows each piece in detail and as the game draws it; `--blend` writes `art/Workshop.blend` |
 | `limits.py` | the limits of `engine/src/limits.h` for the tools, and `check()`, the one way they refuse content |
 | `palette.py`, `lighttables.py`, `font.py`, `noise.py`, `synth.py`, `lz77.py` | palette and colormaps, flashlight tables, the pixel font, procedural noise, sound synthesis, BIOS-compatible LZ77 |
 | `faceorder.py` | the order in which each model's faces are drawn, for the asset build; run by itself it lists how much of every model is still drawn wrong (faces that cross, or hide each other in a ring) |

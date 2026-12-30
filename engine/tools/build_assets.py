@@ -355,7 +355,7 @@ def main():
         """A prop texture's colours, without what its holes hide and what shines by itself."""
         return im if im.shape[2] == 3 else np.ascontiguousarray(im[(im[..., 3] > 0.5) & ~((im[..., 3] > 0.6) & (im[..., 3] < 0.95))][:, None, :3])
     imgs = [wall_imgs[n] for n in base_walls] + [flat_imgs[n] for n in flat_names] + \
-           [opaque(ptex_imgs[n]) for n in ptex_names] + sprite_imgs
+           [opaque(ptex_imgs[n])[::4] for n in ptex_names] + sprite_imgs         # (a quarter of the models' texels: there are many, and the walls fill the view)
     pal = cached(('pal', [hashlib.sha1(i.tobytes()).hexdigest() for i in imgs], emissive, ui,
                   open(paths.source('palette.py')).read()),
                  lambda: P.build_palette(imgs, emissive, ui))
