@@ -132,7 +132,7 @@ typedef struct {
 #define VF_TRAP     8           // top and bottom edges not parallel
 extern void vface_pair(VFace *s);
 extern void vface_half(VFace *s);
-extern s32 g_zmin8[VIEW_W / 8], g_cdmin8[VIEW_W / 8];
+extern s32 g_zmax8[VIEW_W / 8], g_zmin8[VIEW_W / 8], g_cdmin8[VIEW_W / 8];
 
 // the texture level for a density of d texels per pixel (16.16, level 0)
 static inline int pmip_of(u32 d) {
@@ -151,6 +151,32 @@ extern PV g_polyPV[8];
 #define PT_RUNS 16320
 extern void vface_cut(VFace *s, int per);
 
+// (What is seldom needed is ARM code as well, but in the cartridge.)
+#define ROM_ARM __attribute__((section(".romcode"), long_call, target("arm"), noinline, optimize("Os")))
+
+// An upright face that reaches behind the near plane, its end there cut off
+// and projected: x x, w w, top top, bottom bottom, u u of its two ends.
+EWRAM_BSS static s32 s_vclip[10];
+ROM_ARM static void vert_clip(int ia, int ib, int ita, int itb, s32 ua, s32 ub) {
+    s32 fa = s_vf[ia], fb = s_vf[ib], ra = s_vr[ia], rb = s_vr[ib];
+    s32 zba = s_vz[ia], zbb = s_vz[ib], zta = s_vz[ita], ztb = s_vz[itb];
+    s32 t = frac16((u32)(NEAR - (fa < NEAR ? fa : fb)), (u32)(fa < NEAR ? fb - fa : fa - fb));
+    if (fa < NEAR) {
+        ra += mul16(rb - ra, t); zba += mul16(zbb - zba, t); zta += mul16(ztb - zta, t);
+        ua += mul16(ub - ua, t); fa = NEAR;
+    } else {
+        rb += mul16(ra - rb, t); zbb += mul16(zba - zbb, t); ztb += mul16(zta - ztb, t);
+        ub += mul16(ua - ub, t); fb = NEAR;
+    }
+    s32 wa = (s32)rcp16((u32)fa), wb = (s32)rcp16((u32)fb);
+    s32 *q = s_vclip;
+    q[0] = (VIEW_CX << 16) + mul16(ra, wa) * COLK; q[1] = (VIEW_CX << 16) + mul16(rb, wb) * COLK;
+    q[2] = wa; q[3] = wb;
+    q[4] = (HORIZON << 16) - mul16(zta, wa) * FOCAL; q[5] = (HORIZON << 16) - mul16(ztb, wb) * FOCAL;
+    q[6] = (HORIZON << 16) - mul16(zba, wa) * FOCAL; q[7] = (HORIZON << 16) - mul16(zbb, wb) * FOCAL;
+    q[8] = ua; q[9] = ub;
+}
+
 // v0 bottom-left, v1 bottom-right, v2 top-right, v3 top-left (seen from the front)
 __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const MFace *fc, const u8 *tex, int fl, int shade) {
     int ia = fc->v[0], ib = fc->v[1], ita = fc->v[3], itb = fc->v[2];
@@ -162,21 +188,10 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
         xa = s_sx[ia]; xb = s_sx[ib]; wa = s_sw[ia]; wb = s_sw[ib];
         yba = s_sy[ia]; ybb = s_sy[ib]; yta = s_sy[ita]; ytb = s_sy[itb];
     } else {
-        // clip the near end against the near plane
-        s32 ra = s_vr[ia], rb = s_vr[ib];
-        s32 zba = s_vz[ia], zbb = s_vz[ib], zta = s_vz[ita], ztb = s_vz[itb];
-        s32 t = frac16((u32)(NEAR - (fa < NEAR ? fa : fb_)), (u32)(fa < NEAR ? fb_ - fa : fa - fb_));
-        if (fa < NEAR) {
-            ra += mul16(rb - ra, t); zba += mul16(zbb - zba, t); zta += mul16(ztb - zta, t);
-            ua += mul16(ub - ua, t); fa = NEAR;
-        } else {
-            rb += mul16(ra - rb, t); zbb += mul16(zba - zbb, t); ztb += mul16(zta - ztb, t);
-            ub += mul16(ua - ub, t); fb_ = NEAR;
-        }
-        wa = (s32)rcp16((u32)fa); wb = (s32)rcp16((u32)fb_);
-        xa = (VIEW_CX << 16) + mul16(ra, wa) * COLK; xb = (VIEW_CX << 16) + mul16(rb, wb) * COLK;
-        yta = (HORIZON << 16) - mul16(zta, wa) * FOCAL; ytb = (HORIZON << 16) - mul16(ztb, wb) * FOCAL;
-        yba = (HORIZON << 16) - mul16(zba, wa) * FOCAL; ybb = (HORIZON << 16) - mul16(zbb, wb) * FOCAL;
+        vert_clip(ia, ib, ita, itb, ua, ub);
+        const s32 *q = s_vclip;
+        xa = q[0]; xb = q[1]; wa = q[2]; wb = q[3];
+        yta = q[4]; ytb = q[5]; yba = q[6]; ybb = q[7]; ua = q[8]; ub = q[9];
     }
     if (xa > xb) {      // seen from behind (two-sided)
         s32 t;
@@ -230,11 +245,14 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     vf.cm0 = g_colormap + (vf.lt[k0] << 8);
     // in front of every wall and no lintel to clip against: skip those tests
     u32 ffar = rcp16((u32)(wa < wb ? wa : wb));
-    int noz = 1, noclip = 1;
+    s32 fnr = (s32)rcp16((u32)(wa > wb ? wa : wb));
+    int noz = 1, noclip = 1, any = 0;
     for (int b = c0 >> 3; b <= c1 >> 3; b++) {
+        if (g_zmax8[b] > fnr) any = 1;
         if (g_zmin8[b] <= (s32)ffar) noz = 0;
         if (g_cdmin8[b] < (s32)ffar) noclip = 0;
     }
+    if (!any) return;                   // behind the walls in all its columns
     if (noz) flags |= VF_NOZ;
     if (noclip) flags |= VF_NOCLIP;
     else if (g_multiAny) clip_for_depth(p0, p1, (s32)fm);
@@ -270,8 +288,13 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void vert_face(u8 *fb, const M
     s32 w = wa + mul16(t, dw), uw = uwa + mul16(t, duw);
     s32 wnear = wa > wb ? wa : wb;
     if (g_halfWidth || (c1 - c0 >= 3 && (s32)rcp16((u32)wnear) >= g_halfDist)) {
-        // far, or a half-width view: one sample per column pair, at the pair's centre
-        vf.yt = yt + (dyt >> 1); vf.yb = yb + (dyb >> 1); vf.w = w + (dw >> 1); vf.uw = uw + (duw >> 1);
+        // far, or a half-width view: one sample per column pair, at the pair's
+        // centre, over the rows that either column has (a neighbour drawn
+        // column by column would leave gaps along a slanted edge)
+        vf.yt = yt; vf.yb = yb;
+        if (fc->cut) { vf.yt += dyt >> 1; vf.yb += dyb >> 1; }
+        else { if (dyt < 0) vf.yt += dyt; if (dyb > 0) vf.yb += dyb; }
+        vf.w = w + (dw >> 1); vf.uw = uw + (duw >> 1);
         vf.dyt = dyt * 2; vf.dyb = dyb * 2; vf.dw = dw * 2; vf.duw = duw * 2;
         if (fc->cut) vface_cut(&vf, 2);
         else if (!NOFILL) vface_half(&vf);
@@ -358,8 +381,6 @@ extern PV g_polyPV[8];        // VRAM scratch (see gba.ld): keeps the stack shal
 // of the two. In those columns the polygon's own depth decides: 1/z runs
 // linearly along both outline chains, and the column goes when even the
 // nearer of its two ends is behind the wall.
-// (This and near_clip are seldom needed: ARM code, but in the cartridge.)
-#define ROM_ARM __attribute__((section(".romcode"), long_call, target("arm"), noinline, optimize("Os")))
 typedef struct { const PV *p; const u8 *list; int k, n, end; s32 w, d; } WChain;
 ROM_ARM static void wchain_next(WChain *ch, int c) {
     while (c > ch->end && ch->k < ch->n - 1) {       // the edge over column c: 1/z at its centre, and per column
@@ -500,7 +521,18 @@ __attribute__((optimize("Os"))) IWRAM_CODE static void poly_face(u8 *fb, const M
     sp.fb = fb; sp.c0 = c0; sp.c1 = c1; sp.fnear = (s32)fnear; sp.tex = tex;
     for (int k = 0; k < NCONE; k++) sp.lt[k] = lt[k];
     if (NOFILL) return;
-    if (c1 - c0 >= 3 && (s32)fnear >= g_halfDist) pspan_half(&sp);
+    if (c1 - c0 >= 3 && (s32)fnear >= g_halfDist) {
+        // a pair of columns gets the rows that either has: see vert_face
+        s16 *ya = g_ol.yA, *yb = g_ol.yB;
+        if (ya[(c0 + c1) >> 1] > yb[(c0 + c1) >> 1]) { ya = g_ol.yB; yb = g_ol.yA; }
+        for (int c = (c0 + 1) & ~1; c < c1; c += 2) {
+            int a = ya[c], a1 = ya[c + 1], b = yb[c], b1 = yb[c + 1];
+            if (a >= b || a1 >= b1) continue;          // (one of them is not to be drawn)
+            if (a1 < a) ya[c] = a1;
+            if (b1 > b) yb[c] = b1;
+        }
+        pspan_half(&sp);
+    }
     else pspan_pair(&sp);
 }
 

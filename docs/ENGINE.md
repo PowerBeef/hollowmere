@@ -72,7 +72,7 @@ Four fill paths share the wall fillers' column-pair machinery:
 | any other convex polygon | upper and lower outlines walked into per-column edge buffers, then each column interpolated; perspective-correct edges when the depth range is large |
 | wide faces clear of the walls | rows, with exact u,v along each row |
 
-Far wall-like faces, and all of them at the half-width levels, are drawn a pair of columns at a time: one depth, one texture column and one light for both, outlines included (`vface_half`). Where a wall hides one column of a pair, the other is drawn alone. The occluder pass promises only the rows that such a pair covers for certain. A face with holes promises nothing itself; where it has a solid middle, the art tools give it a second face that is never drawn and stands for that middle in the pass.
+Far wall-like faces, and all of them at the half-width levels, are drawn a pair of columns at a time: one depth, one texture column and one light for both, over the rows that either of them has (`vface_half`; a neighbour drawn row by row would leave gaps along a slanted edge otherwise). Where a wall hides one column of a pair, the other is drawn alone. The occluder pass promises only the rows that such a pair covers for certain. A face with holes promises nothing itself; where it has a solid middle, the art tools give it a second face that is never drawn and stands for that middle in the pass.
 
 Every column is tested against the wall depth and the lintel clip rows, so furniture disappears correctly behind door frames and through arches. Faces that span a wall in depth (a staircase seen end-on) are culled column by column.
 

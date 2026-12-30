@@ -346,6 +346,27 @@ def test_faces_with_holes(t):
         t.check(edges >= 12, f"{name} width: only {edges} edges along a row of balusters")
 
 
+
+def test_no_gaps_between_faces(t):
+    """At half width a pair of columns took the rows of its first column, and
+    along a slanted edge the neighbouring face, drawn row by row, did not
+    reach the second one's: a dotted line of whatever stood behind ran down
+    the armchair under its sheet in the attic. No single pixel of the room
+    may show between two of its faces."""
+    pose = (3.98, 2.6, 215)
+    L = hm.boot() + hm.dismiss() + hm.load_level(3) + ["run 300"] + hm.dismiss() + hm.HUD_OFF
+    L += hm.teleport(*pose) + hm.dismiss() + ["poke32 {g_dbgFreeze} 4000", "run 24"]
+    for name, detail in (('full', harness.FULL_DETAIL), ('half', harness.HALF_DETAIL), ('low', harness.LOWEST_DETAIL)):
+        L += detail + ["poke32 {g_noObjects} 0", "run 24", f"shot {{out}}/{name}.ppm", "poke32 {g_noObjects} 1", "run 24", f"shot {{out}}/{name}0.ppm", "poke32 {g_noObjects} 0"]
+    t.run(L)
+    for name in ('full', 'half', 'low'):
+        a, b = t.image(f"{name}.ppm").load(), t.image(f"{name}0.ppm").load()
+        there = lambda x, y: a[x, y] != b[x, y]
+        box = [(x, y) for y in range(82, 130) for x in range(102, 160)]
+        t.check(sum(there(*q) for q in box) > 1500, f"{name}: the armchair is not where this looks for it")
+        gaps = [(x, y) for x, y in box if not there(x, y) and there(x - 1, y) and there(x + 1, y) and there(x, y - 1) and there(x, y + 1)]
+        t.check(len(gaps) <= 1, f"{name}: {len(gaps)} pixels of the room show through the armchair, the first at {gaps[:3]}")
+
 def test_cellar_lintel_clipping(t):
     """A lintel above the view must not let polygon spans write into palette RAM."""
     from pathlib import Path

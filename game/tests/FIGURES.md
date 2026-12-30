@@ -11,7 +11,7 @@ Written by `python3 engine/tools/figures.py build/figures --record`: do not edit
 | Sounds | 9.5 MB in 89 pieces | 0.3 |
 | Sprites: the enemy's frames at four sizes, items | 5.0 MB in 1,714 pieces | 0.3 |
 | Textures of the models | 2.2 MB in 130 pieces | 0.3 |
-| Fast RAM left for the stack | 1,876 bytes | 100 |
+| Fast RAM left for the stack | 1,684 bytes | 100 |
 | ... the deepest use seen of it, in random play of every level | 1,052 bytes | 100 |
 
 ## The hardest scenes
@@ -21,10 +21,10 @@ The benchmark views, the slowest places, walks, turns and the pursuits (`views.p
 | | mGBA 0.10.2 | NanoBoyAdvance 55b5cf0a | May move by |
 |---|---|---|---|
 | Mean of 35 scenes | 19.8 fps | 19.8 fps | 0.2 |
-| The slowest, `chase-chapel` | 19.0 fps | 18.2 fps | 0.4 |
-| Scenes under 19.5 fps | 3 | 1 | 1 |
+| The slowest, `chase-chapel` | 18.6 fps | 17.8 fps | 0.4 |
+| Scenes under 19.5 fps | 1 | 1 | 1 |
 | Frames on time (three refreshes) | 99% | 99% | 1.5 |
-| Mean detail level (0 is full, 6 the lowest) | 3.6 | 3.9 | 0.3 |
+| Mean detail level (0 is full, 6 the lowest) | 3.7 | 4.0 | 0.3 |
 
 ## Over the whole house
 
