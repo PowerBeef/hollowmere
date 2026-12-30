@@ -11,7 +11,6 @@ levels as well (sweep.py --fps --every 6, about half an hour) and records that
 part of the file, with the date and the ROM it was measured on. The check
 leaves that part alone."""
 import datetime
-import glob
 import hashlib
 import json
 import os
@@ -32,8 +31,9 @@ MB = 1e6
 
 def cartridge():
     """[(label, text, number, tolerance)]"""
+    linked = re.findall(r'\.incbin "([^"]+)"', open(os.path.join(paths.GEN, 'data.s')).read())      # (gen/bin may hold pieces of an older build)
     def blobs(kind):
-        f = glob.glob(os.path.join(paths.GEN, 'bin', kind + '_*'))
+        f = [os.path.join(paths.ROOT, p) for p in linked if os.path.basename(p).startswith(kind + '_')]
         return sum(map(os.path.getsize, f)) / MB, len(f)
     rows = [('The cartridge', f"{os.path.getsize(paths.RELEASE_ROM) / MB:.1f} MB", .3)]
     for label, kind in (('Wall textures, each in seven layouts', 'wt'), ('Sounds', 'snd'), ("Sprites: the enemy's frames at four sizes, items", 'spr'), ('Textures of the models', 'pt')):

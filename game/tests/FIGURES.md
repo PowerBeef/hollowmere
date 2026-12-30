@@ -9,8 +9,8 @@ Written by `python3 engine/tools/figures.py build/figures --record`: do not edit
 | The cartridge | 27.4 MB | 0.3 |
 | Wall textures, each in seven layouts | 10.1 MB in 133 pieces | 0.3 |
 | Sounds | 9.5 MB in 89 pieces | 0.3 |
-| Sprites: the enemy's frames at four sizes, items | 5.1 MB in 1,738 pieces | 0.3 |
-| Textures of the models | 3.5 MB in 212 pieces | 0.3 |
+| Sprites: the enemy's frames at four sizes, items | 5.0 MB in 1,714 pieces | 0.3 |
+| Textures of the models | 2.2 MB in 130 pieces | 0.3 |
 | Fast RAM left for the stack | 1,876 bytes | 100 |
 | ... the deepest use seen of it, in random play of every level | 1,052 bytes | 100 |
 
