@@ -613,7 +613,7 @@ def covered(p):
         k = 'w' if s < 0 else 'e'
         out = lambda a, b, c: (b - a).cross(c - a) * (1 if (b - a).cross(c - a).x * s > 0 else -1)
         p.poly('side' + k, [P(s, R0, X), P(s, F0, X), P(s, C1, xa), P(s, C0, xa)], out(P(s, R0, X), P(s, F0, X), P(s, C1, xa)), weight=0.8, **kw)
-        p.poly('wing' + k, [P(s, F0, X), P(s, F1, xa), P(s, C1, xa)], out(P(s, F0, X), P(s, F1, xa), P(s, C1, xa)), weight=0.8, **kw)
+        p.poly('wing' + k, [P(s, F0, X), P(s, F1, xa), P(s, C1, xa)], out(P(s, F0, X), P(s, F1, xa), P(s, C1, xa)), weight=0.8, lod=99, **kw)
     p.boxes = [(-0.38, -0.36, 0.38, 0.4)]
 
 

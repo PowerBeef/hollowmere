@@ -540,16 +540,18 @@ def main():
         # a slab's rim stays drawn as long as its top does: otherwise a thin
         # top (a mantel shelf, a table top) floats over its body far away,
         # its edge faces dropped and the top still there
-        def lod_of(f):
-            FP = [m.verts[i] for i in f['v']]
-            nx, ny, nz = f['n']
-            exts = sorted(max(q[i] for q in FP) - min(q[i] for q in FP) for i in range(3))
-            if nz == 0:
-                run = max(math.hypot(FP[a_][0] - FP[b_][0], FP[a_][1] - FP[b_][1]) for a_ in range(len(FP)) for b_ in range(len(FP)))
-                narrow = min(run, max(q[2] for q in FP) - min(q[2] for q in FP)) / 256
+        def lod_of(P, upright):
+            """How far a face is drawn, in 1/8 tile: until its narrower side is under about one column on screen
+            (80 columns per tile at distance 1). For one that is not upright that is its area over its longest
+            edge: a long thin strip, like a handrail's top, is as narrow as its ends (but a side that only tapers
+            to a short edge is not)."""
+            if upright:
+                run = max(math.hypot(a[0] - b[0], a[1] - b[1]) for a in P for b in P)
+                narrow = min(run, max(q[2] for q in P) - min(q[2] for q in P)) / 256
             else:
-                edges = [math.dist(FP[i_], FP[(i_ + 1) % len(FP)]) for i_ in range(len(FP))]
-                narrow = min(exts[1], min(edges)) / 256
+                E = list(zip(P, P[1:] + P[:1]))
+                area = [sum(a[i - 2] * b[i - 1] - a[i - 1] * b[i - 2] for a, b in E) / 2 for i in range(3)]
+                narrow = math.hypot(*area) / max(math.dist(a, b) for a, b in E) / 256
             return min(255, int(narrow * 80 * 8)) if narrow < 0.4 else 255
         top_edge_lod = {}
         for f in m.faces:
@@ -557,7 +559,7 @@ def main():
                 FP = [tuple(m.verts[i]) for i in f['v']]
                 for i_ in range(len(FP)):
                     e = frozenset((FP[i_], FP[(i_ + 1) % len(FP)]))
-                    top_edge_lod[e] = max(top_edge_lod.get(e, 0), lod_of(f))
+                    top_edge_lod[e] = max(top_edge_lod.get(e, 0), lod_of(FP, False))
         for f in m.faces:
             v = list(f['v']) + [255] * (4 - len(f['v']))
             t = f['tex'] if isinstance(f['tex'], int) else ptex_ids[f['tex']]
@@ -578,19 +580,7 @@ def main():
             d = nx * FP[0][0] + ny * FP[0][1] + nz * FP[0][2]
             cx = sum(q[0] for q in FP) / len(FP) + nx / 64 * 16
             cy = sum(q[1] for q in FP) / len(FP) + ny / 64 * 16
-            # level of detail: drop a face once its narrower side would be under
-            # about one column on screen (80 columns per tile at distance 1)
-            exts = sorted(max(q[i] for q in FP) - min(q[i] for q in FP) for i in range(3))
-            if nz == 0:      # vertical: horizontal run and height
-                run = max(math.hypot(FP[a_][0] - FP[b_][0], FP[a_][1] - FP[b_][1]) for a_ in range(len(FP)) for b_ in range(len(FP)))
-                narrow = min(run, exts[2] if exts[2] != max(exts[0], exts[1]) else run) / 256
-                narrow = min(run, max(q[2] for q in FP) - min(q[2] for q in FP)) / 256
-            else:
-                # the face's narrower dimension: its shortest edge (a long
-                # thin strip, like a handrail's top, is as narrow as its ends)
-                edges = [math.dist(FP[i_], FP[(i_ + 1) % len(FP)]) for i_ in range(len(FP))]
-                narrow = min(exts[1], min(edges)) / 256
-            lod = min(255, int(narrow * 80 * 8)) if narrow < 0.4 else 255
+            lod = lod_of(FP, nz == 0)
             if nz == 0 and len(FP) == 4:
                 e = frozenset((tuple(FP[2]), tuple(FP[3])))       # its top edge
                 lod = max(lod, top_edge_lod.get(e, 0))

@@ -383,6 +383,22 @@ def test_floor_ends_at_the_wall(t):
         t.check(not tiles, f"{name}: {len(tiles)} pixels of the kitchen's floor in the corridor, the first at {tiles[:3]}")
 
 
+def test_far_furniture_keeps_its_shape(t):
+    """A face is dropped when it is under a column wide, by its shortest edge
+    once: the sides of the armchair under its sheet taper to a short one, and
+    at half width only a slanted strip of it stood at the corridor's end."""
+    L = hm.boot() + hm.dismiss() + ["run 300"] + hm.dismiss() + hm.HUD_OFF
+    L += hm.teleport(6.0, 4.6, 350) + hm.dismiss() + ["poke32 {g_dbgFreeze} 4000", "run 24"]
+    for name, detail in (('full', harness.FULL_DETAIL), ('half', harness.HALF_DETAIL), ('low', harness.LOWEST_DETAIL)):
+        L += detail + ["poke32 {g_noObjects} 0", "run 24", f"shot {{out}}/{name}.ppm", "poke32 {g_noObjects} 1", "run 24", f"shot {{out}}/{name}0.ppm", "poke32 {g_noObjects} 0"]
+    t.run(L)
+    size = {}
+    for name in ('full', 'half', 'low'):
+        a, b = t.image(f"{name}.ppm").load(), t.image(f"{name}0.ppm").load()
+        size[name] = sum(a[x, y] != b[x, y] for y in range(68, 94) for x in range(134, 158))
+    t.check(size['full'] > 150, f"the armchair is not where this looks for it: {size}")
+    t.check(min(size.values()) > 0.8 * size['full'], f"it loses its shape: {size} pixels")
+
 def test_cellar_lintel_clipping(t):
     """A lintel above the view must not let polygon spans write into palette RAM."""
     from pathlib import Path
