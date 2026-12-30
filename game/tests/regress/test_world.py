@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Regression tests: lights, the Sister's path finding, doors."""
+"""Regression tests: lights, the Sister's path finding, doors, walking along walls."""
+import math
+
 from PIL import Image
 
 import harness
@@ -112,3 +114,27 @@ def test_door_keeps_its_face_when_it_opens(t):
             return sum(ImageStat.Stat(ImageChops.difference(shut, im)).mean)
         same, turned = off(ajar), off(ajar.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
         t.check(same < 0.8 * turned, f"door {d} from ({x}, {y}): ajar it differs from shut by {same:.1f}, mirrored by {turned:.1f}")
+
+
+def test_strafing_is_as_fast_to_either_side(t):
+    """Strafing along a wall gets as far to the left as to the right, also
+    while running into it. (Wherever two tiles of the wall met, the player was
+    pushed back on the way west and north: up to a tenth of the speed was lost
+    on that side, and at a slant nearly all of it.)"""
+    RUN = 2750 / 65536                                       # tiles a tick (player.c)
+    STRAFE, TICKS = 1300 / 65536, 64
+    # a wall of three tiles, its middle just before the player, who faces it;
+    # the slant is how far he is turned away from the side he strafes to
+    walls = [(7.5, 4.22, 270, "north wall of the corridor"), (3.78, 2.25, 0, "east wall of the library"), (0.22, 2.0, 180, "west wall of the library")]
+    cases = [(w, slant, key, side) for w in walls for slant in (0, 12) for key, side in (('L', 1), ('R', -1))]
+    L = hm.boot() + hm.dismiss() + ["run 300"]
+    for (x, y, a, _), slant, key, side in cases:
+        L += hm.dismiss() + hm.teleport(x, y, a + side * slant, settle=20) + ["hold UP|B", "run 12", "peeks32 {g_player}", "peeks32 {g_player+4}"]
+        L += [f"hold UP|B|{key}", f"run {TICKS}", "hold -", "run 8", "peeks32 {g_player}", "peeks32 {g_player+4}"]
+    v = [n / 65536 for n in t.run(L).values()]
+    went = [abs(v[4 * i + 2] - v[4 * i]) + abs(v[4 * i + 3] - v[4 * i + 1]) for i in range(len(cases))]
+    for i in range(0, len(cases), 2):
+        (_, _, _, wall), slant = cases[i][:2]
+        want = TICKS * (STRAFE * math.cos(math.radians(slant)) - RUN * math.sin(math.radians(slant)))
+        t.check(all(abs(w - want) < 0.08 for w in went[i:i + 2]),
+                f"{wall}, slant {slant}: {went[i]:.2f} tiles to the left and {went[i + 1]:.2f} to the right, not {want:.2f}")

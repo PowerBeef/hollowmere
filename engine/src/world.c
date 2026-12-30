@@ -337,14 +337,22 @@ void world_door_props(void) {
 
 // ------------------------------------------------------------- collision
 
+// A wall is a row of segments, one to a tile, and furniture a row of boxes.
+// Their faces are met first (ends == 0), all of them, and their ends and
+// corners after that (ends == 1): once the faces have put the circle back
+// against the wall, the joints inside it are out of reach, and only the real
+// corners still push. Met one tile after the other, a joint would push the
+// circle back along the wall, on the side from which the next tile comes first.
+
 // push a circle out of an axis-aligned segment: vertical segments lie at
 // x = c for y in [a0, a1], horizontal ones at y = c for x in [a0, a1]
-static void push_seg(s32 *px, s32 *py, s32 r, int vert, s32 c, s32 a0, s32 a1, s32 oc) {
+static void push_seg(s32 *px, s32 *py, s32 r, int ends, int vert, s32 c, s32 a0, s32 a1, s32 oc) {
     s32 u = vert ? *py : *px;
     s32 v = vert ? *px : *py;
     s32 ku = u < a0 ? a0 : (u > a1 ? a1 : u);
     s32 du = u - ku, dv = v - c;
-    if (du == 0) {
+    if ((du != 0) != ends) return;
+    if (!ends) {
         if (dv >= r || dv <= -r) return;
         v = (dv > 0 || (dv == 0 && oc >= c)) ? c + r : c - r;
     } else {
@@ -358,24 +366,23 @@ static void push_seg(s32 *px, s32 *py, s32 r, int vert, s32 c, s32 a0, s32 a1, s
     if (vert) { *px = v; *py = u; } else { *px = u; *py = v; }
 }
 
-// one edge (west edge of cell when north == 0, north edge otherwise)
-static void collide_edge(s32 *px, s32 *py, s32 r, int x, int y, int north, s32 ox, s32 oy) {
-    u8 e = world_edge(x, y, north);
-    if (!e) return;
-    const EdgeType *t = &g_edgeTypes[e];
+// one edge, by its place in g_edges (west edge of a cell when even, north edge when odd)
+static void collide_edge(s32 *px, s32 *py, s32 r, int ends, int edge, s32 ox, s32 oy) {
+    const EdgeType *t = &g_edgeTypes[g_edges[edge]];
+    int north = edge & 1, x = (edge >> 1) & (MAP_W - 1), y = edge >> (MAP_SHIFT + 1);
     s32 base = north ? (y << 16) : (x << 16);       // the wall line
     s32 a = north ? (x << 16) : (y << 16);          // span start
     int vert = !north;
     s32 oc = vert ? ox : oy;
-    if (t->kind == EK_WALL) { push_seg(px, py, r, vert, base, a, a + 0x10000, oc); return; }
+    if (t->kind == EK_WALL) { push_seg(px, py, r, ends, vert, base, a, a + 0x10000, oc); return; }
     s32 P = t->panel << 10;
     if (P) {
-        push_seg(px, py, r, vert, base, a, a + P, oc);
-        push_seg(px, py, r, vert, base, a + 0x10000 - P, a + 0x10000, oc);
+        push_seg(px, py, r, ends, vert, base, a, a + P, oc);
+        push_seg(px, py, r, ends, vert, base, a + 0x10000 - P, a + 0x10000, oc);
     }
     if (t->kind == EK_DOOR) {
         Door *d = &g_doors[t->param];
-        if (d->open < 0xC000) push_seg(px, py, r, vert, base, a + P, a + 0x10000 - P, oc);
+        if (d->open < 0xC000) push_seg(px, py, r, ends, vert, base, a + P, a + 0x10000 - P, oc);
         else {
             // the open leaf stands in the room, perpendicular to the wall
             LeafPose lp[2];
@@ -384,20 +391,21 @@ static void collide_edge(s32 *px, s32 *py, s32 r, int x, int y, int north, s32 o
                 s32 ex = lp[j].hx + ((lu_cos(lp[j].ang) * (lp[j].len >> 2)) >> 12);
                 s32 ey = lp[j].hy + ((lu_sin(lp[j].ang) * (lp[j].len >> 2)) >> 12);
                 if (d->axis == 0)   // leaf runs along x at y = hy
-                    push_seg(px, py, r, 0, lp[j].hy, lp[j].hx < ex ? lp[j].hx : ex, lp[j].hx < ex ? ex : lp[j].hx, oy);
+                    push_seg(px, py, r, ends, 0, lp[j].hy, lp[j].hx < ex ? lp[j].hx : ex, lp[j].hx < ex ? ex : lp[j].hx, oy);
                 else
-                    push_seg(px, py, r, 1, lp[j].hx, lp[j].hy < ey ? lp[j].hy : ey, lp[j].hy < ey ? ey : lp[j].hy, ox);
+                    push_seg(px, py, r, ends, 1, lp[j].hx, lp[j].hy < ey ? lp[j].hy : ey, lp[j].hy < ey ? ey : lp[j].hy, ox);
             }
         }
     }
 }
 
 // circle against an axis-aligned box
-static void collide_box(s32 *px, s32 *py, s32 r, const CollBox *b) {
+static void collide_box(s32 *px, s32 *py, s32 r, int ends, const CollBox *b) {
     s32 x0 = b->x0 << 8, y0 = b->y0 << 8, x1 = b->x1 << 8, y1 = b->y1 << 8;
     s32 cx = *px < x0 ? x0 : (*px > x1 ? x1 : *px);
     s32 cy = *py < y0 ? y0 : (*py > y1 ? y1 : *py);
     s32 dx = *px - cx, dy = *py - cy;
+    if ((dx != 0 && dy != 0) != ends) return;
     if (dx == 0 && dy == 0) {
         // centre inside: leave through the nearest side
         s32 l = *px - x0, rr = x1 - *px, t = *py - y0, bb = y1 - *py;
@@ -456,32 +464,41 @@ void world_move(s32 *px, s32 *py, s32 dx, s32 dy, s32 r) {
     door_assist(px, py, dx, dy, r);
     const s32 ox = *px, oy = *py;
     *px += dx; *py += dy;
-    for (int pass = 0; pass < 2; pass++) {
-        s32 sx = *px, sy = *py;
-        if (pass && sx == ox + dx && sy == oy + dy) break;     // the first pass touched nothing
-        int tx = *px >> 16, ty = *py >> 16;
-        // only the edges the circle's bounding box can touch
-        int x0 = (*px - r) >> 16, x1 = (*px + r) >> 16, y0 = (*py - r) >> 16, y1 = (*py + r) >> 16;
-        for (int y = y0; y <= y1; y++)
-            for (int x = x0; x <= x1 + 1; x++)
-                if ((unsigned)x < MAP_W && (unsigned)y < MAP_H) collide_edge(px, py, r, x, y, 0, ox, oy);
-        for (int y = y0; y <= y1 + 1; y++)
-            for (int x = x0; x <= x1; x++)
-                if ((unsigned)x < MAP_W && (unsigned)y < MAP_H) collide_edge(px, py, r, x, y, 1, ox, oy);
-        // open door leaves stand out into the room, away from their edge
-        for (int i = 0; i < g_numDoors; i++) {
-            Door *d = &g_doors[i];
-            if (d->open < 0xC000) continue;
-            s32 ddx = *px - (d->x << 16), ddy = *py - (d->y << 16);
-            if (ddx > 0x1C000 || ddx < -0x1C000 || ddy > 0x1C000 || ddy < -0x1C000) continue;
-            int ex = d->x, ey = d->y;
-            if (ex >= x0 && ex <= x1 + 1 && ey >= y0 && ey <= y1 + 1) continue;   // already done
-            collide_edge(px, py, r, ex, ey, d->axis, ox, oy);
+
+    // the walls and doors within reach: those the circle's bounding box can
+    // touch, here or a little further, where the first of them may push it
+    // (twelve edges at most for the player; there is room for a radius of a tile)
+    u16 near[12 + MAX_DOORS];
+    int n = 0;
+    const s32 reach = r + 0x1000;
+    int x0 = (*px - reach) >> 16, x1 = (*px + reach) >> 16, y0 = (*py - reach) >> 16, y1 = (*py + reach) >> 16;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    for (int y = y0; y <= y1 + 1 && y < MAP_H; y++)
+        for (int x = x0; x <= x1 + 1 && x < MAP_W; x++) {
+            int i = ((y << MAP_SHIFT) | x) << 1;
+            if (y <= y1 && g_edges[i]) near[n++] = i;
+            if (x <= x1 && g_edges[i + 1]) near[n++] = i + 1;
         }
+    // open door leaves stand out into the room, away from their edge
+    for (int i = 0; i < g_numDoors; i++) {
+        const Door *d = &g_doors[i];
+        if (d->open < 0xC000) continue;
+        s32 ddx = *px - (d->x << 16), ddy = *py - (d->y << 16);
+        if (ddx > 0x1C000 || ddx < -0x1C000 || ddy > 0x1C000 || ddy < -0x1C000) continue;
+        if (d->x >= x0 && d->x <= x1 + !d->axis && d->y >= y0 && d->y <= y1 + d->axis) continue;   // already there
+        near[n++] = (((d->y << MAP_SHIFT) | d->x) << 1) + d->axis;
+    }
+
+    for (int pass = 0; pass < 4; pass++) {                  // faces, ends, and both once more
+        const int ends = pass & 1;
+        if (pass == 2 && *px == ox + dx && *py == oy + dy) break;      // nothing was touched
+        for (int i = 0; i < n; i++) collide_edge(px, py, r, ends, near[i], ox, oy);
         // furniture
+        int tx = *px >> 16, ty = *py >> 16;
         if ((unsigned)tx < MAP_W && (unsigned)ty < MAP_H) {
             const u8 *lst = g_level->boxList + g_level->cellBox[(ty << MAP_SHIFT) | tx];
-            for (; *lst != 255; lst++) collide_box(px, py, r, &g_level->boxes[*lst]);
+            for (; *lst != 255; lst++) collide_box(px, py, r, ends, &g_level->boxes[*lst]);
         }
     }
 }
