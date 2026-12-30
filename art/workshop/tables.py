@@ -125,7 +125,7 @@ def table_round(p):
     for i in range(rings - 1):
         F += [(i * N + k, i * N + (k + 1) % N, (i + 1) * N + (k + 1) % N, (i + 1) * N + k) for k in range(N)]
     p.mesh(V + [(0, 0, 0.4785)], F + [(rings * N, k, (k + 1) % N) for k in range(N)], lace, smooth=60)
-    eye = kit.plain('lacehole', (0.22, 0.17, 0.13), dirt=0)
+    eye = kit.plain('lacehole', (0.47, 0.41, 0.32), dirt=0)
     for k in range(32):
         a = 2 * math.pi * (k + 0.5) / 32
         rr = R + 0.013 + 0.007 * math.cos(11 * a)

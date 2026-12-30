@@ -79,6 +79,34 @@ def upholstered(p, W, D, back, cloth, pipe, m, seats, wings, za, nx):
             x = s * (W - 0.035)
             p.box(x - 0.030, -D + 0.03, za - 0.05, x + 0.033, -D + 0.20, back - 0.06, cloth, 0.028, 4)
             p.lathe([(0.02, 0), (0.034, 0.03), (0.034, 0.27), (0.02, 0.32)], cloth, x, -D + 0.195, 16, base=za - 0.05)
+    # the outside of the back, which a room sees as often as its front: a frame of polished wood, the cloth nailed into it
+    y0, y1, z0, z1 = -D - 0.012, -D + 0.012, 0.085, back - 0.05
+    mv, mh = (kit.wood('frame_' + g, MAHOGANY, g, rough=0.5, wear=0) for g in 'zx')
+    for s in (-1, 1):
+        p.box(min(s * W, s * (W - 0.055)) , y0, z0, max(s * W, s * (W - 0.055)), y1, z1, mv, 0.007, 3)
+    p.box(-W + 0.05, y0 + 0.003, z0, W - 0.05, y1, z0 + 0.065, mh, 0.006)
+    p.plate([(-W + 0.05, z1 - 0.055), (0, z1 - 0.075), (W - 0.05, z1 - 0.055), (W - 0.05, z1), (-W + 0.05, z1)], mh, y1, thick=0.022, bevel=0.005)
+    n = max(1, round((2 * W - 0.11) / 0.42))
+    w = (2 * W - 0.11) / n
+    for k in range(1, n):
+        x = -W + 0.055 + k * w
+        p.box(x - 0.022, y0 + 0.002, z0 + 0.05, x + 0.022, y1, z1 - 0.05, mv, 0.006)
+    outside = kit.cloth(cloth.name + '_back', tuple(0.74 * c for c in (GREEN if 'green' in cloth.name else RED)), sheen=0.3, weave=0.12)
+    for k in range(n):
+        a, b = -W + 0.055 + k * w + (0.022 if k else 0), -W + 0.055 + (k + 1) * w - (0.022 if k < n - 1 else 0)
+        c, d = z0 + 0.065, z1 - 0.064
+        p.relief((b, -D + 0.004, d), (a - b, 0, 0), (0, 0, c - d), pillow(0.030, 0.30, 11 + k, 0.004), outside)
+        for x in (a + 0.011, b - 0.011):
+            for q in range(int((d - c) / 0.036) + 1):
+                p.ball(x, y0 + 0.004, c + 0.012 + q * (d - c - 0.024) / int((d - c) / 0.036), 0.0085, brass(), sy=0.6)
+        for z in (c + 0.011, d - 0.011):
+            for q in range(1, int((b - a) / 0.036)):
+                p.ball(a + 0.011 + q * (b - a - 0.022) / int((b - a) / 0.036), y0 + 0.004, z, 0.0085, brass(), sy=0.6)
+    # and nails along the foot of its sides
+    for s in (-1, 1):
+        for q in range(int((2 * D - 0.10) / 0.036)):
+            p.ball(s * (W - 0.004), -D + 0.06 + q * 0.036, 0.112, 0.0085, brass(), sx=0.6)
+        p.rod([(s * (W - 0.004), -D + 0.10, 0.145), (s * (W - 0.004), D - 0.05, 0.145), (s * (W - 0.004), D - 0.05, za - 0.115), (s * (W - 0.004), -D + 0.10, za - 0.115)], 0.0055, pipe, smooth=False, closed=True)
     # ---- light
     yb, yw, zs = -D + 0.11, -D + 0.225, 0.292
     rp = dict(rep=seats) if seats > 1 else {}
@@ -161,15 +189,15 @@ def pew(p):
         for k in range(5):
             x = -W + 0.03 + k * (2 * W - 0.06) / 4
             p.box(x - 0.022, y0, 0.10, x + 0.022, y1, 0.66, oz, 0.004)
-    p.box(-W + 0.01, -D - 0.02, 0.66, W - 0.01, yb + 0.018, 0.69, o, 0.010, 3)
+    p.box(-W + 0.01, -D - 0.013, 0.66, W - 0.01, yb + 0.018, 0.69, o, 0.010, 3)
     # book ledge behind, with hymnals and a kneeler
-    p.box(-W + 0.03, -D - 0.055, 0.475, W - 0.03, -D, 0.488, o, 0.004)
-    p.box(-W + 0.03, -D - 0.055, 0.488, W - 0.03, -D - 0.045, 0.515, o, 0.003)
-    cols = [kit.cloth(f'hymnal{i}', c, rough=0.6, weave=0) for i, c in enumerate(((0.33, 0.07, 0.07), (0.10, 0.12, 0.20), (0.13, 0.20, 0.12), (0.08, 0.07, 0.07)))]
+    p.box(-W + 0.03, -D - 0.040, 0.475, W - 0.03, -D, 0.488, o, 0.004)
+    p.box(-W + 0.03, -D - 0.040, 0.488, W - 0.03, -D - 0.032, 0.505, o, 0.003)
+    cols = [kit.cloth(f'hymnal{i}', c, rough=0.6, weave=0) for i, c in enumerate(((0.33, 0.07, 0.07), (0.10, 0.12, 0.20), (0.13, 0.20, 0.12), (0.17, 0.14, 0.12)))]
     page = kit.plain('pages', (0.70, 0.64, 0.48))
     for x, h, t in ((-0.62, 0.10, 0), (-0.50, 0.095, 1), (-0.25, 0.10, 2), (0.08, 0.098, 0), (0.20, 0.09, 3), (0.24, 0.10, 0), (0.56, 0.098, 1)):
-        p.box(x, -D - 0.042, 0.488, x + 0.075, -D - 0.018, 0.488 + h, cols[t], 0.003, tip=('y', p.rng.uniform(-6, 6)))
-        p.box(x + 0.004, -D - 0.038, 0.489, x + 0.078, -D - 0.022, 0.486 + h, page, 0.001)
+        p.box(x, -D - 0.030, 0.488, x + 0.075, -D - 0.008, 0.488 + h, cols[t], 0.003, tip=('y', p.rng.uniform(-6, 6)))
+        p.box(x + 0.004, -D - 0.027, 0.489, x + 0.078, -D - 0.011, 0.486 + h, page, 0.001)
     # ends
     prof = [(-D - 0.005, 0), (D + 0.005, 0), (D + 0.005, 0.05), (D - 0.012, 0.075), (D - 0.012, 0.36), (D + 0.012, 0.40), (D + 0.014, 0.445), (D - 0.01, 0.475), (D - 0.05, 0.475),
             (D - 0.075, 0.45), (D - 0.11, 0.455), (D - 0.16, 0.50), (-D + 0.10, 0.58), (-D + 0.085, 0.67), (-D + 0.07, 0.715), (-D + 0.035, 0.735), (-D, 0.72), (-D - 0.02, 0.68), (-D - 0.005, 0.62)]
