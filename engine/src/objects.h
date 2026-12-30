@@ -91,10 +91,16 @@ IWRAM_CODE void draw_prop(u8 *fb, const PropInst *pi, s32 f0, s32 r0);
 #define OBJ_MAXF     MAX_MODEL_FACES
 
 // the model to draw for a prop whose centre is at depth fc: its far version
-// beyond the far distance (fixed, so the governor's level changes never swap
-// models under a still camera)
+// beyond the far distance, and from half of it when the whole view is at
+// half width. (At the levels before that it is fixed, so that the governor
+// never swaps models under a still camera while the picture stays sharp.)
+extern u32 g_lodScale;               // 512 and more at half width (runtime.c)
 static inline const Model *model_lod(const Model *m, s32 fc) {
-    if (m->far && fc > 0 && ((u32)fc >> 13) > m->farDist) return &models[m->far - 1];
+    if (m->far && fc > 0) {
+        u32 d = (u32)fc >> 13;
+        if (g_lodScale >= 512) d *= 2;
+        if (d > m->farDist) return &models[m->far - 1];
+    }
     return m;
 }
 
