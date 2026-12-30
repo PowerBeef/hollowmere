@@ -5,6 +5,7 @@
   pip install bpy                                  (Blender 5.3 as a Python module; Python 3.13)
   python3 art/workshop/build.py [NAME ...]         bake these pieces (default: all of them)
   python3 art/workshop/build.py --sheet OUT.png [NAME ...]   and show them: detailed, then as the game draws them
+  python3 art/workshop/build.py --pairs OUT.png [NAME ...]   side by side: in detail above, as the game draws them below
   python3 art/workshop/build.py --blend            write art/Workshop.blend, every piece in detail and light
 
 Each piece is a function in seating.py, tables.py, ... (kit.py says how they
@@ -42,6 +43,46 @@ def write(path, done, known):
         path.write_text('{\n' + ',\n'.join(f"{json.dumps(k)}: {json.dumps(book[k], separators=(',', ':'))}" for k in sorted(book)) + '\n}\n')
 
 
+def pairs(all_, names, path):
+    """The README's picture: the pieces from the same side, in detail and light."""
+    import bake
+    import kit
+    import numpy as np
+    from PIL import Image
+    W, H, gap, edge, back = 300, 250, 8, 14, (9, 19, 28)
+    book = json.loads((OUT / 'models.json').read_text())
+    sheet = Image.new('RGB', (2 * edge + len(names) * (W + gap) - gap, 2 * edge + 2 * H + gap), back)
+    for i, name in enumerate(names):
+        fn, opt = all_[name]
+        kit.reset()
+        p = kit.Piece(name, **opt)
+        fn(p)
+        V = np.array([v for f in p.faces for v in f['v']], float)
+        lo, hi = V.min(0), V.max(0)
+        mid, r = (lo + hi) / 2, np.linalg.norm(hi - lo) / 2
+        tex, q = np.array(Image.open(OUT / f"{name}.png")), math.radians(58)
+        for d in np.arange(max(2.3 * r, 1.6), 20, 0.1):         # (near enough to fill its frame at twice its size or more)
+            at = (mid[0] + d * math.cos(q), mid[1] + d * math.sin(q))
+            im = bake.view(book[name], tex, *at, mid=tuple(mid[:2]), size=(240, 400), back=(-1, -1, -1))
+            there = (im >= 0).all(2)
+            ys, xs = np.where(there)
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            k = min((W - 16) // (x1 - x0), (H - 16) // (y1 - y0))
+            if k >= 2:
+                break
+        png = f"{bake.TMP}/{name}.png"
+        bake.portrait(p, png, size=(2 * W, 2 * H), at=at, eye=1.0, room=1.2)
+        a = Image.open(png).convert('RGBA').resize((W, H), Image.Resampling.LANCZOS)
+        ground = Image.new('RGBA', a.size, (30, 35, 44, 255))
+        sheet.paste(Image.alpha_composite(ground, a).convert('RGB'), (edge + i * (W + gap), edge))
+        cut = np.where(there[..., None], im * 255, (30, 35, 44))[y0:y1, x0:x1].astype('uint8')
+        cut = Image.fromarray(cut).resize(((x1 - x0) * k, (y1 - y0) * k), Image.Resampling.NEAREST)
+        x, y = edge + i * (W + gap), edge + H + gap
+        sheet.paste((30, 35, 44), (x, y, x + W, y + H))
+        sheet.paste(cut, (x + (W - cut.width) // 2, y + (H - cut.height) // 2))
+    sheet.save(path, optimize=True)
+
+
 def main():
     import kit
     import bake
@@ -55,9 +96,16 @@ def main():
     if '--blend' in args:
         import catalogue
         return catalogue.write(all_, HERE.parent / 'Workshop.blend')
+    beside = None
+    if '--pairs' in args:
+        i = args.index('--pairs')
+        beside = args[i + 1]
+        del args[i:i + 2]
     unknown = [a for a in args if a not in all_]
     if unknown:
         sys.exit(f"no piece called {', '.join(unknown)}; there are {', '.join(all_)}")
+    if beside:
+        return pairs(all_, args or ['piano', 'armchair', 'generator', 'stairs_grand'], beside)
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / 'models.json'
     rows, done = [], {}

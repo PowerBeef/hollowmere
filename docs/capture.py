@@ -5,11 +5,16 @@
   make all test-rom harness && make GAME=examples/minimal assets all test-rom
   python3 docs/capture.py OUT [stills] [loops] [trailer]
 
-OUT gets stills/*.png (the example game's too), walk.gif, door.gif, fire.gif, sister.png and
-trailer.mp4 (loops and trailer need ffmpeg). The scenes are staged: the test
-ROM's debug commands place the player and cue the Night Sister, and the text
-over the view is hidden. From there the game runs as it does for a player,
-and every picture is one it drew. The title is the release ROM's.
+OUT gets stills/*.png (the example game's too), walk.gif, door.gif, fire.gif,
+sister.png and trailer.mp4 (loops and trailer need ffmpeg). pieces.png, some
+furniture in detail and as the game draws it, is made in Blender instead:
+
+  python3 art/workshop/build.py --pairs OUT/pieces.png
+
+The scenes are staged: the test ROM's debug commands place the player and cue
+the Night Sister, and the text over the view is hidden. From there the game
+runs as it does for a player, and every picture is one it drew. The title is
+the release ROM's.
 """
 import os
 import shutil
@@ -35,7 +40,7 @@ CAPTIONS = ["poke8 {g_settings+5} 1"]
 
 # level, name, x, y, degrees[, keys to hold and for how many refreshes]
 ROOMS = [
-    (0, 'gallery', .98, 4.5, 0), (0, 'library', 3.65, 3.27, 220), (0, 'clock', 5.25, 6.5, 180),
+    (0, 'gallery', .98, 4.5, 0), (0, 'library', 3.65, 3.27, 220), (0, 'clock', 5.25, 6.5, 180), (0, 'stairs', 4.6, 8.3, 20), (0, 'dining', 9.5, 5.5, 40),
     (1, 'passage', 7.5, 2.6, 90), (1, 'spring', 9.75, 9.78, 54),
     (2, 'ward', 4.50, 3.65, 270), (2, 'nursery', 3.38, 5.4, 128),
     (3, 'nave', 10.98, 8.33, 270), (3, 'east', 9.52, 4.46, 328),

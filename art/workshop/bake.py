@@ -381,8 +381,8 @@ def view(d, sheet, x, y, deg=None, size=(240, 116), eye=EYE, back=(0.10, 0.11, 0
     return im.reshape(H, W, 3)
 
 
-def portrait(p, path, size=(480, 360), at=(1.1, 1.5), eye=1.0, mid=None):
-    """The detailed model, for the eye."""
+def portrait(p, path, size=(480, 360), at=(1.1, 1.5), eye=1.0, mid=None, room=1.05):
+    """The detailed model, for the eye, with some room round it."""
     s = bpy.context.scene
     light(Vector((0.35, 0.93, 0)), Vector((0, 0, -1)))
     for o in s.objects:
@@ -403,7 +403,7 @@ def portrait(p, path, size=(480, 360), at=(1.1, 1.5), eye=1.0, mid=None):
     cam.matrix_world = M
     cam.data.type = 'PERSP'
     r = max((Vector(hi) - Vector(lo)).length / 2, 0.05)
-    cam.data.angle = 2 * math.atan(r * 1.05 / (pos - mid).length)
+    cam.data.angle = 2 * math.atan(r * room / (pos - mid).length)
     cam.data.clip_start, cam.data.clip_end = 0.01, 50
     s.render.resolution_x, s.render.resolution_y = size
     s.cycles.samples = 24
