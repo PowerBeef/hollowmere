@@ -39,7 +39,8 @@ static inline const u8 *visible_props(void) {
     return 0;
 }
 // ---------------------------------------------------------------- driver
-static int prop_visible(const PropInst *pi, s32 *pf, s32 *pr) {
+// *pf, *pr: depth and side of its origin; *pd: depth of its centre.
+static int prop_visible(const PropInst *pi, s32 *pf, s32 *pr, s32 *pd) {
     const Model *m = &models[pi->model];
     s32 dx = pi->x - g_cam.x, dy = pi->y - g_cam.y;
     s32 rad = (s32)m->radius << 8;
@@ -47,6 +48,17 @@ static int prop_visible(const PropInst *pi, s32 *pf, s32 *pr) {
     if (dx > lim || dx < -lim || dy > lim || dy < -lim) return 0;
     s32 f = mulq14(dx, g_cam.dirX) + mulq14(dy, g_cam.dirY);
     s32 r = mulq14(dy, g_cam.dirX) - mulq14(dx, g_cam.dirY);
+    *pf = f; *pr = r;
+    if (f + rad < NEAR || f - rad > FARCULL) return 0;
+    if ((r < 0 ? -r : r) > ((f * 3) >> 2) + rad + (rad >> 1)) return 0;
+    // from here on its centre: what stands against a wall has its origin at
+    // its back, and a circle about that reaches a good way into the next room
+    u16 rel = (u16)(pi->angle - ANGLE4(g_cam.angle));
+    s32 ca = lu_cos4(rel), sa = lu_sin4(rel);
+    f += (m->cx * ca - m->cy * sa) >> 6;
+    r += (m->cx * sa + m->cy * ca) >> 6;
+    rad = (s32)m->reach << 8;
+    *pd = f;
     if (f + rad < NEAR || f - rad > FARCULL) return 0;
     s32 ar = r < 0 ? -r : r;
     if (ar > ((f * 3) >> 2) + rad + (rad >> 1)) return 0;
@@ -74,7 +86,6 @@ static int prop_visible(const PropInst *pi, s32 *pf, s32 *pr) {
         for (int b = cl >> 3; b <= cr >> 3; b++) if (s_zmax8[b] > fn) { vis = 1; break; }
         if (!vis) return 0;
     }
-    *pf = f; *pr = r;
     return 1;
 }
 
@@ -92,12 +103,10 @@ void draw_objects(u8 *fb) {
         int i = j >= count ? g_numProps + j - count : list ? list[j] : j;
         const PropInst *pi = i < g_numProps ? &g_props[i] : &g_dynProps[i - g_numProps];
         if (pi->flags & PIF_HIDDEN) continue;
-        s32 f, r;
-        if (!prop_visible(pi, &f, &r)) continue;
+        s32 f, r, d;
+        if (!prop_visible(pi, &f, &r, &d)) continue;
         DrawItem *it = &s_items[n++];
-        const Model *m = &models[pi->model];
-        u16 rel = (u16)(pi->angle - ANGLE4(g_cam.angle));
-        it->depth = f + ((m->cx * lu_cos4(rel) - m->cy * lu_sin4(rel)) >> 6);
+        it->depth = d;
         it->f = f; it->r = r; it->idx = i; it->kind = 0;
     }
     int nprops = n;

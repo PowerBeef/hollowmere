@@ -41,6 +41,7 @@ typedef struct {
     u8  far;         // 1 + the model drawn instead beyond farDist (0: none)
     u8  farDist;     // 1/8 tile, from the model's centre (scaled with the detail level)
     s16 cx, cy;      // the model's centre (1/256 tile)
+    u16 reach, pad;  // bounding radius from there, its far model included
     const u8 *order; // 32 rows of nf face numbers, far to near: order_row()
 } Model;
 #define MF_HALF 1        // always one sample per column pair (big, soft-textured: rugs)

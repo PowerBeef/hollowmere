@@ -14,7 +14,7 @@
 #include "dev.h"
 
 OVERLAY_B void draw_objects_lo(u8 *fb);
-OVERLAY_B static int prop_visible_lo(const PropInst *pi, s32 *pf, s32 *pr);
+OVERLAY_B static int prop_visible_lo(const PropInst *pi, s32 *pf, s32 *pr, s32 *pd);
 #define prop_visible prop_visible_lo
 #define draw_objects draw_objects_lo
 #include "objdrv.inc"

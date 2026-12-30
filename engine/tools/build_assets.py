@@ -617,7 +617,8 @@ def main():
         far_d = min(255, int(round(getattr(m, 'far_dist', 0) * 8)))
         xs = [v[0] for v in m.verts]; ys = [v[1] for v in m.verts]
         ccx, ccy = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
-        mdl_lines.append(f"{{mdl_{cname(n)}_v, mdl_{cname(n)}_f, {len(m.verts)}, {len(m.faces)}, {rad}, {int(m.zmax() * 256)}, {nocc}, {mflags}, {far_i}, {far_d}, {ccx}, {ccy}, mdl_{cname(n)}_o}}")
+        reach = int(math.ceil(max([math.hypot(x - ccx, y - ccy) for k in (m, models.get(far)) if k for x, y, _ in k.verts], default=0))) + 8
+        mdl_lines.append(f"{{mdl_{cname(n)}_v, mdl_{cname(n)}_f, {len(m.verts)}, {len(m.faces)}, {rad}, {int(m.zmax() * 256)}, {nocc}, {mflags}, {far_i}, {far_d}, {ccx}, {ccy}, {reach}, 0, mdl_{cname(n)}_o}}")
     out.c.append("const Model models[] = {\n  " + ',\n  '.join(mdl_lines) + "\n};\n")
     out.h.append(f"#define NUM_MODELS {len(models)}")
     for kind in ('single', 'half'):
